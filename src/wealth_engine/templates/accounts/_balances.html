@@ -1,6 +1,6 @@
 <section class="cards">
   <article class="card">
-    <header>{{ "Amount owed" if account.is_debt else "Current balance" }}</header>
+    <header>{{ "Amount owed" if account.is_debt else ("Current value" if account.type in ("real_estate", "metals") else "Current balance") }}</header>
     <p class="card-value{% if summary.balance < 0 %} negative{% endif %}">{{ summary.balance | money }}</p>
     <small class="muted">{% if summary.as_of %}As of {{ summary.as_of.strftime("%d %b %Y") }}{% endif %}</small>
   </article>
@@ -15,14 +15,18 @@
 </section>
 
 <section>
-  <h2>Balance history</h2>
+  <h2>{{ "Value history" if account.type in ("real_estate", "metals") else "Balance history" }}</h2>
   <p class="muted">
     {% if account.tracking_mode == "balance_only" %}
     Enter this account's total value from {{ account.institution.name if account.institution else "your provider" }}, for example on the 1st of each month.
+    {% elif account.type == "real_estate" %}
+    Record what the property is worth from time to time, for example once a year. The latest value is used as its value. Rent and costs don't change it: they stay in your current account and are linked to this property below.
+    {% elif account.type == "metals" %}
+    Record what your metals are worth from time to time. The latest value is used.
     {% elif account.is_debt %}
     Update what you owe from time to time, for example from your mortgage statement.
     {% else %}
-    Record the balance from time to time. Once expenses are added, balances will be calculated from transactions.
+    Record the balance from time to time. Once this account has transactions, its balance is calculated from them.
     {% endif %}
   </p>
 

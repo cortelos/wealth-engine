@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+
+{% block title %}Review import · {{ app_name }}{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb"><ul><li><a href="/imports">Import</a></li><li>{{ batch.filename }}</li></ul></nav>
+
+<div class="page-head">
+  <div>
+    <h1>Review import</h1>
+    <p class="muted">{{ batch.filename }} · {{ batch.account.name }} · uploaded {{ batch.uploaded_at.strftime("%d %b %Y %H:%M") }}</p>
+  </div>
+  <form method="post" action="/imports/{{ batch.id }}/delete" class="inline">
+    <button class="secondary outline" type="submit">Delete upload</button>
+  </form>
+</div>
+
+{% if batch.bank_balance is not none %}
+<p class="muted">Bank balance in the file: <strong>{{ batch.bank_balance | money }}</strong>{% if batch.bank_balance_date %} on {{ batch.bank_balance_date.strftime("%d %b %Y") }}{% endif %}.
+  Balance in the app for {{ batch.account.name }}: <strong>{{ account_balance.balance | money }}</strong>.</p>
+{% endif %}
+
+{% if message %}<p class="notice">{{ message }}</p>{% endif %}
+
+<nav class="tabs">
+  {% for key, label, n in tabs %}
+  <a href="/imports/{{ batch.id }}?status={{ key }}{% if q %}&q={{ q | urlencode }}{% endif %}" {% if key == status %}aria-current="page"{% endif %}>{{ label }} <span class="badge">{{ n }}</span></a>
+  {% endfor %}
+</nav>
+
+<form method="get" action="/imports/{{ batch.id }}" class="search-bar">
+  <input type="hidden" name="status" value="{{ status }}">
+  <input type="search" name="q" value="{{ q }}" placeholder="Filter by bank description, e.g. continente" aria-label="Filter by bank description">
+  <button type="submit" class="secondary">Filter</button>
+  {% if q %}<a href="/imports/{{ batch.id }}?status={{ status }}">Clear</a>
+  <span class="muted">{{ rows | length }} matching rows. Select all ticks only these.</span>{% endif %}
+</form>
+
+{% if rows %}
+<datalist id="category-options">
+  <option value="(no category)" data-id="none"></option>
+  {% for c in categories %}<option value="{{ c.full_name }}" data-id="{{ c.id }}"></option>{% endfor %}
+</datalist>
+<form id="bulk" method="post" action="/imports/{{ batch.id }}/bulk">
+  <input type="hidden" name="status" value="{{ status }}">
+  <input type="hidden" name="q" value="{{ q }}">
+  {% if status in ('pending', 'ignored') %}
+  <div class="bulk-bar">
+    <input class="cat-pick bulk-cat" list="category-options" placeholder="Category: keep" autocomplete="off" aria-label="Category for selected rows">
+    <input type="hidden" class="cat-id" name="bulk_category_id" value="">
+    <select name="bulk_property_id" aria-label="House for selected rows">
+      <option value="">House: keep</option>
+      <option value="none">(none)</option>
+      {% for p in properties %}<option value="{{ p.id }}">{{ p.name }}</option>{% endfor %}
+    </select>
+    <input name="bulk_notes" placeholder="Notes: keep" aria-label="Notes for selected rows">
+    <label class="remember"><input type="checkbox" name="remember" value="1"> Remember for these merchants</label>
+    <div class="bulk-buttons">
+      <button type="submit" name="action" value="set" class="secondary">Apply to selected</button>
+      {% if status == 'pending' %}
+      <button type="submit" name="action" value="ignore" class="secondary outline">Ignore selected</button>
+      <button type="submit" name="action" value="approve">Approve selected</button>
+      {% else %}
+      <button type="submit" name="action" value="restore" class="secondary outline">Restore selected</button>
+      {% endif %}
+    </div>
+  </div>
+  {% elif status == 'duplicate' %}
+  <div class="bulk-bar">
+    <span class="muted">These lines are already in Transactions. If one is not, restore it to review it.</span>
+    <button type="submit" name="action" value="restore" class="secondary outline">Restore selected</button>
+  </div>
+  {% endif %}
+</form>
+
+<div class="overflow-auto">
+<table class="striped import-table">
+  <thead>
+    <tr>
+      <th><input type="checkbox" id="check-all" aria-label="Select all"></th>
+      <th>Date</th><th>Bank description</th><th class="num">Amount</th><th>Category</th><th>House</th><th>Notes</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for r in rows %}{% include "imports/_row.html" %}{% endfor %}
+  </tbody>
+</table>
+</div>
+
+{% if status == 'pending' %}
+<form method="post" action="/imports/{{ batch.id }}/bulk" class="approve-all">
+  <input type="hidden" name="status" value="pending">
+  <input type="hidden" name="q" value="{{ q }}">
+  <button type="submit" name="action" value="refresh" class="secondary outline" title="Guess again using everything approved so far. Rows you edited by hand are kept.">Refresh suggestions</button>
+  <button type="submit" name="action" value="approve_all">Approve all {{ rows | length }} {{ "matching " if q else "" }}rows to review</button>
+</form>
+{% endif %}
+{% else %}
+<article class="empty"><p class="muted">Nothing here.</p></article>
+{% endif %}
+
+<script src="{{ url_for('static', path='js/category-pick.js') }}?v={{ asset_version('js/category-pick.js') }}"></script>
+<script>
+  (function () {
+    document.addEventListener("click", function (e) {
+      const btn = e.target.closest(".notes-edit");
+      if (!btn) return;
+      const cell = btn.closest("td");
+      const input = cell.querySelector("input[name=notes]");
+      cell.querySelector(".notes-view").hidden = true;
+      input.hidden = false;
+      input.focus();
+      input.select();
+    });
+    document.addEventListener("keydown", function (e) {
+      if (e.key !== "Escape" || !e.target.matches(".import-table input[name=notes]")) return;
+      const cell = e.target.closest("td");
+      e.target.value = e.target.defaultValue;
+      e.target.hidden = true;
+      cell.querySelector(".notes-view").hidden = false;
+    });
+    const all = document.getElementById("check-all");
+    if (!all) return;
+    all.addEventListener("change", function () {
+      for (const box of document.querySelectorAll(".row-check")) box.checked = all.checked;
+    });
+  })();
+</script>
+{% endblock %}

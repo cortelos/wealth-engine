@@ -11,7 +11,9 @@ from wealth_engine.models.accounts import (
     Purpose,
     TrackingMode,
 )
+from wealth_engine.models.imports import CategoryRule, ImportBatch, RowStatus, StagedRow
 from wealth_engine.models.settings import AppSettings
+from wealth_engine.models.transactions import Category, PropertyRule, Transaction
 
 __all__ = [
     "ACCOUNT_TYPE_LABELS",
@@ -21,7 +23,14 @@ __all__ = [
     "AccountType",
     "AppSettings",
     "BalanceSnapshot",
+    "Category",
+    "CategoryRule",
+    "ImportBatch",
     "Institution",
+    "PropertyRule",
     "Purpose",
+    "RowStatus",
+    "StagedRow",
     "TrackingMode",
+    "Transaction",
 ]

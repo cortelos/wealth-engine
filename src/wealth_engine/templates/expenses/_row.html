@@ -1,0 +1,8 @@
+<tr id="tx-{{ t.id }}">
+  <td class="nowrap">{{ t.date.strftime("%d %b %Y") }}</td>
+  <td>{{ t.category.full_name if t.category else "" }}{% if t.property %}<br><span class="badge">{{ t.property.name }}</span>{% endif %}</td>
+  <td>{{ t.notes or "" }}{% if t.notes and t.description %}<br>{% endif %}{% if t.description %}<small class="muted">{{ t.description }}</small>{% endif %}</td>
+  <td class="muted">{{ t.account.name }}</td>
+  <td class="num {{ 'positive' if t.amount > 0 else 'negative' }}">{{ "+" if t.amount > 0 else "" }}{{ t.amount | money }}</td>
+  <td class="num"><button class="link-button" hx-get="/transactions/{{ t.id }}/edit" hx-target="#tx-{{ t.id }}" hx-swap="outerHTML" aria-label="Edit transaction of {{ t.date }}">Edit</button></td>
+</tr>

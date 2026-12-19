@@ -23,6 +23,10 @@ class Settings:
     db_path: Path = field(default_factory=_default_db_path)
 
     @property
+    def log_path(self) -> Path:
+        return self.db_path.parent / "wealth-engine.log"
+
+    @property
     def database_url(self) -> str:
         return f"sqlite:///{self.db_path.resolve().as_posix()}"
 

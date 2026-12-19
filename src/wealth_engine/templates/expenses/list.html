@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+
+{% block title %}Transactions · {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <h1>Transactions</h1>
+</div>
+
+<form method="get" class="filters">
+  <div class="grid">
+    <label>Account
+      <select name="account">
+        <option value="">All accounts</option>
+        {% for a in accounts %}<option value="{{ a.id }}" {% if filters.account == a.id %}selected{% endif %}>{{ a.name }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>Category
+      <select name="group" id="group">
+        <option value="">All categories</option>
+        {% for g in groups %}<option value="{{ g.id }}" {% if filters.group == g.id %}selected{% endif %}>{{ g.name }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>Sub-category
+      <select name="category" id="subcategory">
+        <option value="">All sub-categories</option>
+        {% for g in groups if g.children %}
+        <optgroup label="{{ g.name }}" data-group="{{ g.id }}">
+          {% for c in g.children | sort(attribute="name") %}<option value="{{ c.id }}" {% if filters.category == c.id %}selected{% endif %}>{{ c.name }}</option>{% endfor %}
+        </optgroup>
+        {% endfor %}
+      </select>
+    </label>
+    {% if properties %}
+    <label>Property
+      <select name="property">
+        <option value="">All</option>
+        <option value="none" {% if filters.property == "none" %}selected{% endif %}>Not linked to a house</option>
+        {% for p in properties %}<option value="{{ p.id }}" {% if filters.property == p.id %}selected{% endif %}>{{ p.name }}</option>{% endfor %}
+      </select>
+    </label>
+    {% endif %}
+    <label>Month <input type="month" name="month" value="{{ filters.month }}"></label>
+    {% if filters.year %}<input type="hidden" name="year" value="{{ filters.year }}">{% endif %}
+    <label>Search <input type="search" name="q" value="{{ filters.q }}" placeholder="Notes, description, category"></label>
+  </div>
+  <div class="form-actions">
+    <button type="submit">Filter</button>
+    <a href="/transactions" role="button" class="secondary outline">Clear</a>
+  </div>
+</form>
+
+<section class="cards">
+  <article class="card"><header>Money in</header><p class="card-value positive">{{ money_in | money }}</p></article>
+  <article class="card"><header>Money out</header><p class="card-value negative">{{ money_out | money }}</p></article>
+  <article class="card"><header>Net</header><p class="card-value{% if money_in + money_out < 0 %} negative{% endif %}">{{ (money_in + money_out) | money }}</p>
+    <small class="muted">{{ "{:,}".format(count) }} transactions</small></article>
+</section>
+
+{% if rows %}
+<div class="overflow-auto">
+<table class="striped tx-table">
+  <thead><tr><th>Date</th><th>Category</th><th>Notes / description</th><th>Account</th><th class="num">Amount</th><th></th></tr></thead>
+  <tbody>
+    {% for t in rows %}
+    {% include "expenses/_row.html" %}
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+
+{% if pages > 1 %}
+{% set qs = "account=" ~ (filters.account or "") ~ "&group=" ~ (filters.group or "") ~ "&category=" ~ (filters.category or "") ~ "&property=" ~ (filters.property or "") ~ "&year=" ~ (filters.year or "") ~ "&month=" ~ filters.month ~ "&q=" ~ (filters.q | urlencode) %}
+<nav class="pager">
+  {% if page > 1 %}<a href="?{{ qs }}&page={{ page - 1 }}" role="button" class="secondary outline">Newer</a>{% endif %}
+  <span class="muted">Page {{ page }} of {{ pages }}</span>
+  {% if page < pages %}<a href="?{{ qs }}&page={{ page + 1 }}" role="button" class="secondary outline">Older</a>{% endif %}
+</nav>
+{% endif %}
+{% else %}
+<article class="empty">
+  <h2>No transactions found</h2>
+  <p class="muted">Import your history or change the filters.</p>
+</article>
+{% endif %}
+<script>
+  // Only show the sub-categories of the chosen category.
+  (function () {
+    const group = document.getElementById("group");
+    const sub = document.getElementById("subcategory");
+    function update() {
+      for (const og of sub.querySelectorAll("optgroup")) {
+        const show = !group.value || og.dataset.group === group.value;
+        og.hidden = !show;
+        og.disabled = !show;
+      }
+      const chosen = sub.selectedOptions[0];
+      if (chosen && chosen.parentElement.tagName === "OPTGROUP" && chosen.parentElement.disabled) {
+        sub.value = "";
+      }
+    }
+    group.addEventListener("change", update);
+    update();
+  })();
+</script>
+<script>
+  // Only show the sub-categories of the chosen category.
+  (function () {
+    const group = document.getElementById("group");
+    const sub = document.getElementById("subcategory");
+    function update() {
+      for (const og of sub.querySelectorAll("optgroup")) {
+        const show = !group.value || og.dataset.group === group.value;
+        og.hidden = !show;
+        og.disabled = !show;
+      }
+      const chosen = sub.selectedOptions[0];
+      if (chosen && chosen.parentElement.tagName === "OPTGROUP" && chosen.parentElement.disabled) {
+        sub.value = "";
+      }
+    }
+    group.addEventListener("change", update);
+    update();
+  })();
+</script>
+{% endblock %}

@@ -103,7 +103,7 @@ form.inline { display: inline; margin: 0; }
 small.error { color: #b91c1c; }
 
 .snapshot-form button { width: 100%; }
-.link-button {
+.import-table button.link-button {
   background: none;
   border: none;
   padding: 0;
@@ -117,3 +117,80 @@ small.error { color: #b91c1c; }
 .link-button:hover { color: #b91c1c; }
 
 .steps li.done strong { text-decoration: line-through; color: var(--pico-muted-color); }
+
+/* Milestone 3: transactions */
+.filters { margin-bottom: 1.5rem; }
+.tx-table td { vertical-align: top; }
+.nowrap { white-space: nowrap; }
+.pager { display: flex; gap: 1rem; align-items: center; justify-content: center; margin: 1.5rem 0; }
+.pager [role="button"] { margin: 0; }
+.rule-list { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 0.75rem; }
+.rule-list li { list-style: none; }
+.rule-form { max-width: 32rem; }
+.notice { background: #ecfdf5; border-left: 3px solid var(--we-accent); padding: 0.5rem 0.75rem; }
+tr.editing td { background: #f0fdfa; }
+.edit-tx { margin: 0; }
+.edit-tx label { margin-bottom: 0.5rem; }
+
+/* Import area */
+.error-box { background: #fef2f2; border-left: 3px solid #b91c1c; padding: 0.5rem 0.75rem; color: #7f1d1d; }
+.tabs { display: flex; gap: 1.25rem; border-bottom: 1px solid var(--pico-muted-border-color); margin: 1rem 0; flex-wrap: wrap; }
+.tabs a { text-decoration: none; padding: 0.5rem 0; color: var(--pico-muted-color); }
+.tabs a[aria-current="page"] { color: var(--we-accent); border-bottom: 2px solid var(--we-accent); font-weight: 600; }
+.bulk-bar {
+  display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center;
+  background: #f8fafc; border: 1px solid var(--pico-muted-border-color);
+  border-radius: 0.5rem; padding: 0.6rem; margin-bottom: 1rem; font-size: 0.85rem;
+}
+.bulk-bar select, .bulk-bar input[name="bulk_notes"] {
+  width: auto; min-width: 11rem; margin: 0; padding: 0.3rem 0.5rem; font-size: 0.85rem; height: auto;
+}
+.bulk-bar .remember { margin: 0; white-space: nowrap; }
+.bulk-buttons { display: flex; gap: 0.5rem; margin-left: auto; }
+.bulk-bar button { margin: 0; width: auto; padding: 0.35rem 0.8rem; font-size: 0.85rem; }
+.import-table, .import-table td { font-size: 0.75rem; line-height: 1.35; }
+.import-table th, .import-table td { padding: 0.35rem 0.5rem; vertical-align: top; }
+.import-table th { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.03em; color: var(--pico-muted-color); }
+.import-table select, .import-table input[name="notes"] {
+  margin: 0; padding: 0.2rem 1.6rem 0.2rem 0.4rem; font-size: 0.75rem; height: auto; min-width: 9rem;
+  background-position: center right 0.3rem; background-size: 0.8rem auto;
+}
+.import-table input.cat-pick:not([type=checkbox]),
+.bulk-bar input.cat-pick:not([type=checkbox]) {
+  width: auto; min-width: 13rem; margin: 0; height: auto;
+  padding: 0.2rem 1.6rem 0.2rem 0.4rem; font-size: 0.75rem; line-height: 1.35;
+  background-image: var(--pico-icon-chevron); background-repeat: no-repeat;
+  background-position: center right 0.3rem; background-size: 0.8rem auto;
+}
+.bulk-bar input.cat-pick:not([type=checkbox]) { font-size: 0.85rem; padding-top: 0.3rem; padding-bottom: 0.3rem; min-width: 16rem; }
+input.cat-pick::-webkit-calendar-picker-indicator { opacity: 0; }
+input.cat-invalid { border-color: #b91c1c !important; }
+.import-table input[name="notes"] { padding-right: 0.4rem; min-width: 14rem; }
+.import-table input[type="checkbox"] { margin: 0; }
+.import-table td.desc { min-width: 14rem; max-width: 22rem; }
+.notes-view { display: flex; gap: 0.3rem; align-items: flex-start; }
+.notes-text { color: var(--pico-muted-color); max-width: 16rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: inline-block; }
+.import-table button.link-button { background: none; border: 0; padding: 0 0.2rem; margin: 0; width: auto; color: var(--we-accent); cursor: pointer; font-size: 0.85rem; line-height: 1.2; }
+.source { display: block; font-size: 0.65rem; margin-top: 0.1rem; color: var(--pico-muted-color); cursor: help; }
+.source-rule { color: #115e59; }
+.source-history { color: var(--pico-muted-color); }
+.source-manual { color: #7c3aed; }
+.approve-all { margin-top: 1rem; display: flex; gap: 0.5rem; }
+.approve-all button { width: auto; padding: 0.45rem 1rem; font-size: 0.9rem; }
+.search-bar { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; margin-bottom: 0.75rem; font-size: 0.85rem; }
+.search-bar input[type="search"] {
+  width: 24rem; max-width: 100%; margin: 0; height: auto; font-size: 0.85rem;
+  padding: 0.3rem 0.75rem 0.3rem 2rem; border-radius: var(--pico-border-radius);
+  background-position: center left 0.6rem; background-size: 0.9rem auto;
+}
+.search-bar button { width: auto; margin: 0; padding: 0.3rem 0.9rem; font-size: 0.85rem; border-radius: var(--pico-border-radius); }
+.bulk-bar select, .bulk-bar input[name="bulk_notes"] { min-width: 9rem; }
+.bulk-bar input.cat-pick:not([type=checkbox]) { min-width: 13rem; }
+.similar { font-size: 0.65rem; margin-left: 0.3rem; white-space: nowrap; }
+.rules-table input:not([type=checkbox]), .rules-table select {
+  margin: 0; padding: 0.2rem 0.4rem; font-size: 0.75rem; height: auto;
+}
+.rules-table select { padding-right: 1.6rem; background-position: center right 0.3rem; background-size: 0.8rem auto; }
+.rules-table input[name="keyword"] { min-width: 14rem; }
+.rules-table .new-rule td { background: #f0fdfa; }
+.small-button { width: auto; margin: 0; padding: 0.2rem 0.7rem; font-size: 0.75rem; }

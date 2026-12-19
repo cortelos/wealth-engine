@@ -6,14 +6,13 @@ from fastapi.responses import HTMLResponse
 from wealth_engine.models import AppSettings
 from wealth_engine.money import format_money
 from wealth_engine.routes.templating import NAV_ITEMS, base_context, templates
-from wealth_engine.services.accounts import list_balances, totals
+from wealth_engine.services.accounts import list_balances, month_spending, totals
 
 router = APIRouter()
 
 COMING_SOON = {
     "portfolio": "See your net worth over time and how it is spread across accounts and assets.",
     "investments": "Track stocks, ETFs and funds: buys, sells, dividends and gains.",
-    "expenses": "Record income and spending, import bank statements and set budgets.",
 }
 
 
@@ -24,6 +23,7 @@ def welcome(request: Request):
     with request.app.state.session_factory() as session:
         prefs = session.get(AppSettings, 1)
         summary = totals(list_balances(session))
+        spending = month_spending(session, date.today())
     user_name = prefs.user_name if prefs else None
     has_accounts = summary.account_count > 0
 
@@ -50,9 +50,9 @@ def welcome(request: Request):
         },
         {
             "title": "This month's spending",
-            "value": format_money(0, symbol),
-            "hint": "Expense tracking comes in the next milestone.",
-            "href": "/expenses",
+            "value": format_money(spending, symbol),
+            "hint": f"Spent in {date.today():%B %Y}, excluding transfers.",
+            "href": "/transactions",
         },
     ]
     steps = [
@@ -62,7 +62,12 @@ def welcome(request: Request):
             "/accounts/new",
             has_accounts,
         ),
-        ("Record an expense", "Or import a statement from your bank.", "/expenses", False),
+        (
+            "Record an expense",
+            "Or import a statement from your bank.",
+            "/transactions",
+            spending != 0,
+        ),
         ("Add an investment", "Stocks, ETFs, funds and more.", "/investments", False),
     ]
     context = base_context(request, "home") | {

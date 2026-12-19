@@ -2,10 +2,11 @@ from datetime import date
 
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from wealth_engine.dates import parse_date
 from wealth_engine.models import (
     ACCOUNT_TYPE_LABELS,
     DEBT_TYPES,
@@ -14,12 +15,15 @@ from wealth_engine.models import (
     AccountType,
     BalanceSnapshot,
     Institution,
+    PropertyRule,
     Purpose,
     TrackingMode,
+    Transaction,
 )
 from wealth_engine.money import MoneyError, cents_to_input, parse_money
 from wealth_engine.routes.templating import base_context, templates
-from wealth_engine.services.accounts import account_balance, list_balances, totals
+from wealth_engine.services.accounts import balance_for, list_balances, totals
+from wealth_engine.services.properties import apply_rules
 
 router = APIRouter(prefix="/accounts")
 
@@ -131,9 +135,7 @@ def _validate(form) -> tuple[dict, dict]:
     except MoneyError as exc:
         errors["opening_balance"] = str(exc)
     try:
-        values["opened_date"] = (
-            date.fromisoformat(values["opened_on"]) if values["opened_on"] else None
-        )
+        values["opened_date"] = parse_date(values["opened_on"]) if values["opened_on"] else None
     except ValueError:
         errors["opened_on"] = "Enter a valid date."
     return values, errors
@@ -181,13 +183,103 @@ async def create_account(request: Request):
 def account_detail(request: Request, account_id: int):
     with request.app.state.session_factory() as session:
         account = _get_account(session, account_id)
-        context = base_context(request, "accounts") | {
-            "account": account,
-            "summary": account_balance(account),
-            "today": date.today().isoformat(),
-            "snapshot_error": None,
-        }
+        context = (
+            base_context(request, "accounts")
+            | {
+                "account": account,
+                "summary": balance_for(session, account),
+                "today": date.today().isoformat(),
+                "snapshot_error": None,
+                "tx_count": account.transactions.count(),
+            }
+            | _property_context(session, account)
+        )
         return templates.TemplateResponse(request, "accounts/detail.html", context)
+
+
+def _property_context(session: Session, account: Account, message: str | None = None) -> dict:
+    if account.type != AccountType.REAL_ESTATE:
+        return {"is_property": False}
+    rules = session.scalars(
+        select(PropertyRule)
+        .where(PropertyRule.property_id == account.id)
+        .order_by(PropertyRule.keyword)
+    ).all()
+    by_year = session.execute(
+        select(
+            func.strftime("%Y", Transaction.date).label("year"),
+            func.coalesce(func.sum(func.max(Transaction.amount, 0)), 0),
+            func.coalesce(func.sum(func.min(Transaction.amount, 0)), 0),
+            func.count(Transaction.id),
+        )
+        .where(Transaction.property_id == account.id)
+        .group_by("year")
+        .order_by(func.strftime("%Y", Transaction.date).desc())
+    ).all()
+    return {
+        "is_property": True,
+        "rules": rules,
+        "property_years": by_year,
+        "property_total": (
+            sum(r[1] for r in by_year),
+            sum(r[2] for r in by_year),
+            sum(r[3] for r in by_year),
+        ),
+        "rules_message": message,
+    }
+
+
+def _rules_response(request: Request, session: Session, account: Account, message=None):
+    context = {"account": account} | _property_context(session, account, message)
+    return templates.TemplateResponse(request, "accounts/_property.html", context)
+
+
+@router.post("/{account_id}/rules", response_class=HTMLResponse)
+async def add_rule(request: Request, account_id: int):
+    form = await request.form()
+    keyword = (form.get("keyword") or "").strip()
+    with request.app.state.session_factory() as session:
+        account = _get_account(session, account_id)
+        message = None
+        if keyword:
+            exists = session.scalar(
+                select(PropertyRule).where(
+                    PropertyRule.property_id == account.id, PropertyRule.keyword == keyword
+                )
+            )
+            if not exists:
+                session.add(PropertyRule(property_id=account.id, keyword=keyword))
+                session.commit()
+                tagged = apply_rules(session)
+                message = f"Added “{keyword}”. {tagged} transactions tagged."
+        return _rules_response(request, session, account, message)
+
+
+@router.post("/{account_id}/rules/{rule_id}/delete", response_class=HTMLResponse)
+def delete_rule(request: Request, account_id: int, rule_id: int):
+    with request.app.state.session_factory() as session:
+        account = _get_account(session, account_id)
+        rule = session.get(PropertyRule, rule_id)
+        if rule is None or rule.property_id != account.id:
+            raise HTTPException(status_code=404)
+        session.delete(rule)
+        session.commit()
+        message = (
+            f"Removed “{rule.keyword}”. Transactions already tagged keep their tag; "
+            "use Re-tag all to recalculate."
+        )
+        return _rules_response(request, session, account, message)
+
+
+@router.post("/{account_id}/rules/apply", response_class=HTMLResponse)
+def reapply_rules(request: Request, account_id: int):
+    with request.app.state.session_factory() as session:
+        account = _get_account(session, account_id)
+        session.execute(Transaction.__table__.update().values(property_id=None))
+        tagged = apply_rules(session, only_untagged=False)
+        return _rules_response(
+            request, session, account, f"Re-tagged all transactions: {tagged} matched a property."
+        )
 
 
 @router.get("/{account_id}/edit", response_class=HTMLResponse)
@@ -241,7 +333,7 @@ def _snapshots_response(
     session.refresh(account)
     context = {
         "account": account,
-        "summary": account_balance(account),
+        "summary": balance_for(session, account),
         "today": date.today().isoformat(),
         "snapshot_error": error,
     }
@@ -257,7 +349,7 @@ async def add_snapshot(request: Request, account_id: int):
         account = _get_account(session, account_id)
         try:
             value = _signed(account.type, parse_money(form.get("value") or ""))
-            snap_date = date.fromisoformat(form.get("date") or "")
+            snap_date = parse_date(form.get("date") or "")
         except MoneyError as exc:
             return _snapshots_response(request, session, account, str(exc), 422)
         except ValueError:

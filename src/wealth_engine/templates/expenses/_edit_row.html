@@ -1,0 +1,31 @@
+<tr id="tx-{{ t.id }}" class="editing">
+  <td class="nowrap">{{ t.date.strftime("%d %b %Y") }}</td>
+  <td colspan="4">
+    <form hx-post="/transactions/{{ t.id }}" hx-target="#tx-{{ t.id }}" hx-swap="outerHTML" class="edit-tx">
+      <div class="grid">
+        <label>Category
+          <select name="category_id">
+            <option value="">(none)</option>
+            {% for c in categories %}<option value="{{ c.id }}" {% if t.category_id == c.id %}selected{% endif %}>{{ c.full_name }}</option>{% endfor %}
+          </select>
+        </label>
+        <label>House
+          <select name="property_id">
+            <option value="auto">Automatic (from matching words)</option>
+            <option value="" {% if t.property_id is none and manual_none %}selected{% endif %}>(none)</option>
+            {% for p in properties %}<option value="{{ p.id }}" {% if t.property_id == p.id %}selected{% endif %}>{{ p.name }}</option>{% endfor %}
+          </select>
+        </label>
+      </div>
+      <label>Notes
+        <input name="notes" value="{{ t.notes or '' }}" autofocus>
+      </label>
+      {% if t.description %}<small class="muted">Bank: {{ t.description }}</small>{% endif %}
+      <div class="form-actions">
+        <button type="submit">Save</button>
+        <button type="button" class="secondary outline" hx-get="/transactions/{{ t.id }}/row" hx-target="#tx-{{ t.id }}" hx-swap="outerHTML">Cancel</button>
+      </div>
+    </form>
+  </td>
+  <td class="num {{ 'positive' if t.amount > 0 else 'negative' }}">{{ t.amount | money }}</td>
+</tr>

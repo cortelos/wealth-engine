@@ -89,6 +89,13 @@ class Account(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
 
     institution: Mapped[Institution | None] = relationship(back_populates="accounts")
+    transactions = relationship(
+        "Transaction",
+        back_populates="account",
+        cascade="all, delete-orphan",
+        lazy="dynamic",
+        foreign_keys="Transaction.account_id",
+    )
     snapshots: Mapped[list["BalanceSnapshot"]] = relationship(
         back_populates="account",
         order_by="desc(BalanceSnapshot.date)",

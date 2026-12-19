@@ -176,3 +176,18 @@ def test_edit_and_archive(client):
 
 def test_unknown_account_404(client):
     assert client.get("/accounts/999").status_code == 404
+
+
+def test_dates_use_day_month_year(client):
+    _create(client, opened_on="01/02/2025")
+    account = _account(client, "Main account")
+    assert account.opened_on == date(2025, 2, 1)
+    assert 'value="2025-02-01"' in client.get(f"/accounts/{account.id}/edit").text
+
+    client.post(f"/accounts/{account.id}/balances", data={"date": "15/03/2025", "value": "10"})
+    with client.app.state.session_factory() as session:
+        assert session.get(Account, account.id).snapshots[0].date == date(2025, 3, 15)
+
+    bad = _create(client, name="Other", opened_on="31/02/2025")
+    assert bad.status_code == 422
+    assert "Enter a valid date." in bad.text

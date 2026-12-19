@@ -1,16 +1,17 @@
 """Balances and totals for accounts.
 
-Until transactions exist (Milestone 3), an account's current balance is its latest balance
+An account with transactions has balance = opening balance + sum of its transactions.
+An account without transactions (e.g. a broker tracked balance-only) uses its latest balance
 snapshot, or its opening balance when no snapshot has been recorded.
 """
 
 from dataclasses import dataclass
 from datetime import date
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
-from wealth_engine.models import Account, Purpose
+from wealth_engine.models import Account, Purpose, Transaction
 
 
 @dataclass
@@ -21,12 +22,31 @@ class AccountBalance:
     change: int | None  # cents, vs the previous snapshot
 
 
-def account_balance(account: Account) -> AccountBalance:
+def _tx_stats(session: Session, account_ids: list[int] | None = None) -> dict[int, tuple]:
+    query = select(
+        Transaction.account_id,
+        func.count(Transaction.id),
+        func.sum(Transaction.amount),
+        func.max(Transaction.date),
+    ).group_by(Transaction.account_id)
+    if account_ids is not None:
+        query = query.where(Transaction.account_id.in_(account_ids))
+    return {row[0]: (row[1], row[2] or 0, row[3]) for row in session.execute(query)}
+
+
+def account_balance(account: Account, tx_stats: tuple | None = None) -> AccountBalance:
+    if tx_stats and tx_stats[0] > 0:
+        _count, total, last_date = tx_stats
+        return AccountBalance(account, account.opening_balance + total, last_date, None)
     snaps = account.snapshots  # newest first
     if not snaps:
         return AccountBalance(account, account.opening_balance, account.opened_on, None)
     change = snaps[0].value - snaps[1].value if len(snaps) > 1 else None
     return AccountBalance(account, snaps[0].value, snaps[0].date, change)
+
+
+def balance_for(session: Session, account: Account) -> AccountBalance:
+    return account_balance(account, _tx_stats(session, [account.id]).get(account.id))
 
 
 def list_balances(session: Session, include_archived: bool = False) -> list[AccountBalance]:
@@ -37,7 +57,8 @@ def list_balances(session: Session, include_archived: bool = False) -> list[Acco
     )
     if not include_archived:
         query = query.where(Account.archived.is_(False))
-    return [account_balance(a) for a in session.scalars(query)]
+    stats = _tx_stats(session)
+    return [account_balance(a, stats.get(a.id)) for a in session.scalars(query)]
 
 
 @dataclass
@@ -67,3 +88,18 @@ def totals(balances: list[AccountBalance]) -> Totals:
         debts=debts,
         account_count=len(active),
     )
+
+
+def month_spending(session: Session, day: date) -> int:
+    """Money out this month (cents, negative), net of refunds, excluding transfers."""
+    start = day.replace(day=1)
+    end = date(start.year + 1, 1, 1) if start.month == 12 else date(start.year, start.month + 1, 1)
+    total = session.scalar(
+        select(func.coalesce(func.sum(Transaction.amount), 0)).where(
+            Transaction.date >= start,
+            Transaction.date < end,
+            Transaction.transfer_id.is_(None),
+            Transaction.amount < 0,
+        )
+    )
+    return int(total or 0)

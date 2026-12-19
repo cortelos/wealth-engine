@@ -1,0 +1,202 @@
+"""Stage bank files, detect duplicates, approve rows into transactions."""
+
+import hashlib
+from collections import Counter, defaultdict
+from dataclasses import dataclass, field
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from wealth_engine.importers.base import BankImporter, ParsedFile
+from wealth_engine.models import (
+    Account,
+    CategoryRule,
+    ImportBatch,
+    RowStatus,
+    StagedRow,
+    Transaction,
+)
+from wealth_engine.services.suggest import Suggester, merchant_key
+
+
+@dataclass
+class StageResult:
+    batch: ImportBatch | None
+    new: int = 0
+    already_staged: int = 0
+    in_transactions: int = 0
+    ignored_by_rule: int = 0
+    same_file: ImportBatch | None = None
+    warnings: list[str] = field(default_factory=list)
+
+
+def file_hash(content: bytes) -> str:
+    return hashlib.sha256(content).hexdigest()
+
+
+def fingerprint(account_id: int, row, occurrence: int) -> str:
+    key = f"{account_id}|{row.date.isoformat()}|{row.amount}|{merchant_key(row.description)}"
+    return hashlib.sha1(f"{key}#{occurrence}".encode()).hexdigest()
+
+
+def account_for_bank_number(session: Session, bank_account: str | None) -> Account | None:
+    """The account used last time for this bank account number, if any."""
+    if not bank_account:
+        return None
+    batch = session.scalar(
+        select(ImportBatch)
+        .where(ImportBatch.bank_account == bank_account)
+        .order_by(ImportBatch.id.desc())
+    )
+    return batch.account if batch else None
+
+
+def _transaction_matcher(session: Session, account_id: int, rows) -> dict:
+    """Existing transactions of this account on the dates in the file, keyed by (date, amount)."""
+    dates = {r.date for r in rows}
+    if not dates:
+        return {}
+    pool: dict[tuple, list[Transaction]] = defaultdict(list)
+    for tx in session.scalars(
+        select(Transaction).where(
+            Transaction.account_id == account_id,
+            Transaction.date >= min(dates),
+            Transaction.date <= max(dates),
+        )
+    ):
+        pool[(tx.date, tx.amount)].append(tx)
+    return pool
+
+
+def _find_existing(pool: dict, row) -> Transaction | None:
+    """A transaction already recorded for this bank line: same date and amount, and either
+    the same merchant or no bank description to compare (e.g. imported from your sheet)."""
+    candidates = pool.get((row.date, row.amount), [])
+    key = merchant_key(row.description)
+    for tx in candidates:
+        if not tx.description or merchant_key(tx.description) == key:
+            candidates.remove(tx)  # each transaction matches one bank line at most
+            return tx
+    return None
+
+
+def stage_file(
+    session: Session,
+    account: Account,
+    importer: BankImporter,
+    parsed: ParsedFile,
+    filename: str,
+    content_hash: str,
+) -> StageResult:
+    result = StageResult(batch=None, warnings=list(parsed.warnings))
+    result.same_file = session.scalar(
+        select(ImportBatch).where(
+            ImportBatch.file_hash == content_hash, ImportBatch.account_id == account.id
+        )
+    )
+    batch = ImportBatch(
+        account_id=account.id,
+        importer=importer.key,
+        filename=filename,
+        file_hash=content_hash,
+        bank_account=parsed.bank_account,
+        bank_balance=parsed.bank_balance,
+        bank_balance_date=parsed.bank_balance_date,
+    )
+    session.add(batch)
+    session.flush()
+    result.batch = batch
+
+    existing = set(
+        session.scalars(select(StagedRow.fingerprint).where(StagedRow.account_id == account.id))
+    )
+    pool = _transaction_matcher(session, account.id, parsed.rows)
+    suggester = Suggester(session)
+    seen: Counter[str] = Counter()
+    # oldest first, so identical lines get stable occurrence numbers across exports
+    for row in sorted(parsed.rows, key=lambda r: r.date):
+        base = (row.date, row.amount, merchant_key(row.description))
+        seen[base] += 1
+        fp = fingerprint(account.id, row, seen[base])
+        if fp in existing:
+            result.already_staged += 1
+            continue
+        existing.add(fp)
+        staged = StagedRow(
+            batch_id=batch.id,
+            account_id=account.id,
+            date=row.date,
+            amount=row.amount,
+            description=row.description,
+            bank_type=row.bank_type,
+            balance_after=row.balance_after,
+            fingerprint=fp,
+            notes=row.description,  # notes default to the bank text; edit as you like
+        )
+        duplicate = _find_existing(pool, row)
+        if duplicate:
+            staged.status = RowStatus.DUPLICATE
+            staged.duplicate_of_id = duplicate.id
+            staged.category_id = duplicate.category_id
+            staged.property_id = duplicate.property_id
+            result.in_transactions += 1
+        else:
+            s = suggester.suggest(row.description)
+            staged.category_id = s.category_id
+            staged.property_id = s.property_id
+            staged.suggestion = s.source
+            if s.notes:
+                staged.notes = s.notes
+            if s.ignore:
+                staged.status = RowStatus.IGNORED
+                staged.suggestion = "rule (ignore)"
+                result.ignored_by_rule += 1
+            else:
+                result.new += 1
+        session.add(staged)
+    session.commit()
+    return result
+
+
+def approve(session: Session, rows: list[StagedRow]) -> int:
+    """Move pending rows into Transactions. Returns how many were approved."""
+    approved = 0
+    for row in rows:
+        if row.status != RowStatus.PENDING:
+            continue
+        tx = Transaction(
+            account_id=row.account_id,
+            date=row.date,
+            amount=row.amount,
+            category_id=row.category_id,
+            property_id=row.property_id,
+            description=row.description,
+            notes=row.notes,
+            source="import",
+            import_ref=row.fingerprint,
+        )
+        session.add(tx)
+        session.flush()
+        row.transaction_id = tx.id
+        row.status = RowStatus.APPROVED
+        approved += 1
+    session.commit()
+    return approved
+
+
+def remember(session: Session, rows: list[StagedRow], ignore: bool = False) -> int:
+    """Save a rule per merchant from these rows' current category/house (or as ignore)."""
+    created = 0
+    for key, row in {merchant_key(r.description): r for r in rows}.items():
+        if not key:
+            continue
+        rule = session.scalar(select(CategoryRule).where(CategoryRule.keyword == key))
+        if rule is None:
+            rule = CategoryRule(keyword=key)
+            session.add(rule)
+            created += 1
+        rule.ignore = ignore
+        rule.category_id = None if ignore else row.category_id
+        rule.property_id = None if ignore else row.property_id
+    session.commit()
+    return created
