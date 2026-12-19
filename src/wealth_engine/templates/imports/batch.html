@@ -10,9 +10,12 @@
     <h1>Review import</h1>
     <p class="muted">{{ batch.filename }} · {{ batch.account.name }} · uploaded {{ batch.uploaded_at.strftime("%d %b %Y %H:%M") }}</p>
   </div>
+  <div class="head-actions">
+  <a href="/imports/rules" role="button" class="secondary outline">Rules</a>
   <form method="post" action="/imports/{{ batch.id }}/delete" class="inline">
     <button class="secondary outline" type="submit">Delete upload</button>
   </form>
+  </div>
 </div>
 
 {% if batch.bank_balance is not none %}
@@ -54,7 +57,7 @@
       {% for p in properties %}<option value="{{ p.id }}">{{ p.name }}</option>{% endfor %}
     </select>
     <input name="bulk_notes" placeholder="Notes: keep" aria-label="Notes for selected rows">
-    <label class="remember"><input type="checkbox" name="remember" value="1"> Remember for these merchants</label>
+    <label class="remember"><input type="checkbox" name="remember" value="1"> Remember as rules</label>
     <div class="bulk-buttons">
       <button type="submit" name="action" value="set" class="secondary">Apply to selected</button>
       {% if status == 'pending' %}

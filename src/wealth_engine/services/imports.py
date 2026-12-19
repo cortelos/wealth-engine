@@ -16,7 +16,7 @@ from wealth_engine.models import (
     StagedRow,
     Transaction,
 )
-from wealth_engine.services.suggest import Suggester, merchant_key
+from wealth_engine.services.suggest import Suggester, contract_key, merchant_key
 
 
 @dataclass
@@ -187,8 +187,11 @@ def approve(session: Session, rows: list[StagedRow]) -> int:
 def remember(session: Session, rows: list[StagedRow], ignore: bool = False) -> int:
     """Save a rule per merchant from these rows' current category/house (or as ignore)."""
     created = 0
-    for key, row in {merchant_key(r.description): r for r in rows}.items():
+    # contract_key keeps a direct-debit mandate number, so one insurer's policies stay apart
+    for key, row in {contract_key(r.description): r for r in rows}.items():
         if not key:
+            continue
+        if not ignore and row.category_id is None and row.property_id is None:
             continue
         rule = session.scalar(select(CategoryRule).where(CategoryRule.keyword == key))
         if rule is None:

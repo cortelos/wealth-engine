@@ -17,9 +17,15 @@
           </select>
         </label>
       </div>
-      <label>Notes
-        <input name="notes" value="{{ t.notes or '' }}" autofocus>
-      </label>
+      <div class="grid">
+        <label>Notes
+          <input name="notes" value="{{ t.notes or '' }}" autofocus>
+        </label>
+        <label>Amount (negative = money out)
+          <input name="amount" value="{{ t.amount | cents_input }}" inputmode="decimal" aria-describedby="amount-help-{{ t.id }}">
+          <small id="amount-help-{{ t.id }}" class="muted">e.g. -24,96 or 700.00</small>
+        </label>
+      </div>
       {% if t.description %}<small class="muted">Bank: {{ t.description }}</small>{% endif %}
       <div class="form-actions">
         <button type="submit">Save</button>

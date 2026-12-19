@@ -330,8 +330,12 @@ async def bulk(request: Request, batch_id: int):
         if not rows:
             msg = "Select at least one row first."
         elif action in ("approve", "approve_all"):
+            if form.get("remember") and action == "approve":
+                created = remember(session, [r for r in rows if r.status == RowStatus.PENDING])
             n = approve(session, rows)
             msg = f"Approved {n} rows: they are now in Transactions."
+            if form.get("remember") and action == "approve":
+                msg += f" Saved {created} new rules for next time."
         elif action == "ignore":
             for r in rows:
                 if r.status == RowStatus.PENDING:

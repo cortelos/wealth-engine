@@ -358,3 +358,20 @@ def test_rules_page_add_edit_and_match(client):
     shop = [x for x in _rows(client) if "NEW SHOP" in x.description][0]
     assert shop.category_id == rent_id and shop.property_id == house_id
     assert shop.suggestion == "rule"
+
+
+def test_approve_with_remember_saves_rules(client):
+    conta_id, house_id, groceries_id, rent_id = _setup(client)
+    _upload(client, novobanco_file(ROWS), conta_id)
+    rows = _rows(client)
+    shop = [r for r in rows if "NEW SHOP" in r.description][0]
+    client.post(f"/imports/rows/{shop.id}", data={"category_id": str(groceries_id)})
+    r = client.post(
+        f"/imports/{shop.batch_id}/bulk",
+        data={"action": "approve", "row_ids": [str(shop.id)], "remember": "1", "status": "pending"},
+        follow_redirects=False,
+    )
+    assert "Saved%201%20new%20rules" in r.headers["location"]
+    with client.app.state.session_factory() as session:
+        rule = session.scalar(select(CategoryRule).where(CategoryRule.keyword == "new shop lisboa"))
+    assert rule is not None and rule.category_id == groceries_id

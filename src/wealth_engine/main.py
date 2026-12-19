@@ -13,7 +13,7 @@ from wealth_engine import __version__
 from wealth_engine.config import PACKAGE_DIR, Settings, get_settings
 from wealth_engine.db import make_engine, make_session_factory, run_migrations
 from wealth_engine.logging_setup import attach_file_log, detach_file_log
-from wealth_engine.routes import accounts, expenses, health, imports, pages
+from wealth_engine.routes import accounts, expenses, health, imports, pages, spending
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -41,6 +41,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(accounts.router)
     app.include_router(expenses.router)
     app.include_router(imports.router)
+    app.include_router(spending.router)
     app.include_router(pages.router)  # last: it has a catch-all /{section} route
     return app
 

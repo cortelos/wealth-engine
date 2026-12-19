@@ -3,12 +3,13 @@ from fastapi.templating import Jinja2Templates
 
 from wealth_engine import __version__
 from wealth_engine.config import PACKAGE_DIR
-from wealth_engine.money import format_money
+from wealth_engine.money import cents_to_input, format_money
 from wealth_engine.services.suggest import contract_key
 
 templates = Jinja2Templates(directory=PACKAGE_DIR / "templates")
 templates.env.globals["app_version"] = __version__
 templates.env.filters["money"] = format_money
+templates.env.filters["cents_input"] = cents_to_input
 templates.env.filters["merchant_key"] = contract_key
 
 
@@ -29,6 +30,7 @@ NAV_ITEMS = [
     ("portfolio", "Portfolio", "/portfolio"),
     ("investments", "Investments", "/investments"),
     ("transactions", "Transactions", "/transactions"),
+    ("spending", "Spending", "/spending"),
     ("imports", "Import", "/imports"),
 ]
 

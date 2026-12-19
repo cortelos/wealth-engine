@@ -178,6 +178,13 @@ def test_edit_transaction_inline(client, tmp_path):
         data={"notes": "x", "category_id": str(cat_id), "property_id": str(prop_id)},
     )
     assert "Avenal</span>" in saved.text
+
+    # amount can be corrected (Portuguese or English format); bad input keeps the old value
+    assert 'name="amount" value="700.00"' in client.get(f"/transactions/{tx_id}/edit").text
+    saved = client.post(f"/transactions/{tx_id}", data={"notes": "x", "amount": "-1.234,56"})
+    assert "−€1,234.56" in saved.text
+    saved = client.post(f"/transactions/{tx_id}", data={"notes": "x", "amount": "abc"})
+    assert "−€1,234.56" in saved.text
     assert client.get(f"/transactions/{tx_id}/row").status_code == 200
     assert client.get("/transactions/99999/edit").status_code == 404
 

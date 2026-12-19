@@ -6,6 +6,7 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.orm import aliased, selectinload
 
 from wealth_engine.models import Account, Category, Transaction
+from wealth_engine.money import parse_money
 from wealth_engine.routes.templating import base_context, templates
 from wealth_engine.services.properties import load_rules, match_property
 
@@ -194,6 +195,11 @@ async def save_transaction(request: Request, tx_id: int):
     with request.app.state.session_factory() as session:
         tx = _load_tx(session, tx_id)
         tx.notes = (form.get("notes") or "").strip() or None
+        if (form.get("amount") or "").strip():
+            try:
+                tx.amount = parse_money(form.get("amount"))
+            except ValueError:
+                pass  # keep the old amount if it can't be read
         category_id = _int(form.get("category_id") or "")
         if category_id is None or session.get(Category, category_id):
             tx.category_id = category_id

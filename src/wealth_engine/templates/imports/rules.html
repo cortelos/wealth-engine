@@ -47,6 +47,6 @@
     {% endfor %}
   </tbody>
 </table>
-{% if not rules %}<p class="muted">No rules yet. Add one above, or tick "Remember for these merchants" while reviewing an import.</p>{% endif %}
+{% if not rules %}<p class="muted">No rules yet. Add one above, or tick "Remember as rules" while reviewing an import.</p>{% endif %}
 <script src="{{ url_for('static', path='js/category-pick.js') }}?v={{ asset_version('js/category-pick.js') }}"></script>
 {% endblock %}
