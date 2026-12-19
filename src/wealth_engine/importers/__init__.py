@@ -2,10 +2,11 @@
 
 from wealth_engine.importers.base import BankImporter, ImportFormatError
 from wealth_engine.importers.cofidis import CofidisImporter
+from wealth_engine.importers.edenred import EdenredImporter
 from wealth_engine.importers.novobanco import NovoBancoImporter
 
 REGISTRY: dict[str, BankImporter] = {
-    imp.key: imp for imp in [NovoBancoImporter(), CofidisImporter()]
+    imp.key: imp for imp in [NovoBancoImporter(), CofidisImporter(), EdenredImporter()]
 }
 
 

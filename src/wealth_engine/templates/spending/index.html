@@ -74,15 +74,15 @@
   <article class="card"><header>Balance</header>
     <p class="card-value {{ 'positive' if summary.net >= 0 else 'negative' }}">{{ summary.net | money }}</p>
     <p class="card-sub">{% if pinc > 0 %}<strong>{{ "%.0f" | format(summary.net / pinc * 100) }}%</strong> of income · {% endif %}{{ delta(summary.net, previous.net) }}</p>
-    <small class="muted">about {{ (summary.net / 12) | round | int | money }} a month{% if previous.count and prev_inc > 0 %} · a year earlier {{ previous.net | money }} ({{ "%.0f" | format(previous.net / prev_inc * 100) }}%){% endif %}</small></article>
+    <small class="muted">About {{ (summary.net / 12) | round | int | money }} a month{% if previous.count and prev_inc > 0 %}<br>A year earlier: {{ previous.net | money }} ({{ "%.0f" | format(previous.net / prev_inc * 100) }}%){% endif %}</small></article>
   <article class="card"><header>Income</header>
     <p class="card-value positive">{{ summary.income | money }}</p>
     <p class="card-sub">{{ delta(summary.income, previous.income) }}</p>
-    <small class="muted">about {{ (summary.income / 12) | round | int | money }} a month{% if previous.count %} · a year earlier {{ previous.income | money }}{% endif %}</small></article>
+    <small class="muted">About {{ (summary.income / 12) | round | int | money }} a month{% if previous.count %}<br>A year earlier: {{ previous.income | money }}{% endif %}</small></article>
   <article class="card"><header>Expenses</header>
     <p class="card-value negative">{{ summary.expenses | money }}</p>
     <p class="card-sub">{% if pinc > 0 %}<strong>{{ "%.0f" | format(-summary.expenses / pinc * 100) }}%</strong> of income · {% endif %}{{ delta(-summary.expenses, -previous.expenses, false) }}</p>
-    <small class="muted">about {{ (-summary.expenses / 12) | round | int | money }} a month{% if previous.count and prev_inc > 0 %} · a year earlier {{ previous.expenses | money }} ({{ "%.0f" | format(-previous.expenses / prev_inc * 100) }}%){% endif %}</small></article>
+    <small class="muted">About {{ (-summary.expenses / 12) | round | int | money }} a month{% if previous.count and prev_inc > 0 %}<br>A year earlier: {{ previous.expenses | money }} ({{ "%.0f" | format(-previous.expenses / prev_inc * 100) }}%){% endif %}</small></article>
 </section>
 
 {% if series %}
