@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="hero">
+  <p class="today">{{ today.strftime("%A, %d %B %Y") }}</p>
+  <h1>{% if user_name %}Welcome back, {{ user_name }}{% else %}Welcome to {{ app_name }}{% endif %}</h1>
+  <p class="lead">One place for your accounts, investments and expenses.</p>
+</section>
+
+<section class="cards">
+  {% for card in cards %}
+  <article class="card">
+    <header><a href="{{ card.href }}" class="card-link">{{ card.title }}</a></header>
+    <p class="card-value{% if card.value.startswith('−') %} negative{% endif %}">{{ card.value }}</p>
+    <small class="muted">{{ card.hint }}</small>
+  </article>
+  {% endfor %}
+</section>
+
+<section>
+  <h2>Get started</h2>
+  <ol class="steps">
+    {% for title, text, href, done in steps %}
+    <li{% if done %} class="done"{% endif %}>
+      <a href="{{ href }}"><strong>{{ title }}</strong></a>{% if done %} <span class="badge">Done</span>{% endif %}
+      <span class="muted">{{ text }}</span>
+    </li>
+    {% endfor %}
+  </ol>
+</section>
+{% endblock %}

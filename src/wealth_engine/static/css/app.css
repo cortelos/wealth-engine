@@ -1,0 +1,119 @@
+:root,
+html:root[data-theme="light"] {
+  --we-accent: #0f766e;
+  --pico-primary: var(--we-accent);
+  --pico-primary-hover: #115e59;
+  --pico-primary-background: var(--we-accent);
+  --pico-primary-border: var(--we-accent);
+  --pico-primary-underline: rgba(15, 118, 110, 0.5);
+  --pico-primary-hover-background: #115e59;
+  --pico-primary-hover-border: #115e59;
+  --pico-primary-focus: rgba(15, 118, 110, 0.25);
+}
+
+.app-header {
+  border-bottom: 1px solid var(--pico-muted-border-color);
+  margin-bottom: 2rem;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: inherit;
+  text-decoration: none;
+}
+
+nav a[aria-current="page"] {
+  color: var(--we-accent);
+  font-weight: 600;
+}
+
+.hero { margin-bottom: 2rem; }
+.hero h1 { margin-bottom: 0.25rem; }
+.today { margin-bottom: 0.25rem; color: var(--pico-muted-color); }
+.lead { font-size: 1.15rem; color: var(--pico-muted-color); }
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 1rem;
+  margin-bottom: 2rem;
+}
+.card { margin: 0; }
+.card-value {
+  font-size: 2rem;
+  font-weight: 700;
+  margin: 0.25rem 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.muted { color: var(--pico-muted-color); }
+
+.steps li { margin-bottom: 0.5rem; }
+.steps li span { display: block; }
+
+.coming-soon { max-width: 40rem; }
+
+.app-footer {
+  margin-top: 3rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--pico-muted-border-color);
+  color: var(--pico-muted-color);
+}
+
+/* Milestone 2: accounts */
+.card-link { color: inherit; text-decoration: none; }
+.card-link:hover { text-decoration: underline; }
+.negative { color: #b91c1c; }
+.positive { color: #15803d; }
+.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+.page-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 1rem;
+}
+.page-head h1 { margin-bottom: 0.25rem; }
+.actions { display: flex; gap: 0.5rem; }
+.actions [role="button"], .actions button { margin: 0; }
+form.inline { display: inline; margin: 0; }
+
+.badge {
+  display: inline-block;
+  font-size: 0.75rem;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  background: #ccfbf1;
+  color: #115e59;
+  vertical-align: middle;
+}
+
+.account-group { margin-bottom: 2rem; }
+.account-group h2 { margin-bottom: 0.25rem; }
+.account-group h2 small { font-weight: 400; margin-left: 0.5rem; }
+
+.empty { text-align: center; }
+
+.account-form { max-width: 48rem; }
+.form-actions { display: flex; gap: 0.75rem; }
+small.error { color: #b91c1c; }
+
+.snapshot-form button { width: 100%; }
+.link-button {
+  background: none;
+  border: none;
+  padding: 0;
+  margin: 0;
+  color: var(--pico-muted-color);
+  text-decoration: underline;
+  cursor: pointer;
+  font-size: 0.875rem;
+  width: auto;
+}
+.link-button:hover { color: #b91c1c; }
+
+.steps li.done strong { text-decoration: line-through; color: var(--pico-muted-color); }

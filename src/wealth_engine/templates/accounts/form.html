@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+
+{% block title %}{{ "Edit " ~ account.name if account else "Add account" }} · {{ app_name }}{% endblock %}
+
+{% macro field_error(name) %}{% if errors.get(name) %}<small class="error" id="{{ name }}-error">{{ errors[name] }}</small>{% endif %}{% endmacro %}
+
+{% block content %}
+<nav aria-label="breadcrumb"><ul><li><a href="/accounts">Accounts</a></li><li>{{ account.name if account else "New" }}</li></ul></nav>
+<h1>{{ "Edit account" if account else "Add an account" }}</h1>
+
+<form method="post" class="account-form" novalidate>
+  <label>Name
+    <input name="name" value="{{ values.name }}" placeholder="e.g. Millennium current account, Mortgage Porto" required
+           {% if errors.name %}aria-invalid="true"{% endif %} autofocus>
+    {{ field_error("name") }}
+  </label>
+
+  <div class="grid">
+    <label>Type
+      <select name="type" id="type">
+        {% for key, label in type_labels.items() %}
+        <option value="{{ key.value }}" {% if values.type == key.value %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+      {{ field_error("type") }}
+    </label>
+    <label>Institution <small class="muted">(optional)</small>
+      <input name="institution" value="{{ values.institution }}" list="institutions" placeholder="e.g. Millennium BCP, DEGIRO">
+      <datalist id="institutions">{% for name in institutions %}<option value="{{ name }}">{% endfor %}</datalist>
+    </label>
+  </div>
+
+  <fieldset id="purpose-field">
+    <legend>Purpose</legend>
+    <label><input type="radio" name="purpose" value="daily" {% if values.purpose == 'daily' %}checked{% endif %}> Daily: I track expenses here</label>
+    <label><input type="radio" name="purpose" value="investment" {% if values.purpose == 'investment' %}checked{% endif %}> Investment: I track money invested and gains</label>
+    {{ field_error("purpose") }}
+  </fieldset>
+
+  <fieldset id="tracking-field">
+    <legend>Tracking</legend>
+    <label><input type="radio" name="tracking_mode" value="detailed" {% if values.tracking_mode == 'detailed' %}checked{% endif %}> Detailed: I'll record each trade</label>
+    <label><input type="radio" name="tracking_mode" value="balance_only" {% if values.tracking_mode == 'balance_only' %}checked{% endif %}> Balance only: I'll enter the total value each month</label>
+    {{ field_error("tracking_mode") }}
+  </fieldset>
+
+  <div class="grid">
+    <label><span id="balance-label">Starting balance (€)</span>
+      <input name="opening_balance" value="{{ values.opening_balance }}" inputmode="decimal"
+             {% if errors.opening_balance %}aria-invalid="true"{% endif %}>
+      <small class="muted" id="balance-help">The balance on the start date below.</small>
+      {{ field_error("opening_balance") }}
+    </label>
+    <label>Start date
+      <input type="date" name="opened_on" value="{{ values.opened_on }}" {% if errors.opened_on %}aria-invalid="true"{% endif %}>
+      {{ field_error("opened_on") }}
+    </label>
+  </div>
+
+  <label>Notes <small class="muted">(optional)</small>
+    <textarea name="notes" rows="2" placeholder="e.g. interest rate, account number ending, property it belongs to">{{ values.notes }}</textarea>
+  </label>
+
+  <div class="form-actions">
+    <button type="submit">{{ "Save changes" if account else "Add account" }}</button>
+    <a href="{{ '/accounts/' ~ account.id if account else '/accounts' }}" role="button" class="secondary outline">Cancel</a>
+  </div>
+</form>
+
+<script>
+  (function () {
+    const fixedPurpose = {{ fixed_purpose | tojson }};
+    const debtTypes = ["loan", "credit_card"];
+    const typeSelect = document.getElementById("type");
+    const purposeField = document.getElementById("purpose-field");
+    const trackingField = document.getElementById("tracking-field");
+    const balanceLabel = document.getElementById("balance-label");
+    const balanceHelp = document.getElementById("balance-help");
+
+    function currentPurpose() {
+      const checked = document.querySelector("input[name=purpose]:checked");
+      return fixedPurpose[typeSelect.value] || (checked ? checked.value : "daily");
+    }
+
+    function update() {
+      const type = typeSelect.value;
+      const fixed = fixedPurpose[type];
+      purposeField.hidden = Boolean(fixed);
+      if (fixed) {
+        const radio = document.querySelector(`input[name=purpose][value=${fixed}]`);
+        if (radio) radio.checked = true;
+      }
+      trackingField.hidden = currentPurpose() !== "investment";
+      const isDebt = debtTypes.includes(type);
+      balanceLabel.textContent = isDebt ? "Amount owed (€)" : "Starting balance (€)";
+      balanceHelp.textContent = isDebt
+        ? "What you still owe on the start date. It is counted as negative in your net worth."
+        : "The balance on the start date below.";
+    }
+
+    typeSelect.addEventListener("change", update);
+    purposeField.addEventListener("change", update);
+    update();
+  })();
+</script>
+{% endblock %}

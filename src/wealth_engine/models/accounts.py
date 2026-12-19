@@ -1,0 +1,118 @@
+from datetime import date, datetime
+from enum import StrEnum
+
+from sqlalchemy import Boolean, Date, DateTime, ForeignKey, Integer, String, Text, func
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from wealth_engine.db import Base
+
+
+class AccountType(StrEnum):
+    CURRENT = "current"
+    SAVINGS = "savings"
+    CREDIT_CARD = "credit_card"
+    CASH = "cash"
+    BROKERAGE = "brokerage"
+    CRYPTO_EXCHANGE = "crypto_exchange"
+    CRYPTO_WALLET = "crypto_wallet"
+    REAL_ESTATE = "real_estate"
+    METALS = "metals"
+    LOAN = "loan"
+
+
+class Purpose(StrEnum):
+    DAILY = "daily"
+    INVESTMENT = "investment"
+
+
+class TrackingMode(StrEnum):
+    DETAILED = "detailed"
+    BALANCE_ONLY = "balance_only"
+
+
+ACCOUNT_TYPE_LABELS = {
+    AccountType.CURRENT: "Current account",
+    AccountType.SAVINGS: "Savings",
+    AccountType.CREDIT_CARD: "Credit card",
+    AccountType.CASH: "Cash",
+    AccountType.BROKERAGE: "Brokerage",
+    AccountType.CRYPTO_EXCHANGE: "Crypto exchange",
+    AccountType.CRYPTO_WALLET: "Crypto wallet",
+    AccountType.REAL_ESTATE: "Real estate",
+    AccountType.METALS: "Metals",
+    AccountType.LOAN: "Loan / mortgage",
+}
+
+# Types whose purpose is fixed. Savings and loans can be either.
+FIXED_PURPOSE = {
+    AccountType.CURRENT: Purpose.DAILY,
+    AccountType.CREDIT_CARD: Purpose.DAILY,
+    AccountType.CASH: Purpose.DAILY,
+    AccountType.BROKERAGE: Purpose.INVESTMENT,
+    AccountType.CRYPTO_EXCHANGE: Purpose.INVESTMENT,
+    AccountType.CRYPTO_WALLET: Purpose.INVESTMENT,
+    AccountType.REAL_ESTATE: Purpose.INVESTMENT,
+    AccountType.METALS: Purpose.INVESTMENT,
+}
+
+# Types where the balance is money owed, shown and stored as negative.
+DEBT_TYPES = {AccountType.LOAN, AccountType.CREDIT_CARD}
+
+
+class Institution(Base):
+    """A bank, broker, exchange or dealer."""
+
+    __tablename__ = "institutions"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(100), unique=True)
+
+    accounts: Mapped[list["Account"]] = relationship(back_populates="institution")
+
+
+class Account(Base):
+    """A place where money or assets are held, or a debt such as a mortgage."""
+
+    __tablename__ = "accounts"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(100))
+    institution_id: Mapped[int | None] = mapped_column(ForeignKey("institutions.id"))
+    type: Mapped[str] = mapped_column(String(20))
+    purpose: Mapped[str] = mapped_column(String(20))
+    tracking_mode: Mapped[str] = mapped_column(String(20), default=TrackingMode.DETAILED)
+    currency: Mapped[str] = mapped_column(String(3), default="EUR")
+    opened_on: Mapped[date | None] = mapped_column(Date)
+    opening_balance: Mapped[int] = mapped_column(Integer, default=0)  # cents
+    archived: Mapped[bool] = mapped_column(Boolean, default=False)
+    notes: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+
+    institution: Mapped[Institution | None] = relationship(back_populates="accounts")
+    snapshots: Mapped[list["BalanceSnapshot"]] = relationship(
+        back_populates="account",
+        order_by="desc(BalanceSnapshot.date)",
+        cascade="all, delete-orphan",
+    )
+
+    @property
+    def type_label(self) -> str:
+        return ACCOUNT_TYPE_LABELS.get(AccountType(self.type), self.type)
+
+    @property
+    def is_debt(self) -> bool:
+        return self.type in DEBT_TYPES
+
+
+class BalanceSnapshot(Base):
+    """The value of an account on a date, entered by hand (e.g. monthly broker value)."""
+
+    __tablename__ = "balance_snapshots"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    account_id: Mapped[int] = mapped_column(ForeignKey("accounts.id", ondelete="CASCADE"))
+    date: Mapped[date] = mapped_column(Date)
+    value: Mapped[int] = mapped_column(Integer)  # cents
+    note: Mapped[str | None] = mapped_column(String(200))
+
+    account: Mapped[Account] = relationship(back_populates="snapshots")

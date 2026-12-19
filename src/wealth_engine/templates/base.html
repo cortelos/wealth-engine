@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ app_name }}{% endblock %}</title>
+  <link rel="icon" href="{{ url_for('static', path='logo.svg') }}" type="image/svg+xml">
+  <link rel="stylesheet" href="{{ url_for('static', path='vendor/pico.min.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', path='css/app.css') }}">
+  <script src="{{ url_for('static', path='vendor/htmx.min.js') }}" defer></script>
+</head>
+<body>
+  <header class="app-header">
+    <nav class="container">
+      <ul>
+        <li>
+          <a href="/" class="brand">
+            <img src="{{ url_for('static', path='logo.svg') }}" alt="" width="28" height="28">
+            <strong>{{ app_name }}</strong>
+          </a>
+        </li>
+      </ul>
+      <ul>
+        {% for key, label, href in nav_items %}
+        <li><a href="{{ href }}"{% if key == active %} aria-current="page"{% endif %}>{{ label }}</a></li>
+        {% endfor %}
+      </ul>
+    </nav>
+  </header>
+
+  <main class="container">
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="container app-footer">
+    <small>{{ app_name }} v{{ app_version }} · Your data stays on this computer.</small>
+  </footer>
+</body>
+</html>

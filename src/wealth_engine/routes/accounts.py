@@ -1,0 +1,291 @@
+from datetime import date
+
+from fastapi import APIRouter, HTTPException, Request
+from fastapi.responses import HTMLResponse, RedirectResponse
+from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
+from wealth_engine.models import (
+    ACCOUNT_TYPE_LABELS,
+    DEBT_TYPES,
+    FIXED_PURPOSE,
+    Account,
+    AccountType,
+    BalanceSnapshot,
+    Institution,
+    Purpose,
+    TrackingMode,
+)
+from wealth_engine.money import MoneyError, cents_to_input, parse_money
+from wealth_engine.routes.templating import base_context, templates
+from wealth_engine.services.accounts import account_balance, list_balances, totals
+
+router = APIRouter(prefix="/accounts")
+
+GROUPS = [
+    ("daily", "Daily accounts", "Where you spend and receive money."),
+    ("investment", "Investment accounts", "Brokers, crypto, real estate and metals."),
+    ("debt", "Loans and credit cards", "What you owe. Counted as negative in your net worth."),
+]
+
+
+def _group_key(account: Account) -> str:
+    return "debt" if account.is_debt else account.purpose
+
+
+def _get_account(session: Session, account_id: int) -> Account:
+    account = session.get(Account, account_id)
+    if account is None:
+        raise HTTPException(status_code=404)
+    return account
+
+
+def _institution_names(session: Session) -> list[str]:
+    return list(session.scalars(select(Institution.name).order_by(Institution.name)))
+
+
+def _get_or_create_institution(session: Session, name: str) -> Institution | None:
+    name = name.strip()
+    if not name:
+        return None
+    existing = session.scalar(select(Institution).where(Institution.name == name))
+    if existing:
+        return existing
+    institution = Institution(name=name)
+    session.add(institution)
+    return institution
+
+
+def _signed(account_type: str, cents: int) -> int:
+    """Debts are stored as negative amounts whatever sign was typed."""
+    return -abs(cents) if account_type in DEBT_TYPES else cents
+
+
+@router.get("", response_class=HTMLResponse)
+def list_accounts(request: Request, archived: bool = False):
+    with request.app.state.session_factory() as session:
+        balances = list_balances(session, include_archived=True)
+        active = [b for b in balances if not b.account.archived]
+        groups = []
+        for key, title, hint in GROUPS:
+            rows = [b for b in active if _group_key(b.account) == key]
+            groups.append(
+                {"title": title, "hint": hint, "rows": rows, "total": sum(b.balance for b in rows)}
+            )
+        context = base_context(request, "accounts") | {
+            "groups": groups,
+            "totals": totals(active),
+            "archived_rows": [b for b in balances if b.account.archived],
+            "show_archived": archived,
+        }
+        return templates.TemplateResponse(request, "accounts/list.html", context)
+
+
+def _form_context(
+    request: Request, session: Session, account: Account | None, values: dict, errors: dict
+) -> dict:
+    return base_context(request, "accounts") | {
+        "account": account,
+        "values": values,
+        "errors": errors,
+        "type_labels": ACCOUNT_TYPE_LABELS,
+        "fixed_purpose": {k.value: v.value for k, v in FIXED_PURPOSE.items()},
+        "institutions": _institution_names(session),
+    }
+
+
+def _blank_values() -> dict:
+    return {
+        "name": "",
+        "institution": "",
+        "type": AccountType.CURRENT.value,
+        "purpose": Purpose.DAILY.value,
+        "tracking_mode": TrackingMode.DETAILED.value,
+        "opened_on": date.today().isoformat(),
+        "opening_balance": "0.00",
+        "notes": "",
+    }
+
+
+def _validate(form) -> tuple[dict, dict]:
+    values = {key: (form.get(key) or "").strip() for key in _blank_values()}
+    errors: dict[str, str] = {}
+    if not values["name"]:
+        errors["name"] = "Give the account a name."
+    try:
+        account_type = AccountType(values["type"])
+    except ValueError:
+        errors["type"] = "Choose a type."
+        account_type = AccountType.CURRENT
+    if account_type in FIXED_PURPOSE:
+        values["purpose"] = FIXED_PURPOSE[account_type].value
+    elif values["purpose"] not in {p.value for p in Purpose}:
+        errors["purpose"] = "Choose daily or investment."
+    if values["purpose"] != Purpose.INVESTMENT:
+        values["tracking_mode"] = TrackingMode.DETAILED.value
+    elif values["tracking_mode"] not in {m.value for m in TrackingMode}:
+        errors["tracking_mode"] = "Choose a tracking mode."
+    try:
+        values["opening_cents"] = _signed(account_type, parse_money(values["opening_balance"]))
+    except MoneyError as exc:
+        errors["opening_balance"] = str(exc)
+    try:
+        values["opened_date"] = (
+            date.fromisoformat(values["opened_on"]) if values["opened_on"] else None
+        )
+    except ValueError:
+        errors["opened_on"] = "Enter a valid date."
+    return values, errors
+
+
+def _apply(session: Session, account: Account, values: dict) -> None:
+    account.name = values["name"]
+    account.institution = _get_or_create_institution(session, values["institution"])
+    account.type = values["type"]
+    account.purpose = values["purpose"]
+    account.tracking_mode = values["tracking_mode"]
+    account.opened_on = values["opened_date"]
+    account.opening_balance = values["opening_cents"]
+    account.notes = values["notes"] or None
+
+
+@router.get("/new", response_class=HTMLResponse)
+def new_account(request: Request, type: str | None = None):
+    values = _blank_values()
+    if type in {t.value for t in AccountType}:
+        values["type"] = type
+    with request.app.state.session_factory() as session:
+        context = _form_context(request, session, None, values, {})
+        return templates.TemplateResponse(request, "accounts/form.html", context)
+
+
+@router.post("/new", response_class=HTMLResponse)
+async def create_account(request: Request):
+    form = await request.form()
+    with request.app.state.session_factory() as session:
+        values, errors = _validate(form)
+        if errors:
+            context = _form_context(request, session, None, values, errors)
+            return templates.TemplateResponse(
+                request, "accounts/form.html", context, status_code=422
+            )
+        account = Account(currency=request.app.state.settings.currency)
+        _apply(session, account, values)
+        session.add(account)
+        session.commit()
+        return RedirectResponse(f"/accounts/{account.id}", status_code=303)
+
+
+@router.get("/{account_id}", response_class=HTMLResponse)
+def account_detail(request: Request, account_id: int):
+    with request.app.state.session_factory() as session:
+        account = _get_account(session, account_id)
+        context = base_context(request, "accounts") | {
+            "account": account,
+            "summary": account_balance(account),
+            "today": date.today().isoformat(),
+            "snapshot_error": None,
+        }
+        return templates.TemplateResponse(request, "accounts/detail.html", context)
+
+
+@router.get("/{account_id}/edit", response_class=HTMLResponse)
+def edit_account(request: Request, account_id: int):
+    with request.app.state.session_factory() as session:
+        account = _get_account(session, account_id)
+        values = {
+            "name": account.name,
+            "institution": account.institution.name if account.institution else "",
+            "type": account.type,
+            "purpose": account.purpose,
+            "tracking_mode": account.tracking_mode,
+            "opened_on": account.opened_on.isoformat() if account.opened_on else "",
+            "opening_balance": cents_to_input(
+                abs(account.opening_balance) if account.is_debt else account.opening_balance
+            ),
+            "notes": account.notes or "",
+        }
+        context = _form_context(request, session, account, values, {})
+        return templates.TemplateResponse(request, "accounts/form.html", context)
+
+
+@router.post("/{account_id}/edit", response_class=HTMLResponse)
+async def update_account(request: Request, account_id: int):
+    form = await request.form()
+    with request.app.state.session_factory() as session:
+        account = _get_account(session, account_id)
+        values, errors = _validate(form)
+        if errors:
+            context = _form_context(request, session, account, values, errors)
+            return templates.TemplateResponse(
+                request, "accounts/form.html", context, status_code=422
+            )
+        _apply(session, account, values)
+        session.commit()
+        return RedirectResponse(f"/accounts/{account.id}", status_code=303)
+
+
+@router.post("/{account_id}/archive")
+def toggle_archive(request: Request, account_id: int):
+    with request.app.state.session_factory() as session:
+        account = _get_account(session, account_id)
+        account.archived = not account.archived
+        session.commit()
+    return RedirectResponse(f"/accounts/{account_id}", status_code=303)
+
+
+def _snapshots_response(
+    request: Request, session: Session, account: Account, error: str | None, status_code: int = 200
+):
+    session.refresh(account)
+    context = {
+        "account": account,
+        "summary": account_balance(account),
+        "today": date.today().isoformat(),
+        "snapshot_error": error,
+    }
+    return templates.TemplateResponse(
+        request, "accounts/_balances.html", context, status_code=status_code
+    )
+
+
+@router.post("/{account_id}/balances", response_class=HTMLResponse)
+async def add_snapshot(request: Request, account_id: int):
+    form = await request.form()
+    with request.app.state.session_factory() as session:
+        account = _get_account(session, account_id)
+        try:
+            value = _signed(account.type, parse_money(form.get("value") or ""))
+            snap_date = date.fromisoformat(form.get("date") or "")
+        except MoneyError as exc:
+            return _snapshots_response(request, session, account, str(exc), 422)
+        except ValueError:
+            return _snapshots_response(request, session, account, "Enter a valid date.", 422)
+        existing = session.scalar(
+            select(BalanceSnapshot).where(
+                BalanceSnapshot.account_id == account.id, BalanceSnapshot.date == snap_date
+            )
+        )
+        if existing:  # one value per day: entering the same date again corrects it
+            existing.value = value
+        else:
+            session.add(BalanceSnapshot(account_id=account.id, date=snap_date, value=value))
+        try:
+            session.commit()
+        except IntegrityError:  # pragma: no cover - guarded above
+            session.rollback()
+            return _snapshots_response(request, session, account, "Could not save.", 422)
+        return _snapshots_response(request, session, account, None)
+
+
+@router.post("/{account_id}/balances/{snapshot_id}/delete", response_class=HTMLResponse)
+def delete_snapshot(request: Request, account_id: int, snapshot_id: int):
+    with request.app.state.session_factory() as session:
+        account = _get_account(session, account_id)
+        snap = session.get(BalanceSnapshot, snapshot_id)
+        if snap is None or snap.account_id != account.id:
+            raise HTTPException(status_code=404)
+        session.delete(snap)
+        session.commit()
+        return _snapshots_response(request, session, account, None)

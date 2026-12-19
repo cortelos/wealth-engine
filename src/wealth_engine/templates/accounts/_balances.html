@@ -1,0 +1,66 @@
+<section class="cards">
+  <article class="card">
+    <header>{{ "Amount owed" if account.is_debt else "Current balance" }}</header>
+    <p class="card-value{% if summary.balance < 0 %} negative{% endif %}">{{ summary.balance | money }}</p>
+    <small class="muted">{% if summary.as_of %}As of {{ summary.as_of.strftime("%d %b %Y") }}{% endif %}</small>
+  </article>
+  {% if summary.change is not none %}
+  <article class="card">
+    <header>Change since previous</header>
+    <p class="card-value {{ 'positive' if summary.change > 0 else ('negative' if summary.change < 0 else '') }}">
+      {{ "+" if summary.change > 0 else "" }}{{ summary.change | money }}</p>
+    <small class="muted">Includes money you added or withdrew.</small>
+  </article>
+  {% endif %}
+</section>
+
+<section>
+  <h2>Balance history</h2>
+  <p class="muted">
+    {% if account.tracking_mode == "balance_only" %}
+    Enter this account's total value from {{ account.institution.name if account.institution else "your provider" }}, for example on the 1st of each month.
+    {% elif account.is_debt %}
+    Update what you owe from time to time, for example from your mortgage statement.
+    {% else %}
+    Record the balance from time to time. Once expenses are added, balances will be calculated from transactions.
+    {% endif %}
+  </p>
+
+  <form hx-post="/accounts/{{ account.id }}/balances" hx-target="#balances" hx-swap="innerHTML" class="snapshot-form">
+    <div class="grid">
+      <label>Date <input type="date" name="date" value="{{ today }}" required></label>
+      <label>{{ "Amount owed (€)" if account.is_debt else "Value (€)" }}
+        <input name="value" inputmode="decimal" placeholder="e.g. 12.345,67" required
+               {% if snapshot_error %}aria-invalid="true"{% endif %}>
+        {% if snapshot_error %}<small class="error">{{ snapshot_error }}</small>{% endif %}
+      </label>
+      <label>&nbsp;<button type="submit">Save balance</button></label>
+    </div>
+  </form>
+
+  {% if account.snapshots %}
+  <table class="striped">
+    <thead><tr><th>Date</th><th class="num">Value</th><th class="num">Change</th><th></th></tr></thead>
+    <tbody>
+      {% for snap in account.snapshots %}
+      {% set prev = account.snapshots[loop.index] if loop.index < account.snapshots | length else none %}
+      <tr>
+        <td>{{ snap.date.strftime("%d %b %Y") }}</td>
+        <td class="num{% if snap.value < 0 %} negative{% endif %}">{{ snap.value | money }}</td>
+        <td class="num">{% if prev %}{% set diff = snap.value - prev.value %}<span class="{{ 'positive' if diff > 0 else ('negative' if diff < 0 else '') }}">{{ "+" if diff > 0 else "" }}{{ diff | money }}</span>{% endif %}</td>
+        <td class="num">
+          <button class="link-button" hx-post="/accounts/{{ account.id }}/balances/{{ snap.id }}/delete"
+                  hx-target="#balances" hx-swap="innerHTML" aria-label="Delete balance of {{ snap.date }}">Delete</button>
+        </td>
+      </tr>
+      {% endfor %}
+      <tr class="muted">
+        <td>{{ account.opened_on.strftime("%d %b %Y") if account.opened_on else "Start" }}</td>
+        <td class="num">{{ account.opening_balance | money }}</td>
+        <td class="num">Starting balance</td>
+        <td></td>
+      </tr>
+    </tbody>
+  </table>
+  {% endif %}
+</section>
