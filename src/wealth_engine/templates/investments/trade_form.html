@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+
+{% block title %}{{ "Edit trade" if trade and trade.id else "Add trade" }} · {{ app_name }}{% endblock %}
+
+{% macro err(name) -%}{% if errors.get(name) %}<small class="error">{{ errors[name] }}</small>{% endif %}{%- endmacro %}
+
+{% block content %}
+<nav aria-label="breadcrumb"><ul><li><a href="/investments">Investments</a></li><li>{{ "Edit trade" if trade and trade.id else "Add trade" }}</li></ul></nav>
+
+<div class="page-head">
+  <div>
+    <h1>{{ "Edit trade" if trade and trade.id else "Add trade" }}</h1>
+    <p class="muted">A purchase or sale of gold, crypto or another asset. Enter the total you paid or received, fees included; the price per unit is worked out for you.</p>
+  </div>
+</div>
+
+{% if not accounts %}
+<p class="error-box">You have no investment account tracked in detail yet. Create one under <a href="/accounts/new?type=metals">Accounts</a> (type Metals, Crypto exchange or Crypto wallet, tracking Detailed), or set an existing one to Detailed.</p>
+{% endif %}
+
+<form method="post" action="{{ '/investments/trades/%d/edit' % trade.id if trade and trade.id else '/investments/trades/new' }}" class="account-form" id="trade-form">
+  {% if trade and trade.id %}<input type="hidden" name="trade_id" value="{{ trade.id }}">{% endif %}
+  <fieldset class="side-choice">
+    <legend>Type</legend>
+    <label><input type="radio" name="side" value="buy" {% if values.side != "sell" %}checked{% endif %}> Buy</label>
+    <label><input type="radio" name="side" value="sell" {% if values.side == "sell" %}checked{% endif %}> Sell</label>
+    {{ err("side") }}
+  </fieldset>
+  <div class="grid">
+    <label>Account
+      <select name="account_id" required {% if errors.account_id %}aria-invalid="true"{% endif %}>
+        <option value="">Choose…</option>
+        {% for a in accounts %}<option value="{{ a.id }}" {% if values.account_id == a.id | string %}selected{% endif %}>{{ a.name }}</option>{% endfor %}
+      </select>
+      {{ err("account_id") }}
+    </label>
+    <label>Asset
+      <select name="asset_id" required {% if errors.asset_id %}aria-invalid="true"{% endif %}>
+        <option value="">Choose…</option>
+        {% for a in assets %}<option value="{{ a.id }}" {% if values.asset_id == a.id | string %}selected{% endif %}>{{ a.name }} ({{ a.unit }})</option>{% endfor %}
+      </select>
+      {{ err("asset_id") }}
+      <small class="muted">Not listed? <a href="/investments/assets">Add it on Assets and prices</a>.</small>
+    </label>
+    <label>Date <input type="date" name="date" value="{{ values.date }}" required {% if errors.date %}aria-invalid="true"{% endif %}>{{ err("date") }}</label>
+  </div>
+  <div class="grid">
+    <label>Quantity
+      <input name="quantity" value="{{ values.quantity or '' }}" inputmode="decimal" placeholder="e.g. 31,1 or 0.015" required {% if errors.quantity %}aria-invalid="true"{% endif %}>
+      {{ err("quantity") }}
+    </label>
+    <label>Total in € (fees included)
+      <input name="total" value="{{ values.total or '' }}" inputmode="decimal" placeholder="e.g. 2.450,00" required {% if errors.total %}aria-invalid="true"{% endif %}>
+      {{ err("total") }}
+    </label>
+    <label>Of which fees (€)
+      <input name="fee" value="{{ values.fee or '' }}" inputmode="decimal" placeholder="Optional" {% if errors.fee %}aria-invalid="true"{% endif %}>
+      {{ err("fee") }}
+    </label>
+  </div>
+  <div id="trade-preview" class="trade-preview" aria-live="polite"
+       hx-post="/investments/trades/preview" hx-include="#trade-form"
+       hx-trigger="load, input from:#trade-form delay:400ms, change from:#trade-form"></div>
+  <label>{{ "Paid from" if values.side != "sell" else "Money went to" }}
+    <select name="pay">
+      <option value="" {% if not values.pay %}selected{% endif %}>Not recorded in the app</option>
+      <option value="cash" {% if values.pay == "cash" %}selected{% endif %}>This account's own cash (e.g. euros on the exchange)</option>
+      {% for a in pay_accounts %}<option value="{{ a.id }}" {% if values.pay == a.id | string %}selected{% endif %}>{{ a.name }}</option>{% endfor %}
+    </select>
+    <small class="muted">Choose the bank account to link its line (same amount, within 7 days) or add one there if it's missing. Linked lines are left out of Spending.</small>
+  </label>
+  <label>Notes <input name="notes" value="{{ values.notes or '' }}" placeholder="e.g. Krugerrand, bar 50 g"></label>
+  <div class="form-actions">
+    <button type="submit">Save</button>
+    <a href="/investments" role="button" class="secondary outline">Cancel</a>
+  </div>
+</form>
+{% endblock %}

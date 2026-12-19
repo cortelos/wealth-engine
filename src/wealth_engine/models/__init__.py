@@ -12,10 +12,28 @@ from wealth_engine.models.accounts import (
     TrackingMode,
 )
 from wealth_engine.models.imports import CategoryRule, ImportBatch, RowStatus, StagedRow
+from wealth_engine.models.investments import (
+    ASSET_KIND_LABELS,
+    DEFAULT_UNITS,
+    SIDE_LABELS,
+    Asset,
+    AssetKind,
+    Price,
+    Side,
+    Trade,
+)
 from wealth_engine.models.settings import AppSettings
 from wealth_engine.models.transactions import Category, PropertyRule, Transaction
 
 __all__ = [
+    "ASSET_KIND_LABELS",
+    "DEFAULT_UNITS",
+    "SIDE_LABELS",
+    "Asset",
+    "AssetKind",
+    "Price",
+    "Side",
+    "Trade",
     "ACCOUNT_TYPE_LABELS",
     "DEBT_TYPES",
     "FIXED_PURPOSE",

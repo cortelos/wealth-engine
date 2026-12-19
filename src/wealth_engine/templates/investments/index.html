@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+
+{% block title %}Investments · {{ app_name }}{% endblock %}
+
+{% macro gain(cents, pct=none) -%}
+<span class="{{ 'positive' if cents > 0 else ('negative' if cents < 0 else '') }}">{{ "+" if cents > 0 else "" }}{{ cents | money }}{% if pct is not none %} ({{ "%+.1f" | format(pct) }}%){% endif %}</span>
+{%- endmacro %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Investments</h1>
+    <p class="muted">What you hold, what it cost you and what it's worth at your latest prices. Sales use the oldest purchases first (FIFO).</p>
+  </div>
+  <div class="head-actions">
+    <a href="/investments/assets" role="button" class="secondary outline">Assets and prices</a>
+    <a href="/investments/moves/new" role="button" class="secondary outline">Move between accounts</a>
+    <a href="/investments/trades/new" role="button">+ Add trade</a>
+  </div>
+</div>
+
+<section class="cards investment-cards">
+  <article class="card">
+    <header>Invested</header>
+    <p class="card-value">{{ invested | money }}</p>
+    <small class="muted">What the units you still hold cost you, fees included.</small>
+  </article>
+  <article class="card">
+    <header>Value now</header>
+    <p class="card-value">{{ value | money }}</p>
+    <small class="muted">At the latest price of each asset.</small>
+  </article>
+  <article class="card">
+    <header>Unrealised gain</header>
+    <p class="card-value">{{ gain(value - invested) }}</p>
+    <small class="muted">{% if gain_pct is not none %}{{ "%+.1f" | format(gain_pct) }}% on what you invested. {% endif %}If you sold everything at those prices.</small>
+  </article>
+  <article class="card">
+    <header>Realised gain this year</header>
+    <p class="card-value">{{ gain(realised_year) }}</p>
+    <small class="muted">Received minus FIFO cost, for sales this year.</small>
+  </article>
+</section>
+
+{% if missing_prices %}
+<p class="error-box" role="status">No price yet for {{ missing_prices | map(attribute="asset.name") | unique | join(", ") }}: valued at cost. <a href="/investments/assets">Enter a price</a>.</p>
+{% endif %}
+
+{% if not has_assets %}
+<article>
+  <h2>Get started</h2>
+  <ol>
+    <li>Make sure your gold or crypto accounts are set to <em>Detailed</em> tracking (<a href="/accounts">Accounts</a> › Edit).</li>
+    <li>Add the assets you hold on <a href="/investments/assets">Assets and prices</a>, e.g. Gold (g) or Bitcoin (BTC).</li>
+    <li>Add each purchase with <a href="/investments/trades/new">+ Add trade</a>.</li>
+  </ol>
+</article>
+{% endif %}
+
+{% set empty = groups | rejectattr("holdings") | list %}
+{% if groups | selectattr("holdings") | list or balance_only %}
+<table class="striped holdings-table">
+  <thead><tr><th>Account</th><th>Asset</th><th class="num">Quantity</th><th class="num">Invested</th><th class="num">Price</th><th class="num">Value now</th><th class="num">Gain</th></tr></thead>
+  <tbody>
+    {% for g in groups if g.holdings %}
+    {% for h in g.holdings %}
+    <tr>
+      <td><a href="/accounts/{{ g.account.id }}">{{ g.account.name }}</a><br><small class="muted">{{ g.account.type_label }}</small></td>
+      <td><a href="/investments/assets/{{ h.asset.id }}">{{ h.asset.name }}</a></td>
+      <td class="num">{{ h.quantity | qty }} {{ h.asset.unit }}</td>
+      <td class="num">{{ h.cost | money }}</td>
+      <td class="num">{% if h.price %}{{ h.price.price | price }}<br><small class="muted">{{ h.price.date.strftime("%d %b %Y") }}</small>{% else %}<span class="muted">none</span>{% endif %}</td>
+      <td class="num">{{ h.value | money if h.value is not none else "" }}</td>
+      <td class="num">{% if h.gain is not none %}{{ gain(h.gain, h.gain_pct) }}{% endif %}</td>
+    </tr>
+    {% endfor %}
+    {% if g.balance and g.balance.balance != g.value %}
+    <tr class="muted"><td></td><td colspan="4">Cash in {{ g.account.name }}</td><td class="num">{{ (g.balance.balance - g.value) | money }}</td><td></td></tr>
+    {% endif %}
+    {% endfor %}
+    {% for b in balance_only %}
+    <tr>
+      <td><a href="/accounts/{{ b.account.id }}">{{ b.account.name }}</a><br><small class="muted">{{ b.account.type_label }}</small></td>
+      <td class="muted">Balance only</td>
+      <td></td><td></td>
+      <td class="num muted">{{ b.as_of.strftime("%d %b %Y") if b.as_of else "" }}</td>
+      <td class="num">{{ b.balance | money }}</td>
+      <td></td>
+    </tr>
+    {% endfor %}
+  </tbody>
+  <tfoot>
+    <tr>
+      <th colspan="3">Total</th>
+      <th class="num">{{ invested | money }}</th>
+      <th></th>
+      <th class="num">{{ (value + cash_total + balance_only | sum(attribute="balance")) | money }}</th>
+      <th class="num">{{ gain(value - invested) }}</th>
+    </tr>
+  </tfoot>
+</table>
+{% endif %}
+{% if empty %}
+<p class="muted">No holdings yet: {% for g in empty %}<a href="/accounts/{{ g.account.id }}">{{ g.account.name }}</a> · <a href="/investments/trades/new?account={{ g.account.id }}">Add a trade</a>{% if not loop.last %}; {% endif %}{% endfor %}</p>
+{% endif %}
+
+{% if sales %}
+<section>
+  <h2>Sales</h2>
+  <table class="striped">
+    <thead><tr><th>Date</th><th>Asset</th><th>Account</th><th class="num">Quantity</th><th class="num">Received</th><th class="num">Cost (FIFO)</th><th class="num">Gain</th></tr></thead>
+    <tbody>
+      {% for s in sales %}
+      <tr>
+        <td class="nowrap">{{ s.trade.date.strftime("%d %b %Y") }}</td>
+        <td><a href="/investments/assets/{{ s.trade.asset.id }}">{{ s.trade.asset.name }}</a></td>
+        <td class="muted">{{ s.trade.account.name }}</td>
+        <td class="num">{{ s.trade.quantity | qty }} {{ s.trade.asset.unit }}</td>
+        <td class="num">{{ s.proceeds | money }}</td>
+        <td class="num">{{ s.cost | money }}</td>
+        <td class="num">{{ gain(s.gain) }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% if realised | length > 1 %}
+  <p class="muted small">Realised gain per year: {% for y, v in realised.items() %}{{ y }} {{ v | money }}{% if not loop.last %} · {% endif %}{% endfor %}</p>
+  {% endif %}
+</section>
+{% endif %}
+{% endblock %}

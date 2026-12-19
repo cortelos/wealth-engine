@@ -21,7 +21,7 @@ def test_welcome_greets_user_by_name(client):
     assert "Welcome back, André" in client.get("/").text
 
 
-@pytest.mark.parametrize("section", ["portfolio", "investments"])
+@pytest.mark.parametrize("section", ["portfolio"])
 def test_coming_soon_pages(client, section):
     response = client.get(f"/{section}")
     assert response.status_code == 200

@@ -103,7 +103,8 @@ form.inline { display: inline; margin: 0; }
 small.error { color: #b91c1c; }
 
 .snapshot-form button { width: 100%; }
-.import-table button.link-button {
+.import-table button.link-button,
+table button.link-button {
   background: none;
   border: none;
   padding: 0;
@@ -277,3 +278,19 @@ details.multi input[type=checkbox] { margin-right: 0.3rem; }
 .spending-filters .filter-row { align-items: stretch; }
 .spending-filters .filter-row .form-actions { margin-top: 0; }
 .spending-filters .filter-row .form-actions button, .spending-filters .filter-row .form-actions [role=button] { display: inline-flex; align-items: center; }
+.badge.transfer { background: #e0ecfb; color: #1d4f91; }
+button.danger { color: #b91c1c; border-color: #b91c1c; }
+
+/* Investments */
+.price-form { display: flex; gap: 0.4rem; align-items: center; flex-wrap: wrap; margin: 0; }
+.price-form input { width: 9rem; margin: 0; padding: 0.3rem 0.5rem; height: auto; }
+.price-form input[type=date] { width: 10rem; }
+.price-form label { margin: 0; }
+section .price-form { margin-bottom: 1rem; align-items: end; }
+section .price-form input { width: 12rem; }
+.side-choice { display: flex; gap: 1.5rem; align-items: center; }
+.side-choice legend { float: left; margin-right: 0.5rem; }
+.trade-preview:empty { display: none; }
+.trade-preview { margin-bottom: 1rem; }
+.badge.trade { background: #fef3c7; color: #78350f; }
+.investment-cards .card-value { font-size: 1.5rem; white-space: nowrap; }

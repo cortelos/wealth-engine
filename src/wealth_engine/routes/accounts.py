@@ -4,7 +4,7 @@ from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from wealth_engine.dates import parse_date
 from wealth_engine.models import (
@@ -18,11 +18,13 @@ from wealth_engine.models import (
     PropertyRule,
     Purpose,
     TrackingMode,
+    Trade,
     Transaction,
 )
 from wealth_engine.money import MoneyError, cents_to_input, parse_money
 from wealth_engine.routes.templating import base_context, templates
 from wealth_engine.services.accounts import balance_for, list_balances, totals
+from wealth_engine.services.investments import INVESTMENT_TYPES, book
 from wealth_engine.services.properties import apply_rules
 
 router = APIRouter(prefix="/accounts")
@@ -193,8 +195,29 @@ def account_detail(request: Request, account_id: int):
                 "tx_count": account.transactions.count(),
             }
             | _property_context(session, account)
+            | _investment_context(session, account)
         )
         return templates.TemplateResponse(request, "accounts/detail.html", context)
+
+
+def _investment_context(session: Session, account: Account) -> dict:
+    trades = session.scalars(
+        select(Trade)
+        .where(Trade.account_id == account.id)
+        .options(selectinload(Trade.asset), selectinload(Trade.transaction))
+        .order_by(Trade.date.desc(), Trade.id.desc())
+    ).all()
+    can_trade = (
+        account.purpose == Purpose.INVESTMENT
+        and account.tracking_mode == TrackingMode.DETAILED
+        and account.type in INVESTMENT_TYPES
+    )
+    return {
+        "trades": trades,
+        "trade_count": len(trades),
+        "holdings": book(session).for_account(account.id) if trades else [],
+        "can_trade": can_trade,
+    }
 
 
 def _property_context(session: Session, account: Account, message: str | None = None) -> dict:

@@ -1,0 +1,8 @@
+{% if error %}<p class="error">{{ error }}</p>{% endif %}
+{% if unit_price is not none and asset %}
+<p class="muted">Price per {{ asset.unit }}: <strong>{{ unit_price | price }}</strong></p>
+{% endif %}
+{% if sale %}
+<p>This sale uses up {{ sale.lots | length }} purchase{{ "s" if sale.lots | length != 1 }} (oldest first): cost {{ sale.cost | money }}, received {{ sale.proceeds | money }},
+  gain <strong class="{{ 'positive' if sale.gain > 0 else ('negative' if sale.gain < 0 else '') }}">{{ "+" if sale.gain > 0 else "" }}{{ sale.gain | money }}</strong>.</p>
+{% endif %}

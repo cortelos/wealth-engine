@@ -17,6 +17,7 @@
   <div class="actions">
     {% if tx_count %}<a href="/transactions?account={{ account.id }}" role="button" class="secondary outline">Transactions</a>{% endif %}
     {% if is_property %}<a href="/transactions?property={{ account.id }}" role="button" class="secondary outline">Transactions</a>{% endif %}
+    {% if can_trade %}<a href="/investments/trades/new?account={{ account.id }}" role="button">+ Add trade</a>{% endif %}
     <a href="/accounts/{{ account.id }}/edit" role="button" class="secondary outline">Edit</a>
     <form method="post" action="/accounts/{{ account.id }}/archive" class="inline">
       <button type="submit" class="secondary outline">{{ "Restore" if account.archived else "Archive" }}</button>
@@ -29,6 +30,47 @@
 <div id="balances">
   {% include "accounts/_balances.html" %}
 </div>
+
+{% if trades %}
+<section>
+  <h2>Holdings</h2>
+  {% if holdings %}
+  <table class="striped">
+    <thead><tr><th>Asset</th><th class="num">Quantity</th><th class="num">Invested</th><th class="num">Price</th><th class="num">Value now</th><th class="num">Gain</th></tr></thead>
+    <tbody>
+      {% for h in holdings %}
+      <tr>
+        <td><a href="/investments/assets/{{ h.asset.id }}">{{ h.asset.name }}</a></td>
+        <td class="num">{{ h.quantity | qty }} {{ h.asset.unit }}</td>
+        <td class="num">{{ h.cost | money }}</td>
+        <td class="num">{% if h.price %}{{ h.price.price | price }}<br><small class="muted">{{ h.price.date.strftime("%d %b %Y") }}</small>{% else %}<span class="muted">none</span>{% endif %}</td>
+        <td class="num">{{ h.value | money if h.value is not none else "" }}</td>
+        <td class="num">{% if h.gain is not none %}<span class="{{ 'positive' if h.gain > 0 else ('negative' if h.gain < 0 else '') }}">{{ "+" if h.gain > 0 else "" }}{{ h.gain | money }}</span>{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="muted">Everything has been sold or moved out.</p>
+  {% endif %}
+  <h2>Trades</h2>
+  <table class="striped">
+    <thead><tr><th>Date</th><th>Type</th><th>Asset</th><th class="num">Quantity</th><th class="num">Total</th><th></th></tr></thead>
+    <tbody>
+      {% for t in trades %}
+      <tr>
+        <td class="nowrap">{{ t.date.strftime("%d %b %Y") }}</td>
+        <td>{{ t.side_label }}</td>
+        <td><a href="/investments/assets/{{ t.asset.id }}">{{ t.asset.name }}</a></td>
+        <td class="num">{{ t.quantity | qty }} {{ t.asset.unit }}</td>
+        <td class="num">{% if t.side in ("buy", "sell") %}{{ t.total_cents | money }}{% endif %}</td>
+        <td class="num">{% if t.side in ("buy", "sell") %}<a href="/investments/trades/{{ t.id }}/edit">Edit</a>{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endif %}
 
 {% if is_property %}
 <div id="property">

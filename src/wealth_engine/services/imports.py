@@ -74,7 +74,12 @@ def _find_existing(pool: dict, row) -> Transaction | None:
     candidates = pool.get((row.date, row.amount), [])
     key = merchant_key(row.description)
     for tx in candidates:
-        if not tx.description or merchant_key(tx.description) == key:
+        # a transfer side the app created has no bank text yet: the bank line is that side
+        if (
+            not tx.description
+            or tx.source in ("transfer", "trade")
+            or merchant_key(tx.description) == key
+        ):
             candidates.remove(tx)  # each transaction matches one bank line at most
             return tx
     return None

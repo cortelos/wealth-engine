@@ -14,7 +14,9 @@
   {% endif %}
 </section>
 
-{% if tx_count | default(0) > 0 %}
+{% if account.tracking_mode != "balance_only" and trade_count | default(0) > 0 %}
+<p class="muted small">This value is what the account holds at the latest prices (see Holdings below){% if tx_count %}, plus its cash: {{ tx_count }} transactions and the opening balance ({{ account.opening_balance | money }}){% endif %}. To update it, enter new prices on <a href="/investments/assets">Assets and prices</a>.</p>
+{% elif account.tracking_mode != "balance_only" and tx_count | default(0) > 0 %}
 <p class="muted small">This balance is calculated from the account's {{ tx_count }} transactions plus its opening balance ({{ account.opening_balance | money }}). To correct it, change the opening balance under Edit.</p>
 {% else %}
 <section>

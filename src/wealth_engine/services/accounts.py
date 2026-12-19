@@ -1,8 +1,10 @@
 """Balances and totals for accounts.
 
 An account with transactions has balance = opening balance + sum of its transactions.
-An account without transactions (e.g. a broker tracked balance-only) uses its latest balance
-snapshot, or its opening balance when no snapshot has been recorded.
+An account without transactions uses its latest balance snapshot, or its opening balance when
+no snapshot has been recorded. A balance-only account (e.g. a broker valued monthly) always uses
+its latest snapshot when it has one, even after transfers into it.
+An account with trades (gold, crypto) adds the value of what it holds at the latest prices.
 """
 
 from dataclasses import dataclass
@@ -11,7 +13,8 @@ from datetime import date
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
-from wealth_engine.models import Account, Purpose, Transaction
+from wealth_engine.models import Account, Purpose, TrackingMode, Transaction
+from wealth_engine.services.investments import AccountInvestments, account_values
 
 
 @dataclass
@@ -34,11 +37,19 @@ def _tx_stats(session: Session, account_ids: list[int] | None = None) -> dict[in
     return {row[0]: (row[1], row[2] or 0, row[3]) for row in session.execute(query)}
 
 
-def account_balance(account: Account, tx_stats: tuple | None = None) -> AccountBalance:
-    if tx_stats and tx_stats[0] > 0:
+def account_balance(
+    account: Account, tx_stats: tuple | None = None, inv: AccountInvestments | None = None
+) -> AccountBalance:
+    snaps = account.snapshots  # newest first
+    balance_only = account.tracking_mode == TrackingMode.BALANCE_ONLY and snaps
+    if inv is not None and not balance_only:
+        count, total, last_date = tx_stats or (0, 0, None)
+        as_of = max((d for d in (last_date, inv.as_of) if d), default=None)
+        value = account.opening_balance + total + inv.cash_flow + inv.holdings_value
+        return AccountBalance(account, value, as_of, None)
+    if tx_stats and tx_stats[0] > 0 and not balance_only:
         _count, total, last_date = tx_stats
         return AccountBalance(account, account.opening_balance + total, last_date, None)
-    snaps = account.snapshots  # newest first
     if not snaps:
         return AccountBalance(account, account.opening_balance, account.opened_on, None)
     change = snaps[0].value - snaps[1].value if len(snaps) > 1 else None
@@ -46,7 +57,8 @@ def account_balance(account: Account, tx_stats: tuple | None = None) -> AccountB
 
 
 def balance_for(session: Session, account: Account) -> AccountBalance:
-    return account_balance(account, _tx_stats(session, [account.id]).get(account.id))
+    inv = account_values(session).get(account.id)
+    return account_balance(account, _tx_stats(session, [account.id]).get(account.id), inv)
 
 
 def list_balances(session: Session, include_archived: bool = False) -> list[AccountBalance]:
@@ -58,7 +70,8 @@ def list_balances(session: Session, include_archived: bool = False) -> list[Acco
     if not include_archived:
         query = query.where(Account.archived.is_(False))
     stats = _tx_stats(session)
-    return [account_balance(a, stats.get(a.id)) for a in session.scalars(query)]
+    inv = account_values(session)
+    return [account_balance(a, stats.get(a.id), inv.get(a.id)) for a in session.scalars(query)]
 
 
 @dataclass

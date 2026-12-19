@@ -2,8 +2,9 @@ from datetime import date
 
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import HTMLResponse
+from sqlalchemy import select
 
-from wealth_engine.models import AppSettings
+from wealth_engine.models import AppSettings, Trade
 from wealth_engine.money import format_money
 from wealth_engine.routes.templating import NAV_ITEMS, base_context, templates
 from wealth_engine.services.accounts import list_balances, month_spending, totals
@@ -12,7 +13,6 @@ router = APIRouter()
 
 COMING_SOON = {
     "portfolio": "See your net worth over time and how it is spread across accounts and assets.",
-    "investments": "Track stocks, ETFs and funds: buys, sells, dividends and gains.",
 }
 
 
@@ -24,6 +24,7 @@ def welcome(request: Request):
         prefs = session.get(AppSettings, 1)
         summary = totals(list_balances(session))
         spending = month_spending(session, date.today())
+        has_trades = session.scalar(select(Trade.id).limit(1)) is not None
     user_name = prefs.user_name if prefs else None
     has_accounts = summary.account_count > 0
 
@@ -43,10 +44,10 @@ def welcome(request: Request):
         {
             "title": "Investments",
             "value": format_money(summary.investments, symbol),
-            "hint": "Brokers, crypto, real estate and metals."
+            "hint": "Brokers, crypto, real estate and metals, at your latest prices."
             if has_accounts
             else "Add your investment accounts to see this.",
-            "href": "/accounts",
+            "href": "/investments",
         },
         {
             "title": "This month's spending",
@@ -68,7 +69,12 @@ def welcome(request: Request):
             "/transactions",
             spending != 0,
         ),
-        ("Add an investment", "Stocks, ETFs, funds and more.", "/investments", False),
+        (
+            "Add an investment",
+            "Gold, crypto and other assets you buy and sell.",
+            "/investments",
+            has_trades,
+        ),
     ]
     context = base_context(request, "home") | {
         "user_name": user_name,

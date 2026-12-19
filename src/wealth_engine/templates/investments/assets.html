@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+
+{% block title %}Assets and prices · {{ app_name }}{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb"><ul><li><a href="/investments">Investments</a></li><li>Assets and prices</li></ul></nav>
+
+<div class="page-head">
+  <div>
+    <h1>Assets and prices</h1>
+    <p class="muted">Everything you can hold, with the latest price per unit. Type a new price and press Save; it's used for the value from that day on.</p>
+  </div>
+</div>
+
+{% if rows %}
+<table class="striped assets-table">
+  <thead><tr><th>Asset</th><th class="num">You hold</th><th class="num">Latest price</th><th class="num">Value now</th><th>Update price (per unit, €)</th></tr></thead>
+  <tbody>
+    {% for r in rows %}
+    <tr>
+      <td><a href="/investments/assets/{{ r.asset.id }}">{{ r.asset.name }}</a><br><small class="muted">{{ r.asset.kind_label }} · per {{ r.asset.unit }} · <a href="/investments/assets/{{ r.asset.id }}#edit">Edit</a></small></td>
+      <td class="num">{{ r.quantity | qty }} {{ r.asset.unit }}</td>
+      <td class="num">{% if r.price %}{{ r.price.price | price }}<br><small class="muted">{{ r.price.date.strftime("%d %b %Y") }}{% if r.price.source == "trade" %} · from a trade{% endif %}</small>{% else %}<span class="muted">none</span>{% endif %}</td>
+      <td class="num">{{ r.value | money if r.value is not none else "" }}</td>
+      <td>
+        <form method="post" action="/investments/assets/{{ r.asset.id }}/price" class="price-form">
+          <input type="hidden" name="next" value="/investments/assets">
+          <input name="price" inputmode="decimal" placeholder="e.g. 82,15" aria-label="New price of {{ r.asset.name }} per {{ r.asset.unit }}" required
+                 {% if price_error and price_error[0] == r.asset.id %}aria-invalid="true"{% endif %}>
+          <input type="date" name="date" value="{{ today }}" aria-label="Price date">
+          <button type="submit" class="small-button">Save</button>
+          {% if price_error and price_error[0] == r.asset.id %}<small class="error">{{ price_error[1] }}</small>{% endif %}
+        </form>
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="muted">No assets yet. Add the first one below.</p>
+{% endif %}
+
+<section>
+  <h2>Add an asset</h2>
+  <form method="post" action="/investments/assets" class="account-form">
+    {% if error %}<p class="error-box" role="alert">{{ error }}</p>{% endif %}
+    <div class="grid">
+      <label>Name <input name="name" value="{{ values.name or '' }}" placeholder="e.g. Gold, Bitcoin (BTC)" required></label>
+      <label>Kind
+        <select name="kind" id="asset-kind">
+          {% for k, label in kinds.items() %}<option value="{{ k }}" {% if values.kind == k %}selected{% endif %}>{{ label }}</option>{% endfor %}
+        </select>
+      </label>
+      <label>Unit <input name="unit" id="asset-unit" value="{{ values.unit or '' }}" placeholder="g, BTC, share" required>
+        <small class="muted">What you count it in. Prices are per unit.</small></label>
+    </div>
+    <label>Notes <input name="notes" value="{{ values.notes or '' }}" placeholder="Optional"></label>
+    <button type="submit">Add asset</button>
+  </form>
+</section>
+<script>
+  // suggest a unit when the kind changes (only if you haven't typed one)
+  (function () {
+    var units = {{ default_units | tojson }};
+    var kind = document.getElementById("asset-kind"), unit = document.getElementById("asset-unit");
+    var auto = !unit.value || Object.values(units).includes(unit.value);
+    unit.addEventListener("input", function () { auto = false; });
+    kind.addEventListener("change", function () { if (auto) unit.value = units[kind.value] || ""; });
+  })();
+</script>
+{% endblock %}

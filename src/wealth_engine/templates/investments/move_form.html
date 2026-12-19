@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+
+{% block title %}Move between accounts · {{ app_name }}{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb"><ul><li><a href="/investments">Investments</a></li><li>Move between accounts</li></ul></nav>
+
+<div class="page-head">
+  <div>
+    <h1>Move between your accounts</h1>
+    <p class="muted">For example coins from an exchange to your wallet. It's not a sale: the units keep what they cost you and when you bought them.</p>
+  </div>
+</div>
+
+<form method="post" action="/investments/moves/new" class="account-form">
+  {% if error %}<p class="error-box" role="alert">{{ error }}</p>{% endif %}
+  <div class="grid">
+    <label>Asset
+      <select name="asset_id" required>
+        <option value="">Choose…</option>
+        {% for a in assets %}<option value="{{ a.id }}" {% if values.asset_id == a.id | string %}selected{% endif %}>{{ a.name }} ({{ a.unit }})</option>{% endfor %}
+      </select>
+    </label>
+    <label>Quantity <input name="quantity" value="{{ values.quantity or '' }}" inputmode="decimal" required></label>
+    <label>Date <input type="date" name="date" value="{{ values.date }}" required></label>
+  </div>
+  <div class="grid">
+    <label>From
+      <select name="from_id" required>
+        <option value="">Choose…</option>
+        {% for a in accounts %}<option value="{{ a.id }}" {% if values.from_id == a.id | string %}selected{% endif %}>{{ a.name }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>To
+      <select name="to_id" required>
+        <option value="">Choose…</option>
+        {% for a in accounts %}<option value="{{ a.id }}" {% if values.to_id == a.id | string %}selected{% endif %}>{{ a.name }}</option>{% endfor %}
+      </select>
+    </label>
+  </div>
+  <label>Notes <input name="notes" value="{{ values.notes or '' }}" placeholder="Optional"></label>
+  <div class="form-actions">
+    <button type="submit">Save</button>
+    <a href="/investments" role="button" class="secondary outline">Cancel</a>
+  </div>
+</form>
+{% endblock %}

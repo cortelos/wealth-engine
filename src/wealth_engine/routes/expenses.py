@@ -8,7 +8,9 @@ from sqlalchemy.orm import aliased, selectinload
 from wealth_engine.models import Account, Category, Transaction
 from wealth_engine.money import parse_money
 from wealth_engine.routes.templating import base_context, templates
+from wealth_engine.services.investments import LINK_PREFIX, trades_by_transaction
 from wealth_engine.services.properties import load_rules, match_property
+from wealth_engine.services.transfers import link, partner, partner_accounts, unlink
 
 router = APIRouter()
 PAGE_SIZE = 100
@@ -125,6 +127,8 @@ def transactions_page(
         pages = max((count + PAGE_SIZE - 1) // PAGE_SIZE, 1)
         context = base_context(request, "transactions") | {
             "rows": rows,
+            "partners": partner_accounts(session, rows),
+            "trades": trades_by_transaction(session, rows),
             "count": count,
             "money_in": money_in,
             "money_out": money_out,
@@ -161,22 +165,124 @@ def _load_tx(session, tx_id: int) -> Transaction:
     return tx
 
 
-def _row(request: Request, tx: Transaction):
-    return templates.TemplateResponse(request, "expenses/_row.html", {"t": tx})
+def _row(request: Request, session, tx: Transaction, note: str | None = None):
+    context = {
+        "t": tx,
+        "partners": partner_accounts(session, [tx]),
+        "trades": trades_by_transaction(session, [tx]),
+        "note": note,
+    }
+    return templates.TemplateResponse(request, "expenses/_row.html", context)
+
+
+def _money_accounts(session) -> list[Account]:
+    """Accounts money can sit in (houses are tagged on transactions, not moved into)."""
+    return session.scalars(
+        select(Account)
+        .where(Account.type != "real_estate", Account.archived.is_(False))
+        .order_by(Account.name)
+    ).all()
+
+
+def _categories(session) -> list[Category]:
+    categories = session.scalars(select(Category).options(selectinload(Category.parent))).all()
+    return sorted(categories, key=lambda c: c.full_name.lower())
 
 
 @router.get("/transactions/{tx_id}/row", response_class=HTMLResponse)
 def transaction_row(request: Request, tx_id: int):
     with request.app.state.session_factory() as session:
-        return _row(request, _load_tx(session, tx_id))
+        return _row(request, session, _load_tx(session, tx_id))
+
+
+@router.get("/transactions/new", response_class=HTMLResponse)
+def new_transaction_form(request: Request, account: str = "", error: str = ""):
+    with request.app.state.session_factory() as session:
+        context = base_context(request, "transactions") | {
+            "accounts": _money_accounts(session),
+            "categories": _categories(session),
+            "properties": session.scalars(
+                select(Account).where(Account.type == "real_estate").order_by(Account.name)
+            ).all(),
+            "values": {"account": _int(account), "date": date.today().isoformat()},
+            "error": error,
+        }
+        return templates.TemplateResponse(request, "expenses/new.html", context)
+
+
+@router.post("/transactions/new")
+async def create_transaction(request: Request):
+    form = await request.form()
+    with request.app.state.session_factory() as session:
+        account = session.get(Account, _int(form.get("account_id") or "") or 0)
+        values = {k: form.get(k) or "" for k in form.keys()}
+        error = None
+        try:
+            amount = parse_money(form.get("amount") or "")
+            day = date.fromisoformat(form.get("date") or "")
+        except ValueError:
+            error = "Type a date and an amount, e.g. -12,50 for money out."
+        if account is None or account.type == "real_estate":
+            error = "Choose the account the money moved in."
+        elif not error and amount == 0:
+            error = "The amount can't be zero."
+        target = session.get(Account, _int(form.get("transfer_account_id") or "") or 0)
+        if not error and target is not None and target.id == account.id:
+            error = "A transfer needs two different accounts."
+        if error:
+            context = base_context(request, "transactions") | {
+                "accounts": _money_accounts(session),
+                "categories": _categories(session),
+                "properties": session.scalars(
+                    select(Account).where(Account.type == "real_estate").order_by(Account.name)
+                ).all(),
+                "values": values
+                | {"account": account.id if account else None, "date": values.get("date")},
+                "error": error,
+            }
+            return templates.TemplateResponse(
+                request, "expenses/new.html", context, status_code=422
+            )
+        category_id = _int(form.get("category_id") or "")
+        property_id = _int(form.get("property_id") or "")
+        tx = Transaction(
+            account_id=account.id,
+            date=day,
+            amount=amount,
+            notes=(form.get("notes") or "").strip() or None,
+            category_id=category_id if category_id and session.get(Category, category_id) else None,
+            property_id=property_id if property_id and session.get(Account, property_id) else None,
+            source="manual",
+        )
+        session.add(tx)
+        session.flush()
+        if target is not None:
+            link(session, tx, target)
+        session.commit()
+    return RedirectResponse(f"/transactions?account={account.id}", status_code=303)
+
+
+@router.post("/transactions/{tx_id}/delete", response_class=HTMLResponse)
+def delete_transaction(request: Request, tx_id: int):
+    """Delete a transaction you typed in (imported ones come back on the next import)."""
+    with request.app.state.session_factory() as session:
+        tx = _load_tx(session, tx_id)
+        if tx.source != "manual":
+            raise HTTPException(
+                status_code=400, detail="Only transactions you added can be deleted."
+            )
+        unlink(session, tx)
+        session.delete(tx)
+        session.commit()
+        return HTMLResponse("")
 
 
 @router.get("/transactions/{tx_id}/edit", response_class=HTMLResponse)
 def edit_transaction(request: Request, tx_id: int):
     with request.app.state.session_factory() as session:
         tx = _load_tx(session, tx_id)
-        categories = session.scalars(select(Category).options(selectinload(Category.parent))).all()
-        categories = sorted(categories, key=lambda c: c.full_name.lower())
+        categories = _categories(session)
+        other = partner(session, tx)
         properties = session.scalars(
             select(Account).where(Account.type == "real_estate").order_by(Account.name)
         ).all()
@@ -185,6 +291,9 @@ def edit_transaction(request: Request, tx_id: int):
             "categories": categories,
             "properties": properties,
             "manual_none": False,
+            "accounts": [a for a in _money_accounts(session) if a.id != tx.account_id],
+            "transfer_account_id": other.account_id if other else None,
+            "trade": trades_by_transaction(session, [tx]).get(tx.id),
         }
         return templates.TemplateResponse(request, "expenses/_edit_row.html", context)
 
@@ -210,6 +319,20 @@ async def save_transaction(request: Request, tx_id: int):
             property_id = _int(choice)
             prop = session.get(Account, property_id) if property_id else None
             tx.property_id = prop.id if prop and prop.type == "real_estate" else None
+        note = None
+        if "transfer_account_id" in form and not (tx.transfer_id or "").startswith(LINK_PREFIX):
+            target = session.get(Account, _int(form.get("transfer_account_id") or "") or 0)
+            if target is not None and target.id != tx.account_id:
+                session.flush()
+                other, created = link(session, tx, target)
+                note = (
+                    f"Added {other.amount / 100:+.2f} € to {target.name}."
+                    if created
+                    else f"Linked to the matching line in {target.name} ({other.date:%d %b})."
+                )
+            elif target is None and tx.transfer_id:
+                unlink(session, tx)
+                note = "No longer a transfer."
         session.commit()
         session.expire_all()  # reload category/property relationships after the change
-        return _row(request, _load_tx(session, tx_id))
+        return _row(request, session, _load_tx(session, tx_id), note)

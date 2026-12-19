@@ -5,6 +5,7 @@
 {% block content %}
 <div class="page-head">
   <h1>Transactions</h1>
+  <div class="head-actions"><a href="/transactions/new{% if filters.account %}?account={{ filters.account }}{% endif %}" role="button">+ New transaction</a></div>
 </div>
 
 <form method="get" class="filters">
@@ -83,26 +84,6 @@
   <p class="muted">Import your history or change the filters.</p>
 </article>
 {% endif %}
-<script>
-  // Only show the sub-categories of the chosen category.
-  (function () {
-    const group = document.getElementById("group");
-    const sub = document.getElementById("subcategory");
-    function update() {
-      for (const og of sub.querySelectorAll("optgroup")) {
-        const show = !group.value || og.dataset.group === group.value;
-        og.hidden = !show;
-        og.disabled = !show;
-      }
-      const chosen = sub.selectedOptions[0];
-      if (chosen && chosen.parentElement.tagName === "OPTGROUP" && chosen.parentElement.disabled) {
-        sub.value = "";
-      }
-    }
-    group.addEventListener("change", update);
-    update();
-  })();
-</script>
 <script>
   // Only show the sub-categories of the chosen category.
   (function () {

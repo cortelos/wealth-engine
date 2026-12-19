@@ -26,10 +26,22 @@
           <small id="amount-help-{{ t.id }}" class="muted">e.g. -24,96 or 700.00</small>
         </label>
       </div>
+{% if trade %}
+      <p class="muted small">Linked to an investment: {{ trade.side_label | lower }} of {{ trade.asset.name }} on {{ trade.date.strftime("%d %b %Y") }}. <a href="/investments/trades/{{ trade.id }}/edit">Change it on the trade</a>.</p>
+      {% else %}
+            <label>Transfer with another account
+        <select name="transfer_account_id">
+          <option value="">(not a transfer)</option>
+          {% for a in accounts %}<option value="{{ a.id }}" {% if transfer_account_id == a.id %}selected{% endif %}>{{ "To" if t.amount < 0 else "From" }} {{ a.name }}</option>{% endfor %}
+        </select>
+        <small class="muted">E.g. a cash withdrawal to Cash, or a card payment to the credit card. If that account already has the matching line (within {{ 7 }} days), it's linked; otherwise it's added there. Transfers are left out of Spending.</small>
+      </label>
+      {% endif %}
       {% if t.description %}<small class="muted">Bank: {{ t.description }}</small>{% endif %}
       <div class="form-actions">
         <button type="submit">Save</button>
         <button type="button" class="secondary outline" hx-get="/transactions/{{ t.id }}/row" hx-target="#tx-{{ t.id }}" hx-swap="outerHTML">Cancel</button>
+        {% if t.source == "manual" %}<button type="button" class="secondary outline danger" hx-post="/transactions/{{ t.id }}/delete" hx-target="#tx-{{ t.id }}" hx-swap="outerHTML">Delete</button>{% endif %}
       </div>
     </form>
   </td>
