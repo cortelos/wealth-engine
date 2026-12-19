@@ -273,3 +273,7 @@ details.multi input[type=checkbox] { margin-right: 0.3rem; }
 #cat-dialog footer { text-align: right; }
 .spending-table .share { width: 10rem; }
 .spending-table .cat-name { white-space: nowrap; }
+/* Spending filters: dropdowns and buttons on one line */
+.spending-filters .filter-row { align-items: stretch; }
+.spending-filters .filter-row .form-actions { margin-top: 0; }
+.spending-filters .filter-row .form-actions button, .spending-filters .filter-row .form-actions [role=button] { display: inline-flex; align-items: center; }

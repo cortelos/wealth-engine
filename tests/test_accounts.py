@@ -191,3 +191,18 @@ def test_dates_use_day_month_year(client):
     bad = _create(client, name="Other", opened_on="31/02/2025")
     assert bad.status_code == 422
     assert "Enter a valid date." in bad.text
+
+
+def test_balance_history_hidden_once_account_has_transactions(client):
+    from wealth_engine.models import Transaction
+
+    _create(client)
+    account = _account(client, "Main account")
+    assert "Balance history" in client.get(f"/accounts/{account.id}").text
+    with client.app.state.session_factory() as session:
+        session.add(Transaction(account_id=account.id, date=date(2026, 12, 2), amount=-1000))
+        session.commit()
+    page = client.get(f"/accounts/{account.id}").text
+    assert "Balance history" not in page
+    assert "calculated from the account's 1 transactions" in page
+    assert "€1,490.00" in page

@@ -1,9 +1,12 @@
 """Bank file importers. Add new banks to REGISTRY."""
 
 from wealth_engine.importers.base import BankImporter, ImportFormatError
+from wealth_engine.importers.cofidis import CofidisImporter
 from wealth_engine.importers.novobanco import NovoBancoImporter
 
-REGISTRY: dict[str, BankImporter] = {imp.key: imp for imp in [NovoBancoImporter()]}
+REGISTRY: dict[str, BankImporter] = {
+    imp.key: imp for imp in [NovoBancoImporter(), CofidisImporter()]
+}
 
 
 def detect_importer(content: bytes, filename: str) -> BankImporter | None:

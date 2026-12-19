@@ -14,6 +14,9 @@
   {% endif %}
 </section>
 
+{% if tx_count | default(0) > 0 %}
+<p class="muted small">This balance is calculated from the account's {{ tx_count }} transactions plus its opening balance ({{ account.opening_balance | money }}). To correct it, change the opening balance under Edit.</p>
+{% else %}
 <section>
   <h2>{{ "Value history" if account.type in ("real_estate", "metals") else "Balance history" }}</h2>
   <p class="muted">
@@ -68,3 +71,4 @@
   </table>
   {% endif %}
 </section>
+{% endif %}
