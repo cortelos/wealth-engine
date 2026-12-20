@@ -14,8 +14,48 @@
   };
   const BLUE = "#257de0", ORANGE = "#f47230", GRAY = "#8a8f98", GREEN = "#00b894", RED = "#d63c3c";
 
+  const SLICES = [BLUE, ORANGE, GREEN, "#f2a600", "#8e5ed8"];
+  function donut(canvas, c) {
+    const total = c.values.reduce((a, b) => a + b, 0) || 1;
+    const share = (v) => Math.round((v / total) * 100) + "%";
+    const colors = c.months.map((l, i) => (l === "Other" ? GRAY : SLICES[i % SLICES.length]));
+    new Chart(canvas, {
+      type: "doughnut",
+      data: {
+        labels: c.months,
+        datasets: [{
+          data: c.values.map((v) => v / 100),
+          backgroundColor: colors,
+          borderColor: getComputedStyle(document.body).backgroundColor || "#fff",
+          borderWidth: 2,
+        }],
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        cutout: "60%",
+        plugins: {
+          legend: {
+            position: "bottom",
+            labels: {
+              boxWidth: 10,
+              font: { size: 11 },
+              generateLabels: (chart) =>
+                Chart.overrides.doughnut.plugins.legend.labels.generateLabels(chart).map((item, i) => ({
+                  ...item,
+                  text: `${c.months[i]} · ${share(c.values[i])}`,
+                })),
+            },
+          },
+          tooltip: { callbacks: { label: (x) => `${x.label}: ${euro.format(x.parsed)} (${share(c.values[x.dataIndex])})` } },
+        },
+      },
+    });
+  }
+
   document.querySelectorAll("canvas[data-chart]").forEach((canvas) => {
     const c = charts[+canvas.dataset.chart];
+    if (c.kind === "donut") return donut(canvas, c);
     const labels = c.months.map(label);
     const growth = c.kind === "growth";
     const pct = (v) => (v > 0 ? "+" : "") + Number(v).toFixed(1) + "%";

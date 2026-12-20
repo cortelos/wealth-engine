@@ -322,6 +322,8 @@ section .price-form input { width: 12rem; }
 .home-change span { font-weight: 400; font-size: 0.95rem; }
 .missing-history { display: block; margin-top: 0.5rem; color: #92400e; font-size: 0.8rem; }
 .home-chart { position: relative; height: 170px; margin-top: 0.75rem; }
+.home-chart.home-donut { height: 250px; }
+.home-change.muted { font-weight: 400; font-size: 0.9rem; }
 .home-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 @media (max-width: 900px) { .home-cards { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); } }
 

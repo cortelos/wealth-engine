@@ -1,6 +1,7 @@
 """Balances on past dates, for "vs a year ago" comparisons and the trend charts on Home."""
 
 import bisect
+import unicodedata
 from collections import defaultdict
 from dataclasses import dataclass
 from datetime import date, timedelta
@@ -9,7 +10,7 @@ from decimal import Decimal
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
-from wealth_engine.models import Account, Price, TrackingMode, Transaction
+from wealth_engine.models import Account, Category, Price, TrackingMode, Transaction
 from wealth_engine.services.investments import load_trades
 from wealth_engine.services.portfolio import _last_before, _month_ends, _trades_at
 from wealth_engine.services.spending import DAILY_TYPES
@@ -186,6 +187,69 @@ def monthly_expenses(session: Session, today: date) -> dict:
         "values": flows.get("expenses", []),
         "avg": flows.get("expenses_avg", []),
     }
+
+
+REAL_ESTATE_GROUPS = {"imobiliario"}  # parent categories shown as one "Real estate" source
+INCOME_PARENTS = {"rendimento"}  # left out of the label: "Ordenado Andre", not "Rendimento › …"
+
+
+def _plain(text: str) -> str:
+    return unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode().lower().strip()
+
+
+def income_sources(
+    session: Session,
+    start: date,
+    end: date,
+    top: int = 5,
+    expenses: bool = False,
+    by_group: bool = False,
+) -> list[dict]:
+    """Where income came from (or, with expenses=True, where money went) between start and
+    end, largest first, in positive cents. by_group=True labels by main category.
+
+    Same rules as monthly_flows (daily accounts, no transfers, each category netted per month,
+    positive totals are income), grouped by subcategory; every real estate category is one
+    "Real estate" source. The top sources are kept and the rest is folded into "Other".
+    """
+    month = func.strftime("%Y-%m", Transaction.date)
+    rows = session.execute(
+        select(month, Transaction.category_id, func.sum(Transaction.amount))
+        .join(Account, Transaction.account_id == Account.id)
+        .where(
+            Account.type.in_(DAILY_TYPES),
+            Transaction.transfer_id.is_(None),
+            Transaction.date >= start,
+            Transaction.date <= end,
+        )
+        .group_by(month, Transaction.category_id)
+    ).all()
+    cats = {c.id: c for c in session.scalars(select(Category))}
+    totals: dict[str, int] = defaultdict(int)
+    for _ym, cid, total in rows:
+        if not total or (total >= 0 if expenses else total <= 0):
+            continue
+        total = abs(total)
+        cat = cats.get(cid)
+        if cat is None:
+            label = "No category"
+        elif cat.parent and _plain(cat.parent.name) in REAL_ESTATE_GROUPS:
+            label = "Real estate"
+        elif _plain(cat.name) in REAL_ESTATE_GROUPS:
+            label = "Real estate"
+        elif by_group:  # main category level (e.g. "Casa", "Lazer")
+            label = cat.parent.name if cat.parent else cat.name
+        elif cat.parent and _plain(cat.parent.name) not in INCOME_PARENTS:
+            label = cat.full_name
+        else:
+            label = cat.name
+        totals[label] += int(total)
+    ranked = sorted(totals.items(), key=lambda kv: -kv[1])
+    out = [{"label": k, "value": v} for k, v in ranked[:top]]
+    rest = sum(v for _, v in ranked[top:])
+    if rest:
+        out.append({"label": "Other", "value": rest})
+    return out
 
 
 def window_total(flows: dict, key: str, first: str, last: str) -> int:

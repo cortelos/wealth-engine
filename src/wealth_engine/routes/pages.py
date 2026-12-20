@@ -6,6 +6,7 @@ from fastapi.responses import HTMLResponse
 from wealth_engine.routes.templating import NAV_ITEMS, base_context, templates
 from wealth_engine.services.history import (
     History,
+    income_sources,
     monthly_flows,
     monthly_positions,
     window_total,
@@ -47,6 +48,9 @@ def welcome(request: Request):
         then = history.position(ago)
         trend = monthly_positions(history, end)
         flows = monthly_flows(session, today)
+        year_start = month_start.replace(year=month_start.year - 1)
+        sources = income_sources(session, year_start, end)
+        sinks = income_sources(session, year_start, end, expenses=True, by_group=True)
     # income, expenses, balance: the last 12 complete months vs the 12 before
     last_m = end.strftime("%Y-%m")
     first_m = f"{end.year - 1}-{end.month + 1:02d}" if end.month < 12 else f"{end.year}-01"
@@ -174,6 +178,40 @@ def welcome(request: Request):
                 ],
                 "target": TARGET_GROWTH_PCT,
             }
+    if sources:
+        cards.append(
+            {
+                "title": "Income sources",
+                "href": "/transactions",
+                "kind": "donut",
+                "value": sum(x["value"] for x in sources),
+                "hint": "Where the Income card's money came from over the last 12 complete months: "
+                "the top 5 subcategories, with all real estate as one source (gross rent; its "
+                "costs are in Expenses) and the rest in Other.",
+                "chart": {
+                    "kind": "donut",
+                    "months": [x["label"] for x in sources],
+                    "values": [x["value"] for x in sources],
+                },
+            }
+        )
+    if sinks:
+        cards.append(
+            {
+                "title": "Expense breakdown",
+                "href": "/spending",
+                "kind": "donut",
+                "value": -sum(x["value"] for x in sinks),
+                "hint": "Where the Expenses card's money went over the last 12 complete months: "
+                "the top 5 main categories (Casa, Lazer…), with all real estate costs (IMI, "
+                "condomínio, installments…) as one, and the rest in Other.",
+                "chart": {
+                    "kind": "donut",
+                    "months": [x["label"] for x in sinks],
+                    "values": [x["value"] for x in sinks],
+                },
+            }
+        )
     charts = []
     for card in cards:
         card["chart_ids"] = []

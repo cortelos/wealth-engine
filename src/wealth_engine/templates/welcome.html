@@ -12,7 +12,10 @@
       </details>
     </header>
     <div class="home-value">
-      {% if card.kind == "pct" %}
+      {% if card.kind == "donut" %}
+      <p class="card-value">{{ card.value | money0 }}</p>
+      <span class="home-change muted">last 12 months</span>
+      {% elif card.kind == "pct" %}
       <p class="card-value">{{ "%+.1f" | format(card.value) }}%</p>
       <span class="home-change {{ 'positive' if card.gap >= 0 else 'negative' }}" title="vs your {{ '%g' | format(card.target) }}% target">
         {{ "▲" if card.gap >= 0 else "▼" }} {{ "%.1f" | format(card.gap | abs) }} pts</span>
@@ -27,7 +30,7 @@
       {% endif %}
     </div>
     {% for i in card.chart_ids %}
-    <div class="home-chart"><canvas data-chart="{{ i }}" aria-label="{{ card.title }} over time"></canvas></div>
+    <div class="home-chart{{ ' home-donut' if charts[i].kind == 'donut' else '' }}"><canvas data-chart="{{ i }}" aria-label="{{ card.title }} over time"></canvas></div>
     {% endfor %}
   </article>
   {% endfor %}

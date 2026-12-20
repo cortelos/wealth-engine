@@ -153,3 +153,90 @@ def test_format_money_whole():
     assert format_money_whole(98709949) == "€987,099"
     assert format_money_whole(-18352050) == "−€183,521"
     assert format_money_whole(-40) == "€0"
+
+
+def test_income_sources_groups_real_estate_and_folds_other(client):
+    from wealth_engine.models import Category
+    from wealth_engine.services.history import income_sources
+
+    with client.app.state.session_factory() as session:
+        bank = Account(name="Conta", type="current", purpose="daily")
+        rend, imo = Category(name="Rendimento"), Category(name="Imobiliário")
+        session.add_all([bank, rend, imo])
+        session.flush()
+        cats = {
+            n: Category(name=n, parent_id=p)
+            for n, p in [("Ordenado", rend.id), ("Renda", imo.id), ("Outra renda", imo.id)]
+        }
+        cats.update({n: Category(name=n) for n in ("A", "B", "C", "D")})
+        session.add_all(cats.values())
+        session.flush()
+        amounts = {
+            "Ordenado": 500000,
+            "Renda": 100000,
+            "Outra renda": 50000,
+            "A": 40000,
+            "B": 30000,
+            "C": 20000,
+            "D": 10000,
+        }
+        for name, amount in amounts.items():
+            session.add(
+                Transaction(
+                    account_id=bank.id,
+                    date=date(2025, 3, 1),
+                    amount=amount,
+                    category_id=cats[name].id,
+                )
+            )
+        session.commit()
+        out = income_sources(session, date(2025, 1, 1), date(2025, 12, 31))
+    assert [(x["label"], x["value"]) for x in out] == [
+        ("Ordenado", 500000),
+        ("Real estate", 150000),
+        ("A", 40000),
+        ("B", 30000),
+        ("C", 20000),
+        ("Other", 10000),
+    ]
+
+
+def test_expense_breakdown_uses_negative_months(client):
+    from wealth_engine.models import Category
+    from wealth_engine.services.history import income_sources
+
+    with client.app.state.session_factory() as session:
+        bank = Account(name="Conta", type="current", purpose="daily")
+        food, pay = Category(name="Comida"), Category(name="Salario")
+        session.add_all([bank, food, pay])
+        session.flush()
+        session.add_all(
+            [
+                Transaction(
+                    account_id=bank.id, date=date(2025, 3, 1), amount=-30000, category_id=food.id
+                ),
+                Transaction(
+                    account_id=bank.id, date=date(2025, 3, 2), amount=500000, category_id=pay.id
+                ),
+            ]
+        )
+        session.commit()
+        out = income_sources(session, date(2025, 1, 1), date(2025, 12, 31), expenses=True)
+    assert out == [{"label": "Comida", "value": 30000}]
+    with client.app.state.session_factory() as session:
+        casa = Category(name="Casa")
+        session.add(casa)
+        session.flush()
+        luz = Category(name="Luz", parent_id=casa.id)
+        session.add(luz)
+        session.flush()
+        session.add(
+            Transaction(
+                account_id=bank.id, date=date(2025, 4, 1), amount=-50000, category_id=luz.id
+            )
+        )
+        session.commit()
+        out = income_sources(
+            session, date(2025, 1, 1), date(2025, 12, 31), expenses=True, by_group=True
+        )
+    assert out[0] == {"label": "Casa", "value": 50000}
