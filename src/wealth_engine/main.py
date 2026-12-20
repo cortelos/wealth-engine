@@ -3,6 +3,8 @@
 Run with:  uv run uvicorn wealth_engine.main:app --reload
 """
 
+import asyncio
+import contextlib
 import logging
 from contextlib import asynccontextmanager
 
@@ -11,12 +13,13 @@ from fastapi.staticfiles import StaticFiles
 
 from wealth_engine import __version__
 from wealth_engine.config import PACKAGE_DIR, Settings, get_settings
-from wealth_engine.db import make_engine, make_session_factory, run_migrations
+from wealth_engine.db import make_engine, make_session_factory, run_migrations, upgrade_pending
 from wealth_engine.i18n import COOKIE as LANG_COOKIE
 from wealth_engine.i18n import reset_language, set_language
 from wealth_engine.logging_setup import attach_file_log, detach_file_log
 from wealth_engine.routes import (
     accounts,
+    backups,
     expenses,
     health,
     imports,
@@ -25,6 +28,14 @@ from wealth_engine.routes import (
     portfolio,
     spending,
 )
+from wealth_engine.services import backup
+
+
+async def _auto_backups(settings: Settings) -> None:
+    """A backup at startup if the last one is over a day old, then checked every hour."""
+    while True:
+        await asyncio.to_thread(backup.backup_if_due, settings)
+        await asyncio.sleep(3600)
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -36,11 +47,21 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         logging.getLogger("wealth_engine").info(
             "Starting %s v%s, database %s", settings.app_name, __version__, settings.db_path
         )
+        if upgrade_pending(settings):  # keep a copy of the data as it was before the upgrade
+            try:
+                backup.make_backup(settings, backup.BEFORE_UPGRADE)
+            except backup.BackupError:
+                pass  # logged; the upgrade still runs, as it always did
         run_migrations(settings)
         engine = make_engine(settings)
         app.state.engine = engine
         app.state.session_factory = make_session_factory(engine)
+        task = asyncio.create_task(_auto_backups(settings)) if settings.auto_backup else None
         yield
+        if task:
+            task.cancel()
+            with contextlib.suppress(asyncio.CancelledError):
+                await task
         engine.dispose()
         logging.getLogger("wealth_engine").info("Stopped")
         detach_file_log(log_handler)
@@ -59,6 +80,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.mount("/static", StaticFiles(directory=PACKAGE_DIR / "static"), name="static")
     app.include_router(health.router)
     app.include_router(accounts.router)
+    app.include_router(backups.router)
     app.include_router(expenses.router)
     app.include_router(imports.router)
     app.include_router(spending.router)

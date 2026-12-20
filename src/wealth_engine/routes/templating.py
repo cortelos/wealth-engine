@@ -90,6 +90,17 @@ def js_i18n() -> dict:
 templates.env.globals["js_i18n"] = js_i18n
 
 
+def backup_problem(request: Request) -> str | None:
+    """Why the latest backup failed (shown on every page until a good one is made)."""
+    from wealth_engine.services.backup import problem
+
+    message = problem(request.app.state.settings)
+    return gettext(message) if message else None
+
+
+templates.env.globals["backup_problem"] = backup_problem
+
+
 def asset_version(path: str) -> str:
     """File modification time, so the browser reloads CSS/JS after a change."""
     try:

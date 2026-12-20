@@ -12,6 +12,8 @@ from wealth_engine.services.investments import book
 
 # (green up to, yellow up to) in days; older is red. Everything is updated monthly.
 MONTHLY = (35, 60)
+# Backups run daily: the row only shows once the last good one is over 2 days old.
+BACKUP = (2, 7)
 
 
 @dataclass
@@ -72,3 +74,14 @@ def freshness(session: Session, today: date) -> list[Freshness]:
         )
     rows.sort(key=lambda r: (r.days is not None, -(r.days or 0), r.name.lower()))
     return rows
+
+
+def backup_freshness(settings, today: date) -> Freshness | None:
+    """A "Backup" row when the last good backup is more than 2 days old (or never made)."""
+    from wealth_engine.services.backup import last_ok
+
+    last = last_ok(settings)
+    status, days = _status(last.date() if last else None, today, BACKUP)
+    if status == "green":
+        return None
+    return Freshness(gettext("Backup"), "/backups", last.date() if last else None, status, days)

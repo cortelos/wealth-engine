@@ -305,6 +305,10 @@ async def save_transaction(request: Request, tx_id: int):
     with request.app.state.session_factory() as session:
         tx = _load_tx(session, tx_id)
         tx.notes = (form.get("notes") or "").strip() or None
+        try:
+            tx.date = date.fromisoformat((form.get("date") or "").strip())
+        except ValueError:
+            pass  # keep the old date if it can't be read
         if (form.get("amount") or "").strip():
             try:
                 tx.amount = parse_money(form.get("amount"))

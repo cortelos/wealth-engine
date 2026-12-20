@@ -8,7 +8,9 @@ from wealth_engine.main import create_app
 
 @pytest.fixture
 def settings(tmp_path):
-    return Settings(db_path=tmp_path / "data" / "test.db")
+    return Settings(
+        db_path=tmp_path / "data" / "test.db", backup_dir=tmp_path / "drive", auto_backup=False
+    )
 
 
 @pytest.fixture(autouse=True)

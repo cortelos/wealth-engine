@@ -27,13 +27,34 @@ def make_engine(settings: Settings) -> Engine:
     return engine
 
 
-def run_migrations(settings: Settings) -> None:
-    """Bring the database schema up to date (creates the file on first run)."""
-    settings.db_path.parent.mkdir(parents=True, exist_ok=True)
+def _alembic_config(settings: Settings) -> Config:
     cfg = Config()
     cfg.set_main_option("script_location", str(PACKAGE_DIR / "migrations"))
     cfg.set_main_option("sqlalchemy.url", settings.database_url)
-    command.upgrade(cfg, "head")
+    return cfg
+
+
+def upgrade_pending(settings: Settings) -> bool:
+    """True when an existing database is behind the app's schema (an upgrade will run)."""
+    if not settings.db_path.exists():
+        return False
+    from alembic.runtime.migration import MigrationContext
+    from alembic.script import ScriptDirectory
+
+    head = ScriptDirectory.from_config(_alembic_config(settings)).get_current_head()
+    engine = create_engine(settings.database_url)
+    try:
+        with engine.connect() as conn:
+            current = MigrationContext.configure(conn).get_current_revision()
+    finally:
+        engine.dispose()
+    return current is not None and current != head
+
+
+def run_migrations(settings: Settings) -> None:
+    """Bring the database schema up to date (creates the file on first run)."""
+    settings.db_path.parent.mkdir(parents=True, exist_ok=True)
+    command.upgrade(_alembic_config(settings), "head")
 
 
 def make_session_factory(engine: Engine) -> sessionmaker[Session]:

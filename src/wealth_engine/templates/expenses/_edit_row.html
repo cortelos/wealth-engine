@@ -18,6 +18,9 @@
         </label>
       </div>
       <div class="grid">
+        <label>{{ _("Date") }}
+          <input type="date" name="date" value="{{ t.date.isoformat() }}" required>
+        </label>
         <label>{{ _("Notes") }}
           <input name="notes" value="{{ t.notes or '' }}" autofocus>
         </label>

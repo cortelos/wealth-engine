@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+
+{% block title %}{{ _("Restore a backup") }} · {{ app_name }}{% endblock %}
+
+{% block content %}
+<nav aria-label="{{ _("breadcrumb") }}"><ul><li><a href="/backups">{{ _("Backups") }}</a></li><li>{{ _("Restore") }}</li></ul></nav>
+<h1>{{ _("Restore a backup") }}</h1>
+<p>{{ _("Copy") }}: <strong>{{ name }}</strong>{% if created %} ({{ created | dt("%d %b %Y") }} {{ created.strftime("%H:%M") }}){% endif %}</p>
+
+<table class="backup-compare">
+  <thead><tr><th></th><th class="num">{{ _("Your data now") }}</th><th class="num">{{ _("This copy") }}</th></tr></thead>
+  <tbody>
+    <tr><td>{{ _("Accounts") }}</td><td class="num">{{ current.accounts | num("{:,}") }}</td><td class="num">{{ incoming.accounts | num("{:,}") }}</td></tr>
+    <tr><td>{{ _("Transactions") }}</td><td class="num">{{ current.transactions | num("{:,}") }}</td><td class="num">{{ incoming.transactions | num("{:,}") }}</td></tr>
+    <tr><td>{{ _("Latest transaction") }}</td><td class="num">{{ current.latest | dt("%d %b %Y") if current.latest else "—" }}</td><td class="num">{{ incoming.latest | dt("%d %b %Y") if incoming.latest else "—" }}</td></tr>
+  </tbody>
+</table>
+
+<p>{{ _("Your current data is backed up first, so you can go back to it from the Backups page.") }}</p>
+<form method="post" action="{{ action }}" class="form-actions">
+  <button type="submit">{{ _("Replace my current data with this copy") }}</button>
+  <a href="/backups" role="button" class="secondary outline">{{ _("Cancel") }}</a>
+</form>
+{% endblock %}

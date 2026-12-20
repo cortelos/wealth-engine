@@ -188,6 +188,13 @@ def test_edit_transaction_inline(client, tmp_path):
     assert client.get(f"/transactions/{tx_id}/row").status_code == 200
     assert client.get("/transactions/99999/edit").status_code == 404
 
+    # the date can be corrected too; a bad date keeps the old one
+    saved = client.post(f"/transactions/{tx_id}", data={"notes": "x", "date": "2026-12-17"})
+    assert "17 Dec 2026" in saved.text
+    saved = client.post(f"/transactions/{tx_id}", data={"notes": "x", "date": "17/12"})
+    assert "17 Dec 2026" in saved.text
+    assert 'name="date" value="2026-12-17"' in client.get(f"/transactions/{tx_id}/edit").text
+
 
 def test_filter_transactions_without_property(client, tmp_path):
     factory = client.app.state.session_factory

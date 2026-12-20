@@ -124,6 +124,31 @@ msgstr "Introduza datas válidas."
 msgid "Enter the sale price, or clear the sale date."
 msgstr "Introduza o preço de venda ou limpe a data de venda."
 
+msgid "Regular"
+msgstr "Normal"
+
+msgid "Before an upgrade"
+msgstr "Antes de uma atualização"
+
+msgid "Before a restore"
+msgstr "Antes de um restauro"
+
+msgid "Backup made and checked."
+msgstr "Cópia feita e verificada."
+
+#, python-format
+msgid "Restored %(name)s. Your data from before is kept in %(safety)s."
+msgstr "Restaurada a cópia %(name)s. Os seus dados anteriores ficaram guardados em %(safety)s."
+
+msgid "Choose a file to upload."
+msgstr "Escolha um ficheiro para carregar."
+
+msgid "The file is empty."
+msgstr "O ficheiro está vazio."
+
+msgid "The file is too large."
+msgstr "O ficheiro é demasiado grande."
+
 msgid "Type a date and an amount, e.g. -12,50 for money out."
 msgstr "Escreva uma data e um valor, p. ex. -12,50 para dinheiro que sai."
 
@@ -161,12 +186,6 @@ msgstr "Ignorados"
 
 msgid "Approved"
 msgstr "Aprovados"
-
-msgid "Choose a file to upload."
-msgstr "Escolha um ficheiro para carregar."
-
-msgid "The file is empty."
-msgstr "O ficheiro está vazio."
 
 msgid "The file is larger than 20 MB."
 msgstr "O ficheiro tem mais de 20 MB."
@@ -312,8 +331,8 @@ msgstr "Para onde foi o dinheiro do cartão Despesas nos últimos 12 meses compl
 msgid "Due for update"
 msgstr "Por atualizar"
 
-msgid "The 10 accounts and prices of what you hold that most need updating, with how long ago each was last updated. Green: within 35 days; yellow: 36–60 days (a month missed); red: older. Houses are left out."
-msgstr "As 10 contas e preços do que detém que mais precisam de atualização, com há quanto tempo foi cada uma atualizada. Verde: até 35 dias; amarelo: 36–60 dias (falhou um mês); vermelho: mais antigo. Os imóveis ficam de fora."
+msgid "The 10 accounts and prices of what you hold that most need updating, with how long ago each was last updated. Green: within 35 days; yellow: 36–60 days (a month missed); red: older. Houses are left out. A Backup row appears when the last backup is more than 2 days old."
+msgstr "As 10 contas e preços do que detém que mais precisam de atualização, com há quanto tempo foi cada uma atualizada. Verde: até 35 dias; amarelo: 36–60 dias (falhou um mês); vermelho: mais antigo. Os imóveis ficam de fora. Aparece uma linha Cópia de segurança quando a última cópia tem mais de 2 dias."
 
 msgid "Not linked to a house"
 msgstr "Sem imóvel associado"
@@ -399,9 +418,27 @@ msgstr "Gastos"
 msgid "Import"
 msgstr "Importar"
 
+msgid "There is no database to back up yet."
+msgstr "Ainda não há base de dados para copiar."
+
+msgid "The copy failed its integrity check and was deleted."
+msgstr "A cópia falhou a verificação de integridade e foi apagada."
+
+msgid "This file isn't a healthy SQLite database."
+msgstr "Este ficheiro não é uma base de dados SQLite válida."
+
+msgid "This file isn't a Wealth Engine database."
+msgstr "Este ficheiro não é uma base de dados do Wealth Engine."
+
+msgid "This copy comes from a newer version of the app. Update the app first."
+msgstr "Esta cópia vem de uma versão mais recente da app. Atualize primeiro a app."
+
 #, python-format
 msgid "%(asset)s price"
 msgstr "Preço de %(asset)s"
+
+msgid "Backup"
+msgstr "Cópia de segurança"
 
 msgid "No category"
 msgstr "Sem categoria"
@@ -435,6 +472,12 @@ msgstr "Adicione o preço de compra para ver o ganho."
 #, python-format
 msgid "Sold on %(date)s."
 msgstr "Vendido em %(date)s."
+
+msgid "The latest backup failed"
+msgstr "A última cópia de segurança falhou"
+
+msgid "Backups"
+msgstr "Cópias de segurança"
 
 msgid "Your data stays on this computer."
 msgstr "Os seus dados ficam neste computador."
@@ -821,6 +864,79 @@ msgstr "Conta"
 
 msgid "Archived accounts"
 msgstr "Contas arquivadas"
+
+msgid "Restore a backup"
+msgstr "Restaurar uma cópia"
+
+msgid "Copy"
+msgstr "Cópia"
+
+msgid "Your data now"
+msgstr "Os seus dados agora"
+
+msgid "This copy"
+msgstr "Esta cópia"
+
+msgid "Latest transaction"
+msgstr "Último movimento"
+
+msgid "Your current data is backed up first, so you can go back to it from the Backups page."
+msgstr "Primeiro é feita uma cópia dos seus dados atuais, para poder voltar a eles na página Cópias de segurança."
+
+msgid "Replace my current data with this copy"
+msgstr "Substituir os meus dados atuais por esta cópia"
+
+msgid "A full copy of your data is made every day, checked, and saved to Google Drive. The last 7 daily, 4 weekly and 12 monthly copies are kept."
+msgstr "Todos os dias é feita uma cópia completa dos seus dados, verificada e guardada no Google Drive. São mantidas as últimas 7 cópias diárias, 4 semanais e 12 mensais."
+
+msgid "Last backup"
+msgstr "Última cópia"
+
+msgid "The latest attempt failed"
+msgstr "A última tentativa falhou"
+
+msgid "Back up now"
+msgstr "Fazer cópia agora"
+
+msgid "Folder"
+msgstr "Pasta"
+
+msgid "Google Drive is reachable."
+msgstr "O Google Drive está acessível."
+
+#, python-format
+msgid "Google Drive can't be reached, so copies are kept in %(folder)s and move to Drive once it's back."
+msgstr "O Google Drive não está acessível, por isso as cópias ficam em %(folder)s e passam para o Drive quando voltar."
+
+msgid "Copies"
+msgstr "Cópias"
+
+msgid "Kind"
+msgstr "Tipo"
+
+msgid "Size"
+msgstr "Tamanho"
+
+msgid "waiting for Drive"
+msgstr "à espera do Drive"
+
+msgid "Download"
+msgstr "Descarregar"
+
+msgid "No copies yet."
+msgstr "Ainda sem cópias."
+
+msgid "Restore from a file"
+msgstr "Restaurar a partir de um ficheiro"
+
+msgid "For example a copy from another computer. You'll see what's in it and confirm before anything changes."
+msgstr "Por exemplo uma cópia de outro computador. Vê o que contém e confirma antes de qualquer alteração."
+
+msgid "Backup file"
+msgstr "Ficheiro da cópia"
+
+msgid "Check this file"
+msgstr "Verificar este ficheiro"
 
 msgid "Category"
 msgstr "Categoria"
@@ -1242,9 +1358,6 @@ msgstr "Apagar preço de %(date)s"
 
 msgid "Edit asset (name, kind, unit, notes"
 msgstr "Editar ativo (nome, tipo, unidade, notas"
-
-msgid "Kind"
-msgstr "Tipo"
 
 msgid "Unit"
 msgstr "Unidade"

@@ -37,11 +37,13 @@
   </header>
 
   <main class="container">
+    {% set backup_error = backup_problem(request) %}
+    {% if backup_error %}<p class="error-box backup-alert" role="alert">{{ _("The latest backup failed") }}: {{ backup_error }} <a href="/backups">{{ _("Backups") }}</a></p>{% endif %}
     {% block content %}{% endblock %}
   </main>
 
   <footer class="container app-footer">
-    <small>{{ app_name }} v{{ app_version }} · {{ _("Your data stays on this computer.") }}</small>
+    <small>{{ app_name }} v{{ app_version }} · {{ _("Your data stays on this computer.") }} · <a href="/backups">{{ _("Backups") }}</a></small>
   </footer>
 </body>
 </html>

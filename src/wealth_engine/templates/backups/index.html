@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+
+{% block title %}{{ _("Backups") }} · {{ app_name }}{% endblock %}
+
+{% block content %}
+<h1>{{ _("Backups") }}</h1>
+<p class="muted">{{ _("A full copy of your data is made every day, checked, and saved to Google Drive. The last 7 daily, 4 weekly and 12 monthly copies are kept.") }}</p>
+
+{% if message %}<p class="notice" role="status">{{ message }}</p>{% endif %}
+{% if error %}<p class="error-box" role="alert">{{ error }}</p>{% endif %}
+
+<div class="grid backup-summary">
+  <article>
+    <header>{{ _("Last backup") }}</header>
+    {% if last_ok %}
+    <p class="card-value">{{ last_ok | dt("%d %b %Y") }} {{ last_ok.strftime("%H:%M") }}</p>
+    {% else %}
+    <p class="card-value">{{ _("never") }}</p>
+    {% endif %}
+    {% if problem %}<p class="error-box small">{{ _("The latest attempt failed") }}: {{ _(problem) }}</p>{% endif %}
+    <form method="post" action="/backups/now"><button type="submit">{{ _("Back up now") }}</button></form>
+  </article>
+  <article>
+    <header>{{ _("Folder") }}</header>
+    <p><code>{{ folder }}</code></p>
+    {% if drive %}
+    <p class="muted small">{{ _("Google Drive is reachable.") }}</p>
+    {% else %}
+    <p class="error-box small">{{ _("Google Drive can't be reached, so copies are kept in %(folder)s and move to Drive once it's back.", folder=fallback) }}</p>
+    {% endif %}
+  </article>
+</div>
+
+<h2>{{ _("Copies") }}</h2>
+{% if backups %}
+<table class="striped">
+  <thead><tr><th>{{ _("Date") }}</th><th>{{ _("Kind") }}</th><th class="num">{{ _("Size") }}</th><th></th></tr></thead>
+  <tbody>
+    {% for b in backups %}
+    <tr>
+      <td class="nowrap">{{ b.created | dt("%d %b %Y") }} {{ b.created.strftime("%H:%M") }}{% if b.waiting %} <small class="muted">({{ _("waiting for Drive") }})</small>{% endif %}</td>
+      <td>{{ _(kind_labels[b.kind]) }}</td>
+      <td class="num">{{ (b.size / 1048576) | num("%.1f") }} MB</td>
+      <td class="nowrap"><a href="/backups/download/{{ b.name }}">{{ _("Download") }}</a> · <a href="/backups/restore/{{ b.name }}">{{ _("Restore") }}</a></td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="muted">{{ _("No copies yet.") }}</p>
+{% endif %}
+
+<h2>{{ _("Restore from a file") }}</h2>
+<p class="muted">{{ _("For example a copy from another computer. You'll see what's in it and confirm before anything changes.") }}</p>
+<form method="post" action="/backups/upload" enctype="multipart/form-data" class="inline-form">
+  <input type="file" name="file" accept=".db" required aria-label="{{ _("Backup file") }}">
+  <button type="submit" class="secondary">{{ _("Check this file") }}</button>
+</form>
+{% endblock %}
