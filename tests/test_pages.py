@@ -266,3 +266,43 @@ def test_freshness_thresholds(client):
     assert rows["Velha"].status == "red"  # nothing since it was opened
     assert "Due for update" in client.get("/").text
     assert list(rows)[0] == "Velha"
+
+
+def test_home_asset_mix_card(client):
+    from datetime import date
+
+    from wealth_engine.models import Account
+
+    with client.app.state.session_factory() as session:
+        session.add_all(
+            [
+                Account(
+                    name="Conta",
+                    type="current",
+                    purpose="daily",
+                    opening_balance=100000,
+                    opened_on=date(2020, 1, 1),
+                ),
+                Account(
+                    name="Poupança",
+                    type="savings",
+                    purpose="daily",
+                    opening_balance=300000,
+                    opened_on=date(2020, 1, 1),
+                ),
+                Account(
+                    name="Loan",
+                    type="loan",
+                    purpose="daily",
+                    opening_balance=-5000000,
+                    opened_on=date(2020, 1, 1),
+                ),
+            ]
+        )
+        session.commit()
+    page = client.get("/").text
+    assert "Asset mix" in page and "by account type" in page
+    # 4th card, before Expenses; debts are left out of the mix
+    assert page.index("Asset mix") < page.index(">Expenses<")
+    assert '"Savings"' in page and '"Current account"' in page  # slice labels
+    assert "Loan / mortgage" not in page  # debts are not part of the mix

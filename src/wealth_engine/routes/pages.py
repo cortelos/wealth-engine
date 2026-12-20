@@ -49,6 +49,7 @@ def welcome(request: Request):
     with request.app.state.session_factory() as session:
         history = History(session)
         now = history.position(end)
+        mix = history.by_type(now)
         then = history.position(ago)
         trend = monthly_positions(history, end)
         flows = monthly_flows(session, today)
@@ -201,6 +202,28 @@ def welcome(request: Request):
                 ],
                 "target": TARGET_GROWTH_PCT,
             }
+    if mix:
+        cards.insert(  # 4th, right after Income
+            3,
+            {
+                "title": _("Asset mix"),
+                "href": "/accounts",
+                "kind": "donut",
+                "value": sum(x["value"] for x in mix),
+                "caption": _("by account type"),
+                "hint": _(
+                    "Everything you own at the end of last month, by account type: day-to-day "
+                    "and savings accounts, investments, crypto, metals and houses at their value "
+                    "(mortgages and cards are in Debt). The 5 biggest types, the rest in Other."
+                ),
+                "chart": {
+                    "kind": "donut",
+                    "months": [x["label"] for x in mix],
+                    "has_other": bool(mix[-1].get("other")),
+                    "values": [x["value"] for x in mix],
+                },
+            },
+        )
     if sources:
         cards.append(
             {

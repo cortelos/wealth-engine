@@ -27,7 +27,7 @@
     <div class="home-value">
       {% if card.kind == "donut" %}
       <p class="card-value">{{ card.value | money0 }}</p>
-      <span class="home-change muted">{{ _("last 12 months") }}</span>
+      <span class="home-change muted">{{ card.caption or _("last 12 months") }}</span>
       {% elif card.kind == "pct" %}
       <p class="card-value">{{ (card.value) | num("%+.1f") }}%</p>
       <span class="home-change {{ 'positive' if card.gap >= 0 else 'negative' }}" title="{{ _("vs your %(target)s%% target", target=(card.target) | num("%g")) }}">

@@ -3,7 +3,7 @@
 import bisect
 import unicodedata
 from collections import defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date, timedelta
 from decimal import Decimal
 
@@ -22,6 +22,7 @@ class Position:
     net_worth: int
     debts: int  # negative cents
     missing: list[Account]  # accounts with nothing recorded on or before that day
+    values: dict[int, int] = field(default_factory=dict)  # account id -> value that day
 
 
 class History:
@@ -80,6 +81,7 @@ class History:
     def position(self, day: date) -> Position:
         net = debts = 0
         missing: list[Account] = []
+        values: dict[int, int] = {}
         for acc in self.accounts:
             started = acc.opened_on is None or acc.opened_on <= day
             snaps = self.snaps[acc.id]
@@ -107,9 +109,24 @@ class History:
                 if value is None:
                     value = acc.opening_balance if started else 0
             net += value
+            values[acc.id] = value
             if acc.is_debt:
                 debts += value
-        return Position(net, debts, missing)
+        return Position(net, debts, missing, values)
+
+    def by_type(self, position: Position, top: int = 5) -> list[dict]:
+        """What you own (debts left out) per account type, biggest first; the rest in Other."""
+        totals: dict[str, int] = defaultdict(int)
+        for acc in self.accounts:
+            value = position.values.get(acc.id, 0)
+            if not acc.is_debt and value > 0:
+                totals[acc.type_label] += value
+        ranked = sorted(totals.items(), key=lambda kv: -kv[1])
+        out = [{"label": label, "value": value} for label, value in ranked[:top]]
+        rest = sum(value for _label, value in ranked[top:])
+        if rest:
+            out.append({"label": _("Other"), "value": rest, "other": True})
+        return out
 
 
 def position_at(session: Session, day: date) -> Position:

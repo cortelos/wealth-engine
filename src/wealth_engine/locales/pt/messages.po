@@ -316,6 +316,15 @@ msgstr "Crescimento do património"
 msgid "Change in net worth over the 12 months to the end of last month, vs your yearly target of %(target)s%%."
 msgstr "Variação do património líquido nos 12 meses até ao fim do mês passado, face ao seu objetivo anual de %(target)s%%."
 
+msgid "Asset mix"
+msgstr "Distribuição do património"
+
+msgid "by account type"
+msgstr "por tipo de conta"
+
+msgid "Everything you own at the end of last month, by account type: day-to-day and savings accounts, investments, crypto, metals and houses at their value (mortgages and cards are in Debt). The 5 biggest types, the rest in Other."
+msgstr "Tudo o que tem no fim do mês passado, por tipo de conta: contas do dia a dia e poupanças, investimentos, cripto, metais e imóveis pelo seu valor (créditos e cartões estão na Dívida). Os 5 maiores tipos, o resto em Outros."
+
 msgid "Income sources"
 msgstr "Origem dos rendimentos"
 
