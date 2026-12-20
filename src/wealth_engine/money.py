@@ -1,7 +1,7 @@
 """Helpers for euro amounts, which are stored as whole cents (integers)."""
 
 import re
-from decimal import Decimal, InvalidOperation
+from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 
 
 class MoneyError(ValueError):
@@ -37,6 +37,13 @@ def format_money(cents: int, symbol: str = "€") -> str:
     """Format cents as e.g. €1,234.56 or −€200,000.00."""
     sign = "−" if cents < 0 else ""
     return f"{sign}{symbol}{abs(cents) / 100:,.2f}"
+
+
+def format_money_whole(cents: int, symbol: str = "€") -> str:
+    """Format cents rounded to whole euros, e.g. €1,235 or −€200,000."""
+    euros = (Decimal(abs(cents)) / 100).quantize(Decimal(1), rounding=ROUND_HALF_UP)
+    sign = "−" if cents < 0 and euros else ""
+    return f"{sign}{symbol}{euros:,}"
 
 
 def cents_to_input(cents: int) -> str:

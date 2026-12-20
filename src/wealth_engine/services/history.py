@@ -129,9 +129,21 @@ def monthly_positions(history: History, today: date) -> dict:
     }
 
 
-def monthly_expenses(session: Session, today: date) -> dict:
-    """Money out per month (positive cents, net of refunds per category, no transfers), with a
-    trailing 12-month average. The current month is left out until it's complete."""
+def _moving_avg(values: list[int], months: int = 12) -> list[int | None]:
+    out: list[int | None] = []
+    for i in range(len(values)):
+        window = values[max(0, i - months + 1) : i + 1]
+        out.append(round(sum(window) / len(window)) if len(window) == months else None)
+    return out
+
+
+def monthly_flows(session: Session, today: date) -> dict:
+    """Income, expenses and balance per complete month on daily accounts, transfers excluded.
+
+    Each category is netted per month: a negative total is an expense, a positive one income.
+    Expenses are positive cents here; balance = income - expenses. Each series comes with a
+    trailing 12-month average (None until there are 12 months). The current month is left out.
+    """
     month = func.strftime("%Y-%m", Transaction.date)
     rows = session.execute(
         select(month, Transaction.category_id, func.sum(Transaction.amount))
@@ -139,22 +151,46 @@ def monthly_expenses(session: Session, today: date) -> dict:
         .where(Account.type.in_(DAILY_TYPES), Transaction.transfer_id.is_(None))
         .group_by(month, Transaction.category_id)
     ).all()
-    per_month: dict[str, int] = defaultdict(int)
+    income: dict[str, int] = defaultdict(int)
+    spent: dict[str, int] = defaultdict(int)
     for ym, _cat, total in rows:
         if total and total < 0:
-            per_month[ym] += -int(total)
+            spent[ym] += -int(total)
+        elif total and total > 0:
+            income[ym] += int(total)
     current = today.strftime("%Y-%m")
-    keys = sorted(k for k in per_month if k < current)
+    keys = sorted(k for k in {*income, *spent} if k < current)
     if not keys:
-        return {"months": [], "values": [], "avg": []}
+        return {"months": [], "income": [], "expenses": [], "balance": []}
     months = [m.strftime("%Y-%m") for m in _month_ends(date.fromisoformat(keys[0] + "-01"), today)]
     months = [m for m in months if m < current]
-    values = [per_month.get(m, 0) for m in months]
-    avg = []
-    for i in range(len(values)):
-        window = values[max(0, i - 11) : i + 1]
-        avg.append(round(sum(window) / len(window)) if len(window) == 12 else None)
-    return {"months": months, "values": values, "avg": avg}
+    inc = [income.get(m, 0) for m in months]
+    exp = [spent.get(m, 0) for m in months]
+    bal = [i - e for i, e in zip(inc, exp, strict=True)]
+    return {
+        "months": months,
+        "income": inc,
+        "income_avg": _moving_avg(inc),
+        "expenses": exp,
+        "expenses_avg": _moving_avg(exp),
+        "balance": bal,
+        "balance_avg": _moving_avg(bal),
+    }
+
+
+def monthly_expenses(session: Session, today: date) -> dict:
+    """Money out per complete month (positive cents) with a trailing 12-month average."""
+    flows = monthly_flows(session, today)
+    return {
+        "months": flows["months"],
+        "values": flows.get("expenses", []),
+        "avg": flows.get("expenses_avg", []),
+    }
+
+
+def window_total(flows: dict, key: str, first: str, last: str) -> int:
+    """Sum of a monthly series for the months first..last ('YYYY-MM', inclusive)."""
+    return sum(v for m, v in zip(flows["months"], flows[key], strict=True) if first <= m <= last)
 
 
 def expenses_between(session: Session, start: date, end: date) -> int:

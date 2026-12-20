@@ -34,7 +34,7 @@ def test_home_compares_with_a_year_ago(client):
         session.commit()
     body = client.get("/").text
     # net worth: then 1,000 - 100 - 10,000 = -9,100; end of last month 1,000 - 250 - 8,000
-    assert "−€7,250.00" in body and "−€9,100.00" not in body
+    assert "−€7,250<" in body and "−€9,100" not in body
     assert "▼ -20.0%" in body  # debt 10,000 -> 8,000
     assert "▲ +50.0%" in body  # expenses 100 -> 150
     assert "Net worth growth" in body and "+20.3%" in body and "14.3 pts" in body
@@ -93,3 +93,63 @@ def test_yearly_growth():
     assert growth[:12] == [None] * 12
     assert growth[12] == 6.0 and growth[13] == -100.0
     assert yearly_growth([0] * 13)[12] is None
+
+
+def test_monthly_flows_split_income_and_expenses_per_category(client):
+    from wealth_engine.models import Category
+    from wealth_engine.services.history import monthly_flows, window_total
+
+    with client.app.state.session_factory() as session:
+        bank = Account(name="Conta", type="current", purpose="daily")
+        salary, food = Category(name="Salario"), Category(name="Comida")
+        session.add_all([bank, salary, food])
+        session.flush()
+        for m in range(1, 13):
+            session.add_all(
+                [
+                    Transaction(
+                        account_id=bank.id,
+                        date=date(2025, m, 5),
+                        amount=200000,
+                        category_id=salary.id,
+                    ),
+                    Transaction(
+                        account_id=bank.id,
+                        date=date(2025, m, 6),
+                        amount=-50000,
+                        category_id=food.id,
+                    ),
+                    Transaction(
+                        account_id=bank.id, date=date(2025, m, 7), amount=10000, category_id=food.id
+                    ),  # refund: still an expense month
+                ]
+            )
+        session.add(Transaction(account_id=bank.id, date=date(2026, 1, 3), amount=-1))  # current
+        session.commit()
+        flows = monthly_flows(session, date(2026, 1, 10))
+    assert flows["months"][-1] == "2025-12"
+    assert flows["income"][0] == 200000 and flows["expenses"][0] == 40000
+    assert flows["balance"][0] == 160000 and flows["balance_avg"][11] == 160000
+    assert window_total(flows, "income", "2025-01", "2025-12") == 2400000
+    body = client.get("/").text
+    assert "Balance" in body and "Income" in body
+    order = [
+        body.index(t)
+        for t in (
+            "Net worth</a>",
+            "Balance</a>",
+            "Income</a>",
+            "Expenses</a>",
+            "Debt</a>",
+            "Net worth growth</a>",
+        )
+    ]
+    assert order == sorted(order)
+
+
+def test_format_money_whole():
+    from wealth_engine.money import format_money_whole
+
+    assert format_money_whole(98709949) == "€987,099"
+    assert format_money_whole(-18352050) == "−€183,521"
+    assert format_money_whole(-40) == "€0"

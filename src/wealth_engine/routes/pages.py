@@ -6,9 +6,9 @@ from fastapi.responses import HTMLResponse
 from wealth_engine.routes.templating import NAV_ITEMS, base_context, templates
 from wealth_engine.services.history import (
     History,
-    expenses_between,
-    monthly_expenses,
+    monthly_flows,
     monthly_positions,
+    window_total,
     year_ago,
 )
 
@@ -46,12 +46,25 @@ def welcome(request: Request):
         now = history.position(end)
         then = history.position(ago)
         trend = monthly_positions(history, end)
-        expense_trend = monthly_expenses(session, today)
-        start = month_start.replace(year=month_start.year - 1)
-        spent = expenses_between(session, start, end)
-        spent_before = expenses_between(
-            session, start.replace(year=start.year - 1), start - timedelta(days=1)
+        flows = monthly_flows(session, today)
+    # income, expenses, balance: the last 12 complete months vs the 12 before
+    last_m = end.strftime("%Y-%m")
+    first_m = f"{end.year - 1}-{end.month + 1:02d}" if end.month < 12 else f"{end.year}-01"
+    prev_last = (date.fromisoformat(first_m + "-01") - timedelta(days=1)).strftime("%Y-%m")
+    prev_first = f"{int(first_m[:4]) - 1}{first_m[4:]}"
+
+    def window(key: str) -> tuple[int, int]:
+        if not flows["months"]:
+            return 0, 0
+        return (
+            window_total(flows, key, first_m, last_m),
+            window_total(flows, key, prev_first, prev_last),
         )
+
+    income, income_before = window("income")
+    spent, spent_before = window("expenses")
+    balance, balance_before = window("balance")
+    flow_hint = "Daily accounts, transfers excluded; each category netted per month."
     cards = [
         {
             "title": "Net worth",
@@ -62,16 +75,61 @@ def welcome(request: Request):
             "good_when": "up",
             "hint": "Everything you own minus what you owe, at the end of last month. The % "
             "compares with the same day a year before.",
+            "chart": {"kind": "line", "months": trend["months"], "values": trend["net_worth"]},
+        },
+        {
+            "title": "Balance",
+            "href": "/spending",
+            "value": balance,
+            "before": balance_before,
+            "change": _change(balance, balance_before),
+            "good_when": "up",
+            "hint": "Income minus expenses over the last 12 complete months (current month left "
+            "out), vs the 12 before. " + flow_hint,
+            "chart": {
+                "kind": "bars",
+                "color": "signed",
+                "label": "Balance",
+                "months": flows["months"],
+                "values": flows.get("balance", []),
+                "avg": flows.get("balance_avg", []),
+            },
+        },
+        {
+            "title": "Income",
+            "href": "/transactions",
+            "value": income,
+            "before": income_before,
+            "change": _change(income, income_before),
+            "good_when": "up",
+            "hint": "Everything that came in (categories that end the month positive: salary, "
+            "rent, refunds…) over the last 12 complete months, vs the 12 before. " + flow_hint,
+            "chart": {
+                "kind": "bars",
+                "color": "green",
+                "label": "Income",
+                "months": flows["months"],
+                "values": flows.get("income", []),
+                "avg": flows.get("income_avg", []),
+            },
         },
         {
             "title": "Expenses",
             "href": "/spending",
-            "value": spent,
-            "before": spent_before,
-            "change": _change(abs(spent), abs(spent_before)),
+            "value": -spent,
+            "before": -spent_before,
+            "change": _change(spent, spent_before),
             "good_when": "down",
-            "hint": "Last 12 complete months (current month left out) vs the 12 before. Daily "
-            "accounts, transfers excluded.",
+            "hint": "Everything that went out (categories that end the month negative) over the "
+            "last 12 complete months, vs the 12 before. " + flow_hint,
+            "chart": {
+                "kind": "bars",
+                "color": "orange",
+                "label": "Spent",
+                "months": flows["months"],
+                "values": flows.get("expenses", []),
+                "avg": flows.get("expenses_avg", []),
+            },
         },
         {
             "title": "Debt",
@@ -82,19 +140,14 @@ def welcome(request: Request):
             "good_when": "down",
             "hint": "Mortgages and credit cards, at the end of last month. The % compares with the "
             "same day a year before.",
+            "chart": {"kind": "line", "months": trend["months"], "values": trend["debts"]},
         },
     ]
-    missing_debt = [a for a in then.missing if a.is_debt]
-    cards[0]["missing"] = then.missing
-    cards[2]["missing"] = missing_debt
-    cards[0]["chart"] = {"kind": "line", "months": trend["months"], "values": trend["net_worth"]}
-    cards[1]["chart"] = {"kind": "bars", **expense_trend}
-    cards[2]["chart"] = {"kind": "line", "months": trend["months"], "values": trend["debts"]}
     growth = yearly_growth(trend["net_worth"])
     first = next((i for i, g in enumerate(growth) if g is not None), None)
     if first is not None:
         first = max(first, len(growth) - GROWTH_CHART_MONTHS)
-    pct_now = cards[0]["change"]["pct"]
+    pct_now = cards[0]["change"]["pct"]  # net worth
     if pct_now is not None:
         cards.append(
             {

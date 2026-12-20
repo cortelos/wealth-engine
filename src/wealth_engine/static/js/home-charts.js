@@ -1,5 +1,5 @@
-// Home: trend charts under each card (net worth + its 12-month growth vs target, expenses with
-// 12-month average, debt).
+// Home: trend charts under each card. Lines for net worth and debt; monthly bars with a
+// 12-month moving average for balance, income and expenses; 12-month growth vs target.
 (function () {
   const el = document.getElementById("home-charts");
   if (!el || !window.Chart) return;
@@ -12,7 +12,7 @@
     const s = a >= 1e6 ? (a / 1e6).toFixed(1) + "M" : a >= 1e3 ? Math.round(a / 1e3) + "k" : Math.round(a);
     return (v < 0 ? "−€" : "€") + s;
   };
-  const BLUE = "#257de0", ORANGE = "#f47230", GRAY = "#8a8f98";
+  const BLUE = "#257de0", ORANGE = "#f47230", GRAY = "#8a8f98", GREEN = "#00b894", RED = "#d63c3c";
 
   document.querySelectorAll("canvas[data-chart]").forEach((canvas) => {
     const c = charts[+canvas.dataset.chart];
@@ -27,7 +27,14 @@
         ]
       : c.kind === "bars"
         ? [
-            { type: "bar", label: "Spent", data: c.values.map((v) => v / 100), backgroundColor: ORANGE, borderRadius: 2, order: 2 },
+            {
+              type: "bar",
+              label: c.label || "Spent",
+              data: c.values.map((v) => v / 100),
+              backgroundColor: c.color === "signed" ? c.values.map((v) => (v < 0 ? RED : GREEN)) : c.color === "green" ? GREEN : ORANGE,
+              borderRadius: 2,
+              order: 2,
+            },
             { type: "line", label: "12-month average", data: c.avg.map((v) => (v == null ? null : v / 100)), borderColor: BLUE, borderWidth: 2, pointRadius: 0, order: 1, spanGaps: false },
           ]
         : [
@@ -41,7 +48,7 @@
         interaction: { mode: "index", intersect: false },
         scales: {
           x: { grid: { display: false }, ticks: { maxTicksLimit: 5, maxRotation: 0, font: { size: 10 } } },
-          y: { beginAtZero: growth, ticks: { maxTicksLimit: 4, callback: growth ? pct : short, font: { size: 10 } } },
+          y: { beginAtZero: growth || c.kind === "bars", ticks: { maxTicksLimit: 4, callback: growth ? pct : short, font: { size: 10 } } },
           ...(growth ? { y2: { position: "right", beginAtZero: true, grid: { display: false }, ticks: { maxTicksLimit: 4, callback: short, font: { size: 10 }, color: ORANGE } } } : {}),
         },
         plugins: {

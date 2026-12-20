@@ -19,7 +19,7 @@
       {% else %}
       {% set c = card.change %}
       {% set good = (c.diff > 0 and card.good_when == "up") or (c.diff < 0 and card.good_when == "down") %}
-      <p class="card-value">{{ card.value | money }}</p>
+      <p class="card-value">{{ card.value | money0 }}</p>
       {% if c.diff and c.pct is not none %}
       <span class="home-change {{ 'positive' if good else 'negative' }}" title="vs a year ago">
         {{ "▲" if c.diff > 0 else "▼" }} {{ "%+.1f" | format(c.pct) }}%</span>
