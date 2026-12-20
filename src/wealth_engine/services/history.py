@@ -1,0 +1,181 @@
+"""Balances on past dates, for "vs a year ago" comparisons and the trend charts on Home."""
+
+import bisect
+from collections import defaultdict
+from dataclasses import dataclass
+from datetime import date, timedelta
+from decimal import Decimal
+
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session, selectinload
+
+from wealth_engine.models import Account, Price, TrackingMode, Transaction
+from wealth_engine.services.investments import load_trades
+from wealth_engine.services.portfolio import _last_before, _month_ends, _trades_at
+from wealth_engine.services.spending import DAILY_TYPES
+
+
+@dataclass
+class Position:
+    net_worth: int
+    debts: int  # negative cents
+    missing: list[Account]  # accounts with nothing recorded on or before that day
+
+
+class History:
+    """Everything needed to rebuild balances on any past day, loaded once.
+
+    Accounts with trades: holdings at the prices of that day plus their cash. Accounts with
+    transactions (and not valued by hand): opening balance + transactions up to that day.
+    Others (value only, houses, loans): the latest value entered on or before that day.
+    """
+
+    def __init__(self, session: Session):
+        self.accounts = list(
+            session.scalars(
+                select(Account)
+                .where(Account.archived.is_(False))
+                .options(selectinload(Account.snapshots))
+            )
+        )
+        self.trades = load_trades(session)
+        self.trade_accounts = {t.account_id for t in self.trades}
+        self.prices: dict[int, list[tuple[date, Decimal]]] = defaultdict(list)
+        for p in session.scalars(select(Price).order_by(Price.date)):
+            self.prices[p.asset_id].append((p.date, p.price))
+        self.txs: dict[int, list[Transaction]] = defaultdict(list)
+        for t in session.scalars(select(Transaction).order_by(Transaction.date)):
+            self.txs[t.account_id].append(t)
+        # running totals per account, for "sum of transactions up to a day"
+        self._dates: dict[int, list[date]] = {}
+        self._sums: dict[int, list[int]] = {}
+        for acc_id, txs in self.txs.items():
+            total, sums = 0, []
+            for t in txs:
+                total += t.amount
+                sums.append(total)
+            self._dates[acc_id] = [t.date for t in txs]
+            self._sums[acc_id] = sums
+        self.snaps = {a.id: sorted((s.date, s.value) for s in a.snapshots) for a in self.accounts}
+        self.first_trade: dict[int, date] = {}
+        for t in self.trades:
+            if t.account_id not in self.first_trade or t.date < self.first_trade[t.account_id]:
+                self.first_trade[t.account_id] = t.date
+
+    def _tx_total(self, acc_id: int, day: date) -> int:
+        dates = self._dates.get(acc_id)
+        if not dates:
+            return 0
+        i = bisect.bisect_right(dates, day)
+        return self._sums[acc_id][i - 1] if i else 0
+
+    def first_day(self) -> date | None:
+        days = [d for dates in self._dates.values() for d in dates[:1]]
+        days += [s[0][0] for s in self.snaps.values() if s]
+        days += list(self.first_trade.values())
+        return min(days, default=None)
+
+    def position(self, day: date) -> Position:
+        net = debts = 0
+        missing: list[Account] = []
+        for acc in self.accounts:
+            started = acc.opened_on is None or acc.opened_on <= day
+            snaps = self.snaps[acc.id]
+            dates = self._dates.get(acc.id)
+            recorded = (
+                (snaps and snaps[0][0] <= day)
+                or (dates and dates[0] <= day)
+                or (acc.id in self.first_trade and self.first_trade[acc.id] <= day)
+            )
+            if not started and not recorded:
+                missing.append(acc)
+            details = acc.property_details
+            if details is not None and details.sold_on and details.sold_on <= day:
+                value = 0
+            elif acc.id in self.trade_accounts:
+                value, _ = _trades_at(acc, self.trades, self.prices, self.txs[acc.id], day, started)
+            elif dates and not (acc.tracking_mode == TrackingMode.BALANCE_ONLY and snaps):
+                earlier = None if started else _last_before(snaps, day)
+                if earlier is not None:  # a balance noted for before the account was opened
+                    value = earlier
+                else:
+                    value = (acc.opening_balance if started else 0) + self._tx_total(acc.id, day)
+            else:
+                value = _last_before(snaps, day)
+                if value is None:
+                    value = acc.opening_balance if started else 0
+            net += value
+            if acc.is_debt:
+                debts += value
+        return Position(net, debts, missing)
+
+
+def position_at(session: Session, day: date) -> Position:
+    return History(session).position(day)
+
+
+def monthly_positions(history: History, today: date) -> dict:
+    """Month-end net worth and debt from the first recorded month to today."""
+    first = history.first_day()
+    if first is None:
+        return {"months": [], "net_worth": [], "debts": []}
+    months = _month_ends(first, today)
+    months[-1] = today  # this month: as of today
+    points = [history.position(m) for m in months]
+    return {
+        "months": [m.strftime("%Y-%m") for m in months],
+        "net_worth": [p.net_worth for p in points],
+        "debts": [p.debts for p in points],
+    }
+
+
+def monthly_expenses(session: Session, today: date) -> dict:
+    """Money out per month (positive cents, net of refunds per category, no transfers), with a
+    trailing 12-month average. The current month is left out until it's complete."""
+    month = func.strftime("%Y-%m", Transaction.date)
+    rows = session.execute(
+        select(month, Transaction.category_id, func.sum(Transaction.amount))
+        .join(Account, Transaction.account_id == Account.id)
+        .where(Account.type.in_(DAILY_TYPES), Transaction.transfer_id.is_(None))
+        .group_by(month, Transaction.category_id)
+    ).all()
+    per_month: dict[str, int] = defaultdict(int)
+    for ym, _cat, total in rows:
+        if total and total < 0:
+            per_month[ym] += -int(total)
+    current = today.strftime("%Y-%m")
+    keys = sorted(k for k in per_month if k < current)
+    if not keys:
+        return {"months": [], "values": [], "avg": []}
+    months = [m.strftime("%Y-%m") for m in _month_ends(date.fromisoformat(keys[0] + "-01"), today)]
+    months = [m for m in months if m < current]
+    values = [per_month.get(m, 0) for m in months]
+    avg = []
+    for i in range(len(values)):
+        window = values[max(0, i - 11) : i + 1]
+        avg.append(round(sum(window) / len(window)) if len(window) == 12 else None)
+    return {"months": months, "values": values, "avg": avg}
+
+
+def expenses_between(session: Session, start: date, end: date) -> int:
+    """Money out of daily accounts (current, cash, credit card) from start to end inclusive,
+    net of refunds within the same category, excluding transfers. Negative cents."""
+    rows = session.execute(
+        select(Transaction.category_id, func.sum(Transaction.amount))
+        .join(Account, Transaction.account_id == Account.id)
+        .where(
+            Account.type.in_(DAILY_TYPES),
+            Transaction.transfer_id.is_(None),
+            Transaction.date >= start,
+            Transaction.date <= end,
+        )
+        .group_by(Transaction.category_id)
+    ).all()
+    return sum(int(total) for _, total in rows if total and total < 0)
+
+
+def year_ago(day: date) -> date:
+    try:
+        return day.replace(year=day.year - 1)
+    except ValueError:  # 29 February
+        return day - timedelta(days=365)

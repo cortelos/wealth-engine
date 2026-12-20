@@ -1,21 +1,41 @@
+from datetime import date, timedelta
+
+from wealth_engine.models import Account, BalanceSnapshot, Transaction
+from wealth_engine.services.history import year_ago
+
+
 def test_welcome_page(client):
     response = client.get("/")
     assert response.status_code == 200
     body = response.text
-    assert "Welcome to Wealth Engine" in body
-    assert "Net worth" in body
-    assert "€0.00" in body
-    assert "Get started" in body
+    assert "Net worth" in body and "Expenses" in body and "Debt" in body
+    assert "Get started" not in body
 
 
-def test_welcome_greets_user_by_name(client):
-    from wealth_engine.models import AppSettings
-
+def test_home_compares_with_a_year_ago(client):
+    today = date.today()
+    ago = year_ago(today)
     with client.app.state.session_factory() as session:
-        session.get(AppSettings, 1).user_name = "André"
+        bank = Account(name="Conta", type="current", purpose="daily", opening_balance=100000)
+        loan = Account(
+            name="Loan", type="loan", purpose="daily", opening_balance=-1000000, opened_on=ago
+        )
+        session.add_all([bank, loan])
+        session.flush()
+        session.add(BalanceSnapshot(account_id=loan.id, date=today, value=-800000))
+        session.add_all(
+            [
+                Transaction(account_id=bank.id, date=ago - timedelta(days=30), amount=-10000),
+                Transaction(account_id=bank.id, date=today - timedelta(days=5), amount=-15000),
+            ]
+        )
         session.commit()
-
-    assert "Welcome back, André" in client.get("/").text
+    body = client.get("/").text
+    # net worth: then 1,000 - 100 - 10,000 = -9,100; now 1,000 - 250 - 8,000 = -7,250
+    assert "−€7,250.00" in body and "−€9,100.00" not in body
+    assert "▼ -20.0%" in body  # debt 10,000 -> 8,000
+    assert "▲ +50.0%" in body  # expenses 100 -> 150
+    assert "Net worth growth" in body and "+20.3%" in body and "14.3 pts" in body
 
 
 def test_unknown_page_is_404(client):
@@ -25,3 +45,49 @@ def test_unknown_page_is_404(client):
 def test_static_assets_served(client):
     assert client.get("/static/vendor/htmx.min.js").status_code == 200
     assert client.get("/static/css/app.css").status_code == 200
+
+
+def test_monthly_expenses_moving_average(client):
+    from wealth_engine.services.history import monthly_expenses
+
+    with client.app.state.session_factory() as session:
+        bank = Account(name="Conta", type="current", purpose="daily")
+        session.add(bank)
+        session.flush()
+        for m in range(1, 13):
+            session.add(Transaction(account_id=bank.id, date=date(2025, m, 5), amount=-100 * m))
+        session.commit()
+        out = monthly_expenses(session, date(2026, 1, 10))
+    assert out["months"][0] == "2025-01" and out["months"][-1] == "2025-12"
+    assert out["avg"][:11] == [None] * 11 and out["avg"][11] == 650
+    assert 'id="home-charts"' in client.get("/").text
+
+
+def test_balance_noted_before_opening_counts_in_history(client):
+    from wealth_engine.services.history import History
+
+    today = date.today()
+    ago = year_ago(today)
+    with client.app.state.session_factory() as session:
+        card = Account(
+            name="Card", type="credit_card", purpose="daily", opening_balance=-5000, opened_on=today
+        )
+        session.add(card)
+        session.flush()
+        session.add(Transaction(account_id=card.id, date=today, amount=-20000))
+        session.add(BalanceSnapshot(account_id=card.id, date=ago, value=-25000))
+        session.commit()
+        history = History(session)
+        assert history.position(ago).debts == -25000
+        assert history.position(ago - timedelta(days=1)).debts == 0
+        assert history.position(today).debts == -25000
+
+
+def test_yearly_growth():
+    from wealth_engine.routes.pages import yearly_growth
+
+    values = [100] * 12 + [106, 0]
+    growth = yearly_growth(values)
+    assert growth[:12] == [None] * 12
+    assert growth[12] == 6.0 and growth[13] == -100.0
+    assert yearly_growth([0] * 13)[12] is None

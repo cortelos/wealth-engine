@@ -87,6 +87,12 @@ class Row:
     def income_in(self, year: int) -> int:
         return self.income.get(year, 0)
 
+    def yield_in(self, year: int) -> float | None:
+        """Net income that year as a % of the money put in (purchase, costs, improvements)."""
+        if not self.put_in or self.sold:
+            return None
+        return self.income_in(year) / self.put_in * 100
+
     @property
     def realised_total(self) -> int:
         return sum(self.realised.values())
@@ -227,6 +233,12 @@ class Summary:
         if year is None:
             return sum(r.realised_total for r in self.rows)
         return sum(r.realised_in(year) for r in self.rows)
+
+    def yield_in(self, year: int) -> float | None:
+        """Net income of the rows with a known cost, as a % of their money put in."""
+        rows = [r for r in self.with_cost if not r.sold]
+        base = sum(r.put_in for r in rows)
+        return sum(r.income_in(year) for r in rows) / base * 100 if base else None
 
     def income(self, year: int | None = None) -> int:
         if year is None:

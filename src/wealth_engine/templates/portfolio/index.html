@@ -6,6 +6,10 @@
 {% if cents is none %}<span class="muted">—</span>{% else %}<span class="{{ 'positive' if cents > 0 else ('negative' if cents < 0 else '') }}">{{ "+" if cents > 0 else "" }}{{ cents | money }}{% if pct is not none %} ({{ "%+.1f" | format(pct) }}%){% endif %}</span>{% endif %}
 {%- endmacro %}
 
+{% macro yld(pct) -%}
+{% if pct is not none %}<br><small class="muted" title="Net rent ÷ money put in">{{ "%.1f" | format(pct) }}% yield</small>{% endif %}
+{%- endmacro %}
+
 {% block content %}
 <div class="page-head">
   <div>
@@ -99,8 +103,8 @@
         <td class="num">{{ r.equity | money if r.equity is not none else r.value | money }}</td>
         <td class="num">{{ r.put_in | money if r.put_in is not none else "" }}{% if r.improvements %}<br><small class="muted">incl. {{ r.improvements | money }} manut.</small>{% endif %}</td>
         <td class="num">{{ pl(r.unrealised, r.unrealised_pct) if r.unrealised is not none else "" }}</td>
-        <td class="num">{{ pl(r.income_in(year)) if r.income_in(year) else "" }}</td>
-        <td class="num">{{ pl(r.income_in(year - 1)) if r.income_in(year - 1) else "" }}</td>
+        <td class="num">{% if r.income_in(year) %}{{ pl(r.income_in(year)) }}{{ yld(r.yield_in(year)) }}{% endif %}</td>
+        <td class="num">{% if r.income_in(year - 1) %}{{ pl(r.income_in(year - 1)) }}{{ yld(r.yield_in(year - 1)) }}{% endif %}</td>
       </tr>
       {% endfor %}
     </tbody>
@@ -112,13 +116,13 @@
         <th class="num">{{ (hs.value + hs.mortgages) | money }}</th>
         <th class="num">{{ hs.put_in | money if hs.with_cost else "" }}</th>
         <th class="num">{{ pl(hs.unrealised, hs.unrealised_pct) if hs.with_cost else "" }}</th>
-        <th class="num">{{ pl(hs.income(year)) }}</th>
-        <th class="num">{{ pl(hs.income(year - 1)) }}</th>
+        <th class="num">{{ pl(hs.income(year)) }}{{ yld(hs.yield_in(year)) }}</th>
+        <th class="num">{{ pl(hs.income(year - 1)) }}{{ yld(hs.yield_in(year - 1)) }}</th>
       </tr>
     </tfoot>
   </table>
   </div>
-  <p class="muted small">Net rent: rent minus IMI, condomínio, insurance and other running costs tagged to the house. Mortgage installments are left out (they show as the mortgage going down) and Manutenção counts in the cost.</p>
+  <p class="muted small">Net rent: rent minus IMI, condomínio, insurance and other running costs tagged to the house. Mortgage installments are left out (they show as the mortgage going down) and Manutenção counts in the cost. Yield: net rent for the year ÷ money put in (purchase price, purchase costs and Manutenção).</p>
 </section>
 {% endif %}
 

@@ -1,0 +1,52 @@
+// Home: trend charts under each card (net worth + its 12-month growth vs target, expenses with
+// 12-month average, debt).
+(function () {
+  const el = document.getElementById("home-charts");
+  if (!el || !window.Chart) return;
+  const charts = JSON.parse(el.textContent);
+  const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  const label = (ym) => MONTHS[+ym.slice(5) - 1] + " " + ym.slice(2, 4);
+  const euro = new Intl.NumberFormat("en-IE", { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
+  const short = (v) => {
+    const a = Math.abs(v);
+    const s = a >= 1e6 ? (a / 1e6).toFixed(1) + "M" : a >= 1e3 ? Math.round(a / 1e3) + "k" : Math.round(a);
+    return (v < 0 ? "−€" : "€") + s;
+  };
+  const BLUE = "#257de0", ORANGE = "#f47230", GRAY = "#8a8f98";
+
+  document.querySelectorAll("canvas[data-chart]").forEach((canvas) => {
+    const c = charts[+canvas.dataset.chart];
+    const labels = c.months.map(label);
+    const growth = c.kind === "growth";
+    const pct = (v) => (v > 0 ? "+" : "") + Number(v).toFixed(1) + "%";
+    const datasets = growth
+      ? [
+          { type: "line", label: "12-month growth", data: c.values, borderColor: BLUE, borderWidth: 2, pointRadius: 0, tension: 0.15, spanGaps: false },
+          { type: "line", label: `Target ${c.target}%`, data: c.values.map(() => c.target), borderColor: GRAY, borderDash: [5, 4], borderWidth: 1.5, pointRadius: 0 },
+        ]
+      : c.kind === "bars"
+        ? [
+            { type: "bar", label: "Spent", data: c.values.map((v) => v / 100), backgroundColor: ORANGE, borderRadius: 2, order: 2 },
+            { type: "line", label: "12-month average", data: c.avg.map((v) => (v == null ? null : v / 100)), borderColor: BLUE, borderWidth: 2, pointRadius: 0, order: 1, spanGaps: false },
+          ]
+        : [
+            { type: "line", label: "Value", data: c.values.map((v) => v / 100), borderColor: BLUE, backgroundColor: "rgba(37,125,224,0.12)", fill: true, borderWidth: 2, pointRadius: 0, tension: 0.15 },
+          ];
+    new Chart(canvas, {
+      data: { labels, datasets },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: { mode: "index", intersect: false },
+        scales: {
+          x: { grid: { display: false }, ticks: { maxTicksLimit: 5, maxRotation: 0, font: { size: 10 } } },
+          y: { ticks: { maxTicksLimit: 4, callback: growth ? pct : short, font: { size: 10 } } },
+        },
+        plugins: {
+          legend: { display: c.kind === "bars" || growth, position: "bottom", labels: { boxWidth: 10, font: { size: 10 } } },
+          tooltip: { callbacks: { label: (x) => `${x.dataset.label}: ${growth ? pct(x.parsed.y) : euro.format(x.parsed.y)}` } },
+        },
+      },
+    });
+  });
+})();

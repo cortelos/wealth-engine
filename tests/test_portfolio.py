@@ -108,6 +108,8 @@ def test_portfolio_summary_and_page(client):
         assert house.unrealised == 25000000 - 19500000
         assert house.equity == 25000000 - 5000000
         assert house.income_in(year) == 100000  # rent - IMI, Manutenção left out
+        assert round(house.yield_in(year), 2) == round(100000 / 19500000 * 100, 2)
+        assert s.houses.yield_in(year) == house.yield_in(year)
         assert ppr.unrealised == 50000
         assert gold.put_in == 48000 and gold.value == 60000
         assert gold.realised_in(year) == 40000 - 32000
@@ -119,6 +121,7 @@ def test_portfolio_summary_and_page(client):
     assert page.status_code == 200
     assert "Unrealised P/L" in page.text and "Equity" in page.text and "Net rent" in page.text
     assert "Realised by year" in page.text
+    assert "0.5% yield" in page.text
     only = client.get("/portfolio?cls=metals")
     assert "Casa" not in only.text and "Ouro" in only.text
 

@@ -1,31 +1,38 @@
 {% extends "base.html" %}
 
 {% block content %}
-<section class="hero">
-  <p class="today">{{ today.strftime("%A, %d %B %Y") }}</p>
-  <h1>{% if user_name %}Welcome back, {{ user_name }}{% else %}Welcome to {{ app_name }}{% endif %}</h1>
-  <p class="lead">One place for your accounts, investments and expenses.</p>
-</section>
-
-<section class="cards">
+<section class="cards home-cards">
   {% for card in cards %}
   <article class="card">
-    <header><a href="{{ card.href }}" class="card-link">{{ card.title }}</a></header>
-    <p class="card-value{% if card.value.startswith('−') %} negative{% endif %}">{{ card.value }}</p>
-    <small class="muted">{{ card.hint }}</small>
+    <header class="home-card-header">
+      <a href="{{ card.href }}" class="card-link">{{ card.title }}</a>
+      <details class="info-tip">
+        <summary aria-label="How {{ card.title }} is calculated" title="How it's calculated">i</summary>
+        <p>{{ card.hint }}</p>
+      </details>
+    </header>
+    <div class="home-value">
+      {% if card.kind == "pct" %}
+      <p class="card-value">{{ "%+.1f" | format(card.value) }}%</p>
+      <span class="home-change {{ 'positive' if card.gap >= 0 else 'negative' }}" title="vs your {{ '%g' | format(card.target) }}% target">
+        {{ "▲" if card.gap >= 0 else "▼" }} {{ "%.1f" | format(card.gap | abs) }} pts</span>
+      {% else %}
+      {% set c = card.change %}
+      {% set good = (c.diff > 0 and card.good_when == "up") or (c.diff < 0 and card.good_when == "down") %}
+      <p class="card-value">{{ card.value | money }}</p>
+      {% if c.diff and c.pct is not none %}
+      <span class="home-change {{ 'positive' if good else 'negative' }}" title="vs a year ago">
+        {{ "▲" if c.diff > 0 else "▼" }} {{ "%+.1f" | format(c.pct) }}%</span>
+      {% endif %}
+      {% endif %}
+    </div>
+    {% for i in card.chart_ids %}
+    <div class="home-chart"><canvas data-chart="{{ i }}" aria-label="{{ card.title }} over time"></canvas></div>
+    {% endfor %}
   </article>
   {% endfor %}
 </section>
-
-<section>
-  <h2>Get started</h2>
-  <ol class="steps">
-    {% for title, text, href, done in steps %}
-    <li{% if done %} class="done"{% endif %}>
-      <a href="{{ href }}"><strong>{{ title }}</strong></a>{% if done %} <span class="badge">Done</span>{% endif %}
-      <span class="muted">{{ text }}</span>
-    </li>
-    {% endfor %}
-  </ol>
-</section>
+<script id="home-charts" type="application/json">{{ charts | tojson }}</script>
+<script src="{{ url_for('static', path='vendor/chart.umd.min.js') }}"></script>
+<script src="{{ url_for('static', path='js/home-charts.js') }}?v={{ asset_version('js/home-charts.js') }}"></script>
 {% endblock %}
