@@ -11,6 +11,19 @@
         <p>{{ card.hint }}</p>
       </details>
     </header>
+    {% if card.kind == "freshness" %}
+    <table class="freshness">
+      <tbody>
+        {% for r in card.rows %}
+        <tr>
+          <td><span class="fresh-dot fresh-{{ r.status }}" role="img" aria-label="{{ {'green': 'Up to date', 'yellow': 'Due', 'red': 'Out of date'}[r.status] }}" title="{{ {'green': 'Up to date', 'yellow': 'Due', 'red': 'Out of date'}[r.status] }}"></span></td>
+          <td><a href="{{ r.href }}">{{ r.name }}</a></td>
+          <td class="num muted">{% if r.last %}<span title="{{ r.last.strftime('%d %b %Y') }}">{{ "today" if r.days == 0 else ("1 day ago" if r.days == 1 else r.days ~ " days ago") }}</span>{% else %}never{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
     <div class="home-value">
       {% if card.kind == "donut" %}
       <p class="card-value">{{ card.value | money0 }}</p>
@@ -29,6 +42,7 @@
       {% endif %}
       {% endif %}
     </div>
+    {% endif %}
     {% for i in card.chart_ids %}
     <div class="home-chart{{ ' home-donut' if charts[i].kind == 'donut' else '' }}"><canvas data-chart="{{ i }}" aria-label="{{ card.title }} over time"></canvas></div>
     {% endfor %}

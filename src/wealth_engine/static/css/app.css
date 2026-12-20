@@ -344,3 +344,12 @@ section .price-form input { width: 12rem; }
   background: var(--pico-card-background-color); border: 1px solid var(--pico-muted-border-color);
   border-radius: var(--pico-border-radius); box-shadow: var(--pico-card-box-shadow);
 }
+
+/* Home: "Last updated" card */
+table.freshness { font-size: 0.8rem; margin: 0; }
+table.freshness td { padding: 0.25rem 0.3rem; white-space: nowrap; line-height: 1.25; }
+table.freshness td:nth-child(2) { white-space: normal; width: 100%; }
+.fresh-dot { display: inline-block; width: 0.7rem; height: 0.7rem; border-radius: 50%; vertical-align: middle; }
+.fresh-green { background: #00b894; }
+.fresh-yellow { background: #f2a600; }
+.fresh-red { background: #d63c3c; }

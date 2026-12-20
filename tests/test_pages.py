@@ -240,3 +240,29 @@ def test_expense_breakdown_uses_negative_months(client):
             session, date(2025, 1, 1), date(2025, 12, 31), expenses=True, by_group=True
         )
     assert out[0] == {"label": "Casa", "value": 50000}
+
+
+def test_freshness_thresholds(client):
+    from wealth_engine.services.freshness import freshness
+
+    today = date(2026, 12, 20)
+    with client.app.state.session_factory() as session:
+        bank = Account(name="Conta", type="current", purpose="daily")
+        ppr = Account(
+            name="PPR", type="brokerage", purpose="investment", tracking_mode="balance_only"
+        )
+        house = Account(name="Casa", type="real_estate", purpose="investment")
+        old = Account(name="Velha", type="savings", purpose="daily", opened_on=date(2026, 9, 1))
+        session.add_all([bank, ppr, house, old])
+        session.flush()
+        session.add(Transaction(account_id=bank.id, date=date(2026, 12, 1), amount=-100))
+        session.add(BalanceSnapshot(account_id=ppr.id, date=date(2026, 10, 25), value=1000))
+        session.add(BalanceSnapshot(account_id=house.id, date=date(2026, 1, 10), value=1000))
+        session.commit()
+        rows = {r.name: r for r in freshness(session, today)}
+    assert rows["Conta"].status == "green" and rows["Conta"].days == 19
+    assert rows["PPR"].status == "yellow"  # 56 days
+    assert "Casa" not in rows  # houses are left out
+    assert rows["Velha"].status == "red"  # nothing since it was opened
+    assert "Due for update" in client.get("/").text
+    assert list(rows)[0] == "Velha"

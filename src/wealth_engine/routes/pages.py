@@ -4,6 +4,7 @@ from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import HTMLResponse
 
 from wealth_engine.routes.templating import NAV_ITEMS, base_context, templates
+from wealth_engine.services.freshness import freshness
 from wealth_engine.services.history import (
     History,
     income_sources,
@@ -51,6 +52,7 @@ def welcome(request: Request):
         year_start = month_start.replace(year=month_start.year - 1)
         sources = income_sources(session, year_start, end)
         sinks = income_sources(session, year_start, end, expenses=True, by_group=True)
+        stale = freshness(session, today)
     # income, expenses, balance: the last 12 complete months vs the 12 before
     last_m = end.strftime("%Y-%m")
     first_m = f"{end.year - 1}-{end.month + 1:02d}" if end.month < 12 else f"{end.year}-01"
@@ -210,6 +212,18 @@ def welcome(request: Request):
                     "months": [x["label"] for x in sinks],
                     "values": [x["value"] for x in sinks],
                 },
+            }
+        )
+    if stale:
+        cards.append(
+            {
+                "title": "Due for update",
+                "href": "/accounts",
+                "kind": "freshness",
+                "rows": stale[:10],
+                "hint": "The 10 accounts and prices of what you hold that most need updating, "
+                "with how long ago each was last updated. Green: within 35 days; yellow: 36–60 "
+                "days (a month missed); red: older. Houses are left out.",
             }
         )
     charts = []
