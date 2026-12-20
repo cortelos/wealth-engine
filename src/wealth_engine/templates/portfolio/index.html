@@ -92,7 +92,7 @@
     <thead><tr>
       <th>{{ _("Property") }}</th><th class="num">{{ _("Value") }}</th><th class="num">{{ _("Mortgage") }}</th><th class="num">{{ _("Equity") }}</th>
       <th class="num">{{ _("Cost") }}</th><th class="num">{{ _("Unrealised P/L") }}</th>
-      <th class="num">{{ _("Net rent") }} {{ year }}</th><th class="num">{{ _("Net rent") }} {{ year - 1 }}</th>
+      <th class="num">{{ _("Net rent, last 12 months") }}</th>
     </tr></thead>
     <tbody>
       {% for r in houses %}
@@ -103,8 +103,7 @@
         <td class="num">{{ r.equity | money0 if r.equity is not none else r.value | money0 }}</td>
         <td class="num">{{ r.put_in | money0 if r.put_in is not none else "" }}{% if r.improvements %}<br><small class="muted">{{ _("incl.") }} {{ r.improvements | money0 }} {{ _("manut.") }}</small>{% endif %}</td>
         <td class="num">{{ pl(r.unrealised, r.unrealised_pct) if r.unrealised is not none else "" }}</td>
-        <td class="num">{% if r.income_in(year) %}{{ pl(r.income_in(year)) }}{{ yld(r.yield_in(year)) }}{% endif %}</td>
-        <td class="num">{% if r.income_in(year - 1) %}{{ pl(r.income_in(year - 1)) }}{{ yld(r.yield_in(year - 1)) }}{% endif %}</td>
+        <td class="num">{% if r.income_12m %}{{ pl(r.income_12m) }}{{ yld(r.yield_12m) }}{% endif %}</td>
       </tr>
       {% endfor %}
     </tbody>
@@ -116,13 +115,12 @@
         <th class="num">{{ (hs.value + hs.mortgages) | money0 }}</th>
         <th class="num">{{ hs.put_in | money0 if hs.with_cost else "" }}</th>
         <th class="num">{{ pl(hs.unrealised, hs.unrealised_pct) if hs.with_cost else "" }}</th>
-        <th class="num">{{ pl(hs.income(year)) }}{{ yld(hs.yield_in(year)) }}</th>
-        <th class="num">{{ pl(hs.income(year - 1)) }}{{ yld(hs.yield_in(year - 1)) }}</th>
+        <th class="num">{{ pl(hs.income_12m) }}{{ yld(hs.yield_12m) }}</th>
       </tr>
     </tfoot>
   </table>
   </div>
-  <p class="muted small">{{ _("Net rent: rent minus IMI, condomínio, insurance and other running costs tagged to the house. Mortgage installments are left out (they show as the mortgage going down) and Manutenção counts in the cost. Yield: net rent for the year ÷ money put in (purchase price, purchase costs and Manutenção).") }}</p>
+  <p class="muted small">{{ _("Net rent: rent minus IMI, condomínio, insurance and other running costs tagged to the house. Mortgage installments are left out (they show as the mortgage going down) and Manutenção counts in the cost. Yield: net rent over the last 12 months ÷ money put in (purchase price, purchase costs and Manutenção).") }}</p>
 </section>
 {% endif %}
 

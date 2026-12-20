@@ -9,7 +9,7 @@
 import calendar
 from collections import defaultdict
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 
 from sqlalchemy import select
@@ -61,6 +61,7 @@ class Row:
     cash: int = 0  # euros sitting in the account (exchange cash), no P/L
     realised: dict[int, int] = field(default_factory=dict)  # year -> cents
     income: dict[int, int] = field(default_factory=dict)  # year -> cents
+    income_12m: int = 0  # net income over the last 365 days (houses)
     holdings: list = field(default_factory=list)
     mortgage: AccountBalance | None = None
     improvements: int = 0
@@ -87,6 +88,13 @@ class Row:
 
     def income_in(self, year: int) -> int:
         return self.income.get(year, 0)
+
+    @property
+    def yield_12m(self) -> float | None:
+        """Net income over the last 365 days as a % of the money put in."""
+        if not self.put_in or self.sold:
+            return None
+        return self.income_12m / self.put_in * 100
 
     def yield_in(self, year: int) -> float | None:
         """Net income that year as a % of the money put in (purchase, costs, improvements)."""
@@ -178,9 +186,12 @@ def build_rows(session: Session) -> list[Row]:
 def _house(row: Row, acc: Account, lines, by_id: dict[int, AccountBalance]) -> None:
     details = acc.property_details
     row.improvements = -sum(a for _, a, k in lines if k == "improvement")
+    since = date.today() - timedelta(days=365)
     for day, amount, kind in lines:
         if kind == "income":
             row.income[day.year] = row.income.get(day.year, 0) + amount
+            if day > since:
+                row.income_12m += amount
     if details and details.mortgage_account_id in by_id:
         row.mortgage = by_id[details.mortgage_account_id]
     if details is None or details.purchase_price is None:
@@ -240,6 +251,16 @@ class Summary:
         rows = [r for r in self.with_cost if not r.sold]
         base = sum(r.put_in for r in rows)
         return sum(r.income_in(year) for r in rows) / base * 100 if base else None
+
+    @property
+    def income_12m(self) -> int:
+        return sum(r.income_12m for r in self.rows)
+
+    @property
+    def yield_12m(self) -> float | None:
+        rows = [r for r in self.with_cost if not r.sold]
+        base = sum(r.put_in for r in rows)
+        return sum(r.income_12m for r in rows) / base * 100 if base else None
 
     def income(self, year: int | None = None) -> int:
         if year is None:

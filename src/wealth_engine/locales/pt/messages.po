@@ -1611,8 +1611,8 @@ msgstr "Valor do portefólio ao longo do tempo"
 msgid "Equity"
 msgstr "Capital próprio"
 
-msgid "Net rent"
-msgstr "Renda líquida"
+msgid "Net rent, last 12 months"
+msgstr "Renda líquida, últimos 12 meses"
 
 msgid "Add purchase price"
 msgstr "Adicionar preço de compra"
@@ -1623,8 +1623,8 @@ msgstr "incl."
 msgid "manut."
 msgstr "manut."
 
-msgid "Net rent: rent minus IMI, condomínio, insurance and other running costs tagged to the house. Mortgage installments are left out (they show as the mortgage going down) and Manutenção counts in the cost. Yield: net rent for the year ÷ money put in (purchase price, purchase costs and Manutenção)."
-msgstr "Renda líquida: renda menos IMI, condomínio, seguro e outros custos correntes associados ao imóvel. As prestações do crédito ficam de fora (aparecem como a descida do crédito) e a Manutenção conta no custo. Rentabilidade: renda líquida do ano ÷ dinheiro investido (preço de compra, custos de compra e Manutenção)."
+msgid "Net rent: rent minus IMI, condomínio, insurance and other running costs tagged to the house. Mortgage installments are left out (they show as the mortgage going down) and Manutenção counts in the cost. Yield: net rent over the last 12 months ÷ money put in (purchase price, purchase costs and Manutenção)."
+msgstr "Renda líquida: renda menos IMI, condomínio, seguro e outros custos correntes associados à casa. As prestações do crédito ficam de fora (aparecem como descida do crédito) e a Manutenção conta como custo. Rentabilidade: renda líquida dos últimos 12 meses ÷ dinheiro investido (preço de compra, custos de compra e Manutenção)."
 
 msgid "Put in"
 msgstr "Investido"
