@@ -64,9 +64,7 @@ def test_mortgage_is_stored_negative_and_reduces_net_worth(client):
     page = client.get("/accounts").text
     assert "Loans and credit cards" in page
     assert "−€198,500.00" in page  # net worth = 1,500 − 200,000
-
-    home = client.get("/").text
-    assert "−€198,500.00" in home
+    # Home stops at the end of last month, before these accounts were opened
 
 
 def test_purpose_is_fixed_for_brokerage(client):

@@ -14,7 +14,8 @@ def test_welcome_page(client):
 
 def test_home_compares_with_a_year_ago(client):
     today = date.today()
-    ago = year_ago(today)
+    end = today.replace(day=1) - timedelta(days=1)  # Home stops at the end of last month
+    ago = year_ago(end)
     with client.app.state.session_factory() as session:
         bank = Account(name="Conta", type="current", purpose="daily", opening_balance=100000)
         loan = Account(
@@ -22,16 +23,17 @@ def test_home_compares_with_a_year_ago(client):
         )
         session.add_all([bank, loan])
         session.flush()
-        session.add(BalanceSnapshot(account_id=loan.id, date=today, value=-800000))
+        session.add(BalanceSnapshot(account_id=loan.id, date=end, value=-800000))
         session.add_all(
             [
-                Transaction(account_id=bank.id, date=ago - timedelta(days=30), amount=-10000),
-                Transaction(account_id=bank.id, date=today - timedelta(days=5), amount=-15000),
+                Transaction(account_id=bank.id, date=ago - timedelta(days=40), amount=-10000),
+                Transaction(account_id=bank.id, date=end, amount=-15000),
+                Transaction(account_id=bank.id, date=today, amount=-99900),  # month not over
             ]
         )
         session.commit()
     body = client.get("/").text
-    # net worth: then 1,000 - 100 - 10,000 = -9,100; now 1,000 - 250 - 8,000 = -7,250
+    # net worth: then 1,000 - 100 - 10,000 = -9,100; end of last month 1,000 - 250 - 8,000
     assert "−€7,250.00" in body and "−€9,100.00" not in body
     assert "▼ -20.0%" in body  # debt 10,000 -> 8,000
     assert "▲ +50.0%" in body  # expenses 100 -> 150

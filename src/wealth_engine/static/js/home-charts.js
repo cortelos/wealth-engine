@@ -22,6 +22,7 @@
     const datasets = growth
       ? [
           { type: "line", label: "12-month growth", data: c.values, borderColor: BLUE, borderWidth: 2, pointRadius: 0, tension: 0.15, spanGaps: false },
+          { type: "line", label: "Growth in €", data: c.amounts.map((v) => v / 100), yAxisID: "y2", borderColor: ORANGE, borderWidth: 2, pointRadius: 0, tension: 0.15 },
           { type: "line", label: `Target ${c.target}%`, data: c.values.map(() => c.target), borderColor: GRAY, borderDash: [5, 4], borderWidth: 1.5, pointRadius: 0 },
         ]
       : c.kind === "bars"
@@ -40,11 +41,12 @@
         interaction: { mode: "index", intersect: false },
         scales: {
           x: { grid: { display: false }, ticks: { maxTicksLimit: 5, maxRotation: 0, font: { size: 10 } } },
-          y: { ticks: { maxTicksLimit: 4, callback: growth ? pct : short, font: { size: 10 } } },
+          y: { beginAtZero: growth, ticks: { maxTicksLimit: 4, callback: growth ? pct : short, font: { size: 10 } } },
+          ...(growth ? { y2: { position: "right", beginAtZero: true, grid: { display: false }, ticks: { maxTicksLimit: 4, callback: short, font: { size: 10 }, color: ORANGE } } } : {}),
         },
         plugins: {
           legend: { display: c.kind === "bars" || growth, position: "bottom", labels: { boxWidth: 10, font: { size: 10 } } },
-          tooltip: { callbacks: { label: (x) => `${x.dataset.label}: ${growth ? pct(x.parsed.y) : euro.format(x.parsed.y)}` } },
+          tooltip: { callbacks: { label: (x) => `${x.dataset.label}: ${growth && x.dataset.yAxisID !== "y2" ? pct(x.parsed.y) : euro.format(x.parsed.y)}` } },
         },
       },
     });

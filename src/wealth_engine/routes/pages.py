@@ -4,7 +4,6 @@ from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import HTMLResponse
 
 from wealth_engine.routes.templating import NAV_ITEMS, base_context, templates
-from wealth_engine.services.accounts import list_balances, totals
 from wealth_engine.services.history import (
     History,
     expenses_between,
@@ -38,24 +37,31 @@ def _change(now: int, before: int) -> dict:
 @router.get("/", response_class=HTMLResponse)
 def welcome(request: Request):
     today = date.today()
-    ago = year_ago(today)
+    # Every card stops at the end of last month, so the current (incomplete) month is left out.
+    month_start = today.replace(day=1)
+    end = month_start - timedelta(days=1)
+    ago = year_ago(end)
     with request.app.state.session_factory() as session:
-        summary = totals(list_balances(session))
         history = History(session)
+        now = history.position(end)
         then = history.position(ago)
-        trend = monthly_positions(history, today)
+        trend = monthly_positions(history, end)
         expense_trend = monthly_expenses(session, today)
-        spent = expenses_between(session, ago + timedelta(days=1), today)
-        spent_before = expenses_between(session, year_ago(ago) + timedelta(days=1), ago)
+        start = month_start.replace(year=month_start.year - 1)
+        spent = expenses_between(session, start, end)
+        spent_before = expenses_between(
+            session, start.replace(year=start.year - 1), start - timedelta(days=1)
+        )
     cards = [
         {
             "title": "Net worth",
             "href": "/accounts",
-            "value": summary.net_worth,
+            "value": now.net_worth,
             "before": then.net_worth,
-            "change": _change(summary.net_worth, then.net_worth),
+            "change": _change(now.net_worth, then.net_worth),
             "good_when": "up",
-            "hint": "Everything you own minus what you owe. The % compares with a year ago.",
+            "hint": "Everything you own minus what you owe, at the end of last month. The % "
+            "compares with the same day a year before.",
         },
         {
             "title": "Expenses",
@@ -64,16 +70,18 @@ def welcome(request: Request):
             "before": spent_before,
             "change": _change(abs(spent), abs(spent_before)),
             "good_when": "down",
-            "hint": "Last 12 months vs the 12 before, daily accounts, transfers excluded.",
+            "hint": "Last 12 complete months (current month left out) vs the 12 before. Daily "
+            "accounts, transfers excluded.",
         },
         {
             "title": "Debt",
             "href": "/accounts",
-            "value": summary.debts,
+            "value": now.debts,
             "before": then.debts,
-            "change": _change(abs(summary.debts), abs(then.debts)),
+            "change": _change(abs(now.debts), abs(then.debts)),
             "good_when": "down",
-            "hint": "Mortgages and credit cards. The % compares with a year ago.",
+            "hint": "Mortgages and credit cards, at the end of last month. The % compares with the "
+            "same day a year before.",
         },
     ]
     missing_debt = [a for a in then.missing if a.is_debt]
@@ -96,7 +104,8 @@ def welcome(request: Request):
                 "value": pct_now,
                 "target": TARGET_GROWTH_PCT,
                 "gap": pct_now - TARGET_GROWTH_PCT,
-                "hint": "Change in net worth over the last 12 months, vs your yearly target of "
+                "hint": "Change in net worth over the 12 months to the end of last month, vs your "
+                "yearly target of "
                 f"{TARGET_GROWTH_PCT:g}%.",
             }
         )
@@ -105,6 +114,11 @@ def welcome(request: Request):
                 "kind": "growth",
                 "months": trend["months"][first:],
                 "values": growth[first:],
+                "amounts": [
+                    v - trend["net_worth"][i - 12]
+                    for i, v in enumerate(trend["net_worth"])
+                    if i >= first
+                ],
                 "target": TARGET_GROWTH_PCT,
             }
     charts = []
