@@ -1,15 +1,15 @@
 <section>
-  <h2>Income and costs</h2>
+  <h2>{{ _("Income and costs") }}</h2>
   {% if property_years %}
   <table class="striped">
-    <thead><tr><th>Year</th><th class="num">Income</th><th class="num">Costs</th><th class="num">Net</th><th class="num">Transactions</th></tr></thead>
+    <thead><tr><th>{{ _("Year") }}</th><th class="num">{{ _("Income") }}</th><th class="num">{{ _("Costs") }}</th><th class="num">{{ _("Net") }}</th><th class="num">{{ _("Transactions") }}</th></tr></thead>
     <tbody>
       {% for year, money_in, money_out, n in property_years %}
       <tr>
         <td><a href="/transactions?property={{ account.id }}&year={{ year }}">{{ year }}</a></td>
-        <td class="num positive">{{ money_in | money }}</td>
-        <td class="num negative">{{ money_out | money }}</td>
-        <td class="num{% if money_in + money_out < 0 %} negative{% endif %}">{{ (money_in + money_out) | money }}</td>
+        <td class="num positive">{{ money_in | money0 }}</td>
+        <td class="num negative">{{ money_out | money0 }}</td>
+        <td class="num{% if money_in + money_out < 0 %} negative{% endif %}">{{ (money_in + money_out) | money0 }}</td>
         <td class="num">{{ n }}</td>
       </tr>
       {% endfor %}
@@ -17,32 +17,32 @@
     {% set t_in, t_out, t_n = property_total %}
     <tfoot>
       <tr>
-        <th>All years</th>
-        <th class="num positive">{{ t_in | money }}</th>
-        <th class="num negative">{{ t_out | money }}</th>
-        <th class="num{% if t_in + t_out < 0 %} negative{% endif %}">{{ (t_in + t_out) | money }}</th>
+        <th>{{ _("All years") }}</th>
+        <th class="num positive">{{ t_in | money0 }}</th>
+        <th class="num negative">{{ t_out | money0 }}</th>
+        <th class="num{% if t_in + t_out < 0 %} negative{% endif %}">{{ (t_in + t_out) | money0 }}</th>
         <th class="num">{{ t_n }}</th>
       </tr>
     </tfoot>
   </table>
   {% else %}
-  <p class="muted">No transactions are linked to this property yet. Add matching words below.</p>
+  <p class="muted">{{ _("No transactions are linked to this property yet. Add matching words below.") }}</p>
   {% endif %}
 
-  <h3>Matching words</h3>
-  <p class="muted">Transactions whose notes or bank description contain any of these words are linked to this property, e.g. its name, a tenant, the condominium or the mortgage number. Case and accents are ignored.</p>
+  <h3>{{ _("Matching words") }}</h3>
+  <p class="muted">{{ _("Transactions whose notes or bank description contain any of these words are linked to this property, e.g. its name, a tenant, the condominium or the mortgage number. Case and accents are ignored.") }}</p>
   {% if rules_message %}<p class="notice">{{ rules_message }}</p>{% endif %}
   <ul class="rule-list">
     {% for rule in rules %}
     <li><span class="badge">{{ rule.keyword }}</span>
-      <button class="link-button" hx-post="/accounts/{{ account.id }}/rules/{{ rule.id }}/delete" hx-target="#property" aria-label="Remove {{ rule.keyword }}">Remove</button></li>
+      <button class="link-button" hx-post="/accounts/{{ account.id }}/rules/{{ rule.id }}/delete" hx-target="#property" aria-label="{{ _("Remove %(keyword)s", keyword=rule.keyword) }}">{{ _("Remove") }}</button></li>
     {% endfor %}
   </ul>
   <form hx-post="/accounts/{{ account.id }}/rules" hx-target="#property" class="rule-form">
     <div role="group">
-      <input name="keyword" placeholder="e.g. Avenal, tenant name, 0233001686" required>
-      <button type="submit">Add word</button>
+      <input name="keyword" placeholder="{{ _("e.g. Avenal, tenant name, 0233001686") }}" required>
+      <button type="submit">{{ _("Add word") }}</button>
     </div>
   </form>
-  <button class="secondary outline" hx-post="/accounts/{{ account.id }}/rules/apply" hx-target="#property">Re-tag all transactions</button>
+  <button class="secondary outline" hx-post="/accounts/{{ account.id }}/rules/apply" hx-target="#property">{{ _("Re-tag all transactions") }}</button>
 </section>

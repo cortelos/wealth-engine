@@ -3,64 +3,64 @@
 {% block title %}{{ asset.name }} · {{ app_name }}{% endblock %}
 
 {% macro gain(cents, pct=none) -%}
-<span class="{{ 'positive' if cents > 0 else ('negative' if cents < 0 else '') }}">{{ "+" if cents > 0 else "" }}{{ cents | money }}{% if pct is not none %} ({{ "%+.1f" | format(pct) }}%){% endif %}</span>
+<span class="{{ 'positive' if cents > 0 else ('negative' if cents < 0 else '') }}">{{ "+" if cents > 0 else "" }}{{ cents | money }}{% if pct is not none %} ({{ (pct) | num("%+.1f") }}%){% endif %}</span>
 {%- endmacro %}
 
 {% block content %}
-<nav aria-label="breadcrumb"><ul><li><a href="/investments">Investments</a></li><li><a href="/investments/assets">Assets and prices</a></li><li>{{ asset.name }}</li></ul></nav>
+<nav aria-label="{{ _("breadcrumb") }}"><ul><li><a href="/investments">{{ _("Investments") }}</a></li><li><a href="/investments/assets">{{ _("Assets and prices") }}</a></li><li>{{ asset.name }}</li></ul></nav>
 
 <div class="page-head">
   <div>
     <h1>{{ asset.name }}</h1>
-    <p class="muted">{{ asset.kind_label }} · counted in {{ asset.unit }}{% if asset.notes %} · {{ asset.notes }}{% endif %}</p>
+    <p class="muted">{{ asset.kind_label }} · {{ _("counted in") }} {{ asset.unit }}{% if asset.notes %} · {{ asset.notes }}{% endif %}</p>
   </div>
   <div class="head-actions">
-    <a href="#edit" role="button" class="secondary outline" id="edit-asset-btn">Edit</a>
-    <a href="/investments/moves/new?asset={{ asset.id }}" role="button" class="secondary outline">Move</a>
-    <a href="/investments/trades/new?asset={{ asset.id }}&side=sell" role="button" class="secondary outline">Sell</a>
-    <a href="/investments/trades/new?asset={{ asset.id }}" role="button">+ Buy</a>
+    <a href="#edit" role="button" class="secondary outline" id="edit-asset-btn">{{ _("Edit") }}</a>
+    <a href="/investments/moves/new?asset={{ asset.id }}" role="button" class="secondary outline">{{ _("Move") }}</a>
+    <a href="/investments/trades/new?asset={{ asset.id }}&side=sell" role="button" class="secondary outline">{{ _("Sell") }}</a>
+    <a href="/investments/trades/new?asset={{ asset.id }}" role="button">{{ _("+ Buy") }}</a>
   </div>
 </div>
 
-{% if note %}<p class="notice" role="status">Saved. {{ note }}</p>{% endif %}
+{% if note %}<p class="notice" role="status">{{ _("Saved.") }} {{ note }}</p>{% endif %}
 
 <section class="cards investment-cards">
-  <article class="card"><header>You hold</header><p class="card-value">{{ quantity | qty }} {{ asset.unit }}</p>
+  <article class="card"><header>{{ _("You hold") }}</header><p class="card-value">{{ quantity | qty }} {{ asset.unit }}</p>
     <small class="muted">{% for h in holdings %}{{ account_names[h.account_id] }}{% if not loop.last %}, {% endif %}{% endfor %}</small></article>
-  <article class="card"><header>Invested</header><p class="card-value">{{ cost | money }}</p>
-    <small class="muted">{% if average is not none %}{{ average | price }} per {{ asset.unit }} on average{% endif %}</small></article>
-  <article class="card"><header>Value now</header><p class="card-value">{{ value | money if value is not none else "—" }}</p>
-    <small class="muted">{% if prices %}At {{ prices[0].price | price }} per {{ asset.unit }}, {{ prices[0].date.strftime("%d %b %Y") }}{% else %}Enter a price below.{% endif %}</small></article>
+  <article class="card"><header>{{ _("Invested") }}</header><p class="card-value">{{ cost | money }}</p>
+    <small class="muted">{% if average is not none %}{{ average | price }} {{ _("per") }} {{ asset.unit }} {{ _("on average") }}{% endif %}</small></article>
+  <article class="card"><header>{{ _("Value now") }}</header><p class="card-value">{{ value | money if value is not none else "—" }}</p>
+    <small class="muted">{% if prices %}{{ _("At") }} {{ prices[0].price | price }} {{ _("per") }} {{ asset.unit }}, {{ prices[0].date | dt("%d %b %Y") }}{% else %}{{ _("Enter a price below.") }}{% endif %}</small></article>
   {% if value is not none and quantity %}
-  <article class="card"><header>Unrealised gain</header><p class="card-value">{{ gain(value - cost) }}</p>
-    {% if cost %}<small class="muted">{{ "%+.1f" | format((value - cost) / cost * 100) }}% on what you invested</small>{% endif %}</article>
+  <article class="card"><header>{{ _("Unrealised gain") }}</header><p class="card-value">{{ gain(value - cost) }}</p>
+    {% if cost %}<small class="muted">{{ ((value - cost) / cost * 100) | num("%+.1f") }}{{ _("% on what you invested") }}</small>{% endif %}</article>
   {% endif %}
 </section>
 
 {% if holdings | length > 1 %}
-<p class="muted">By account: {% for h in holdings %}{{ h.quantity | qty }} {{ asset.unit }} in {{ account_names[h.account_id] }}{% if not loop.last %} · {% endif %}{% endfor %}</p>
+<p class="muted">{{ _("By account") }}: {% for h in holdings %}{{ h.quantity | qty }} {{ asset.unit }} {{ _("in") }} {{ account_names[h.account_id] }}{% if not loop.last %} · {% endif %}{% endfor %}</p>
 {% endif %}
 
 <section>
-  <h2>Trades</h2>
+  <h2>{{ _("Trades") }}</h2>
   {% if trades %}
   <table class="striped">
-    <thead><tr><th>Date</th><th>Type</th><th>Account</th><th class="num">Quantity</th><th class="num">Total</th><th class="num">Per {{ asset.unit }}</th><th>Paid from / to</th><th class="num">Gain</th><th></th></tr></thead>
+    <thead><tr><th>{{ _("Date") }}</th><th>{{ _("Type") }}</th><th>{{ _("Account") }}</th><th class="num">{{ _("Quantity") }}</th><th class="num">{{ _("Total") }}</th><th class="num">{{ _("Per") }} {{ asset.unit }}</th><th>{{ _("Paid from / to") }}</th><th class="num">{{ _("Gain") }}</th><th></th></tr></thead>
     <tbody>
       {% for t in trades %}
       <tr>
-        <td class="nowrap">{{ t.date.strftime("%d %b %Y") }}</td>
+        <td class="nowrap">{{ t.date | dt("%d %b %Y") }}</td>
         <td>{{ t.side_label }}{% if t.notes %}<br><small class="muted">{{ t.notes }}</small>{% endif %}</td>
         <td class="muted">{{ t.account.name }}</td>
         <td class="num">{{ t.quantity | qty }}</td>
-        <td class="num">{% if t.side in ("buy", "sell") %}{{ t.total_cents | money }}{% if t.fee_cents %}<br><small class="muted">fee {{ t.fee_cents | money }}</small>{% endif %}{% endif %}</td>
+        <td class="num">{% if t.side in ("buy", "sell") %}{{ t.total_cents | money }}{% if t.fee_cents %}<br><small class="muted">{{ _("fee") }} {{ t.fee_cents | money }}</small>{% endif %}{% endif %}</td>
         <td class="num">{{ t.unit_price | price if t.unit_price is not none else "" }}</td>
-        <td>{% if t.transaction %}<a href="/transactions?account={{ t.transaction.account_id }}&q=">⇄ {{ t.transaction.account.name }}</a> <small class="muted">{{ t.transaction.date.strftime("%d %b") }}</small>{% elif t.uses_cash %}<span class="muted">This account's cash</span>{% endif %}</td>
+        <td>{% if t.transaction %}<a href="/transactions?account={{ t.transaction.account_id }}&q=">⇄ {{ t.transaction.account.name }}</a> <small class="muted">{{ t.transaction.date | dt("%d %b") }}</small>{% elif t.uses_cash %}<span class="muted">{{ _("This account's cash") }}</span>{% endif %}</td>
         <td class="num">{% if sales.get(t.id) %}{{ gain(sales[t.id].gain) }}{% endif %}</td>
         <td class="num nowrap">
-          {% if t.side in ("buy", "sell") %}<a href="/investments/trades/{{ t.id }}/edit">Edit</a>{% endif %}
+          {% if t.side in ("buy", "sell") %}<a href="/investments/trades/{{ t.id }}/edit">{{ _("Edit") }}</a>{% endif %}
           <form method="post" action="/investments/trades/{{ t.id }}/delete" class="inline">
-            <button type="submit" class="link-button" aria-label="Delete trade of {{ t.date }}">Delete</button>
+            <button type="submit" class="link-button" aria-label="{{ _("Delete trade of %(date)s", date=t.date) }}">{{ _("Delete") }}</button>
           </form>
         </td>
       </tr>
@@ -68,20 +68,20 @@
     </tbody>
   </table>
   {% else %}
-  <p class="muted">No trades yet. <a href="/investments/trades/new?asset={{ asset.id }}">Add the first purchase</a>.</p>
+  <p class="muted">{{ _("No trades yet.") }} <a href="/investments/trades/new?asset={{ asset.id }}">{{ _("Add the first purchase") }}</a>.</p>
   {% endif %}
 </section>
 
 {% set lots = holdings | map(attribute="lots") | sum(start=[]) %}
 {% if lots %}
 <section>
-  <h2>Purchases still held (FIFO)</h2>
-  <p class="muted small">A sale uses up the oldest of these first.</p>
+  <h2>{{ _("Purchases still held (FIFO") }})</h2>
+  <p class="muted small">{{ _("A sale uses up the oldest of these first.") }}</p>
   <table class="striped">
-    <thead><tr><th>Bought</th><th class="num">Quantity left</th><th class="num">Cost</th><th class="num">Per {{ asset.unit }}</th></tr></thead>
+    <thead><tr><th>{{ _("Bought") }}</th><th class="num">{{ _("Quantity left") }}</th><th class="num">{{ _("Cost") }}</th><th class="num">{{ _("Per") }} {{ asset.unit }}</th></tr></thead>
     <tbody>
       {% for lot in lots | sort(attribute="date") %}
-      <tr><td>{{ lot.date.strftime("%d %b %Y") }}</td><td class="num">{{ lot.quantity | qty }}</td><td class="num">{{ (lot.cost | round | int) | money }}</td><td class="num">{{ lot.unit_cost | price }}</td></tr>
+      <tr><td>{{ lot.date | dt("%d %b %Y") }}</td><td class="num">{{ lot.quantity | qty }}</td><td class="num">{{ (lot.cost | round | int) | money }}</td><td class="num">{{ lot.unit_cost | price }}</td></tr>
       {% endfor %}
     </tbody>
   </table>
@@ -89,23 +89,23 @@
 {% endif %}
 
 <section>
-  <h2>Prices</h2>
+  <h2>{{ _("Prices") }}</h2>
   <form method="post" action="/investments/assets/{{ asset.id }}/price" class="price-form">
-    <label>Price per {{ asset.unit }} (€) <input name="price" inputmode="decimal" placeholder="e.g. 82,15" required {% if price_error %}aria-invalid="true"{% endif %}></label>
-    <label>Date <input type="date" name="date" value="{{ today }}"></label>
-    <button type="submit">Add price</button>
+    <label>{{ _("Price per") }} {{ asset.unit }} (€) <input name="price" inputmode="decimal" placeholder="e.g. 82,15" required {% if price_error %}aria-invalid="true"{% endif %}></label>
+    <label>{{ _("Date") }} <input type="date" name="date" value="{{ today }}"></label>
+    <button type="submit">{{ _("Add price") }}</button>
     {% if price_error %}<small class="error">{{ price_error }}</small>{% endif %}
   </form>
   {% if prices %}
   <table class="striped">
-    <thead><tr><th>Date</th><th class="num">Price per {{ asset.unit }}</th><th>Source</th><th></th></tr></thead>
+    <thead><tr><th>{{ _("Date") }}</th><th class="num">{{ _("Price per") }} {{ asset.unit }}</th><th>{{ _("Source") }}</th><th></th></tr></thead>
     <tbody>
       {% for p in prices %}
       <tr>
-        <td>{{ p.date.strftime("%d %b %Y") }}</td>
+        <td>{{ p.date | dt("%d %b %Y") }}</td>
         <td class="num">{{ p.price | price }}</td>
-        <td class="muted">{{ "Typed in" if p.source == "manual" else "From a trade" }}</td>
-        <td class="num"><form method="post" action="/investments/prices/{{ p.id }}/delete" class="inline"><button type="submit" class="link-button" aria-label="Delete price of {{ p.date }}">Delete</button></form></td>
+        <td class="muted">{{ _("Typed in") if p.source == "manual" else _("From a trade") }}</td>
+        <td class="num"><form method="post" action="/investments/prices/{{ p.id }}/delete" class="inline"><button type="submit" class="link-button" aria-label="{{ _("Delete price of %(date)s", date=p.date) }}">{{ _("Delete") }}</button></form></td>
       </tr>
       {% endfor %}
     </tbody>
@@ -114,22 +114,22 @@
 </section>
 
 <details id="edit" {% if edit_error %}open{% endif %}>
-  <summary>Edit asset (name, kind, unit, notes)</summary>
+  <summary>{{ _("Edit asset (name, kind, unit, notes") }})</summary>
   <form method="post" action="/investments/assets/{{ asset.id }}/edit" class="account-form">
     {% if edit_error %}<p class="error-box" role="alert">{{ edit_error }}</p>{% endif %}
     <div class="grid">
-      <label>Name <input name="name" value="{{ asset.name }}" required></label>
-      <label>Kind <select name="kind">{% for k, label in kinds.items() %}<option value="{{ k }}" {% if asset.kind == k %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
-      <label>Unit <input name="unit" value="{{ asset.unit }}" required></label>
+      <label>{{ _("Name") }} <input name="name" value="{{ asset.name }}" required></label>
+      <label>{{ _("Kind") }} <select name="kind">{% for k, label in kinds.items() %}<option value="{{ k }}" {% if asset.kind == k %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+      <label>{{ _("Unit") }} <input name="unit" value="{{ asset.unit }}" required></label>
     </div>
-    <label>Notes <input name="notes" value="{{ asset.notes or '' }}"></label>
+    <label>{{ _("Notes") }} <input name="notes" value="{{ asset.notes or '' }}"></label>
     <div class="form-actions">
-      <button type="submit">Save</button>
+      <button type="submit">{{ _("Save") }}</button>
     </div>
   </form>
   {% if not trades %}
   <form method="post" action="/investments/assets/{{ asset.id }}/delete" class="inline">
-    <button type="submit" class="secondary outline danger">Delete asset</button>
+    <button type="submit" class="secondary outline danger">{{ _("Delete asset") }}</button>
   </form>
   {% endif %}
 </details>

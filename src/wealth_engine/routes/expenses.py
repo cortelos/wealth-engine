@@ -5,8 +5,9 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import aliased, selectinload
 
+from wealth_engine.i18n import _, format_date
 from wealth_engine.models import Account, Category, Transaction
-from wealth_engine.money import parse_money
+from wealth_engine.money import format_money, parse_money
 from wealth_engine.routes.templating import base_context, templates
 from wealth_engine.services.investments import LINK_PREFIX, trades_by_transaction
 from wealth_engine.services.properties import load_rules, match_property
@@ -221,14 +222,14 @@ async def create_transaction(request: Request):
             amount = parse_money(form.get("amount") or "")
             day = date.fromisoformat(form.get("date") or "")
         except ValueError:
-            error = "Type a date and an amount, e.g. -12,50 for money out."
+            error = _("Type a date and an amount, e.g. -12,50 for money out.")
         if account is None or account.type == "real_estate":
-            error = "Choose the account the money moved in."
+            error = _("Choose the account the money moved in.")
         elif not error and amount == 0:
-            error = "The amount can't be zero."
+            error = _("The amount can't be zero.")
         target = session.get(Account, _int(form.get("transfer_account_id") or "") or 0)
         if not error and target is not None and target.id == account.id:
-            error = "A transfer needs two different accounts."
+            error = _("A transfer needs two different accounts.")
         if error:
             context = base_context(request, "transactions") | {
                 "accounts": _money_accounts(session),
@@ -269,7 +270,7 @@ def delete_transaction(request: Request, tx_id: int):
         tx = _load_tx(session, tx_id)
         if tx.source != "manual":
             raise HTTPException(
-                status_code=400, detail="Only transactions you added can be deleted."
+                status_code=400, detail=_("Only transactions you added can be deleted.")
             )
         unlink(session, tx)
         session.delete(tx)
@@ -326,13 +327,21 @@ async def save_transaction(request: Request, tx_id: int):
                 session.flush()
                 other, created = link(session, tx, target)
                 note = (
-                    f"Added {other.amount / 100:+.2f} € to {target.name}."
+                    _(
+                        "Added %(amount)s to %(account)s.",
+                        amount=format_money(other.amount),
+                        account=target.name,
+                    )
                     if created
-                    else f"Linked to the matching line in {target.name} ({other.date:%d %b})."
+                    else _(
+                        "Linked to the matching line in %(account)s (%(date)s).",
+                        account=target.name,
+                        date=format_date(other.date, "%d %b"),
+                    )
                 )
             elif target is None and tx.transfer_id:
                 unlink(session, tx)
-                note = "No longer a transfer."
+                note = _("No longer a transfer.")
         session.commit()
         session.expire_all()  # reload category/property relationships after the change
         return _row(request, session, _load_tx(session, tx_id), note)

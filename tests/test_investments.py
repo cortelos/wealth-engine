@@ -160,7 +160,7 @@ def test_trade_pages_and_bank_link(client):
         from wealth_engine.services.accounts import balance_for
 
         assert balance_for(session, session.get(Account, metals)).balance == 411000
-    assert "€4,110.00" in client.get("/investments").text
+    assert "€4,110" in client.get("/investments").text
     assert "Assets and prices" in client.get("/investments/assets").text
     assert "Purchases still held" in client.get(f"/investments/assets/{gold}").text
     assert "Holdings" in client.get(f"/accounts/{metals}").text
@@ -281,5 +281,5 @@ def test_balance_only_gain_is_value_minus_money_put_in(client):
 
         b = balance_for(session, session.get(Account, degiro))
         assert (b.balance, b.invested, b.gain) == (180000, 150000, 30000)
-    assert "+€300.00" in client.get(f"/accounts/{degiro}").text
-    assert "+€300.00 (+20.0%)" in client.get("/investments").text
+    assert "+€300" in client.get(f"/accounts/{degiro}").text
+    assert "+€300 (+20.0%)" in client.get("/investments").text

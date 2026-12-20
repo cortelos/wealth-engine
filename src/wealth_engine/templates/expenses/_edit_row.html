@@ -1,47 +1,47 @@
 <tr id="tx-{{ t.id }}" class="editing">
-  <td class="nowrap">{{ t.date.strftime("%d %b %Y") }}</td>
+  <td class="nowrap">{{ t.date | dt("%d %b %Y") }}</td>
   <td colspan="4">
     <form hx-post="/transactions/{{ t.id }}" hx-target="#tx-{{ t.id }}" hx-swap="outerHTML" class="edit-tx">
       <div class="grid">
-        <label>Category
+        <label>{{ _("Category") }}
           <select name="category_id">
-            <option value="">(none)</option>
+            <option value="">({{ _("none") }})</option>
             {% for c in categories %}<option value="{{ c.id }}" {% if t.category_id == c.id %}selected{% endif %}>{{ c.full_name }}</option>{% endfor %}
           </select>
         </label>
-        <label>House
+        <label>{{ _("House") }}
           <select name="property_id">
-            <option value="auto">Automatic (from matching words)</option>
-            <option value="" {% if t.property_id is none and manual_none %}selected{% endif %}>(none)</option>
+            <option value="auto">{{ _("Automatic (from matching words") }})</option>
+            <option value="" {% if t.property_id is none and manual_none %}selected{% endif %}>({{ _("none") }})</option>
             {% for p in properties %}<option value="{{ p.id }}" {% if t.property_id == p.id %}selected{% endif %}>{{ p.name }}</option>{% endfor %}
           </select>
         </label>
       </div>
       <div class="grid">
-        <label>Notes
+        <label>{{ _("Notes") }}
           <input name="notes" value="{{ t.notes or '' }}" autofocus>
         </label>
-        <label>Amount (negative = money out)
+        <label>{{ _("Amount (negative = money out") }})
           <input name="amount" value="{{ t.amount | cents_input }}" inputmode="decimal" aria-describedby="amount-help-{{ t.id }}">
-          <small id="amount-help-{{ t.id }}" class="muted">e.g. -24,96 or 700.00</small>
+          <small id="amount-help-{{ t.id }}" class="muted">{{ _("e.g. -24,96 or 700.00") }}</small>
         </label>
       </div>
 {% if trade %}
-      <p class="muted small">Linked to an investment: {{ trade.side_label | lower }} of {{ trade.asset.name }} on {{ trade.date.strftime("%d %b %Y") }}. <a href="/investments/trades/{{ trade.id }}/edit">Change it on the trade</a>.</p>
+      <p class="muted small">{{ _("Linked to an investment") }}: {{ trade.side_label | lower }} {{ _("of") }} {{ trade.asset.name }} {{ _("on") }} {{ trade.date | dt("%d %b %Y") }}. <a href="/investments/trades/{{ trade.id }}/edit">{{ _("Change it on the trade") }}</a>.</p>
       {% else %}
-            <label>Transfer with another account
+            <label>{{ _("Transfer with another account") }}
         <select name="transfer_account_id">
-          <option value="">(not a transfer)</option>
-          {% for a in accounts %}<option value="{{ a.id }}" {% if transfer_account_id == a.id %}selected{% endif %}>{{ "To" if t.amount < 0 else "From" }} {{ a.name }}</option>{% endfor %}
+          <option value="">({{ _("not a transfer") }})</option>
+          {% for a in accounts %}<option value="{{ a.id }}" {% if transfer_account_id == a.id %}selected{% endif %}>{{ _("To") if t.amount < 0 else _("From") }} {{ a.name }}</option>{% endfor %}
         </select>
-        <small class="muted">E.g. a cash withdrawal to Cash, or a card payment to the credit card. If that account already has the matching line (within {{ 7 }} days), it's linked; otherwise it's added there. Transfers are left out of Spending.</small>
+        <small class="muted">{{ _("E.g. a cash withdrawal to Cash, or a card payment to the credit card. If that account already has the matching line (within") }} {{ 7 }} {{ _("days), it's linked; otherwise it's added there. Transfers are left out of Spending.") }}</small>
       </label>
       {% endif %}
-      {% if t.description %}<small class="muted">Bank: {{ t.description }}</small>{% endif %}
+      {% if t.description %}<small class="muted">{{ _("Bank") }}: {{ t.description }}</small>{% endif %}
       <div class="form-actions">
-        <button type="submit">Save</button>
-        <button type="button" class="secondary outline" hx-get="/transactions/{{ t.id }}/row" hx-target="#tx-{{ t.id }}" hx-swap="outerHTML">Cancel</button>
-        {% if t.source == "manual" %}<button type="button" class="secondary outline danger" hx-post="/transactions/{{ t.id }}/delete" hx-target="#tx-{{ t.id }}" hx-swap="outerHTML">Delete</button>{% endif %}
+        <button type="submit">{{ _("Save") }}</button>
+        <button type="button" class="secondary outline" hx-get="/transactions/{{ t.id }}/row" hx-target="#tx-{{ t.id }}" hx-swap="outerHTML">{{ _("Cancel") }}</button>
+        {% if t.source == "manual" %}<button type="button" class="secondary outline danger" hx-post="/transactions/{{ t.id }}/delete" hx-target="#tx-{{ t.id }}" hx-swap="outerHTML">{{ _("Delete") }}</button>{% endif %}
       </div>
     </form>
   </td>

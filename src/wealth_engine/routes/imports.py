@@ -5,6 +5,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
+from wealth_engine.i18n import L_, _
 from wealth_engine.importers import REGISTRY, ImportFormatError, detect_importer
 from wealth_engine.models import (
     Account,
@@ -30,10 +31,10 @@ router = APIRouter(prefix="/imports")
 MAX_UPLOAD = 20 * 1024 * 1024
 
 STATUS_TABS = [
-    (RowStatus.PENDING, "To review"),
-    (RowStatus.DUPLICATE, "Already imported"),
-    (RowStatus.IGNORED, "Ignored"),
-    (RowStatus.APPROVED, "Approved"),
+    (RowStatus.PENDING, L_("To review")),
+    (RowStatus.DUPLICATE, L_("Already imported")),
+    (RowStatus.IGNORED, L_("Ignored")),
+    (RowStatus.APPROVED, L_("Approved")),
 ]
 
 
@@ -101,13 +102,13 @@ async def upload(request: Request):
     upload_file = form.get("file")
     with request.app.state.session_factory() as session:
         if not isinstance(upload_file, UploadFile) and not hasattr(upload_file, "read"):
-            return _index_page(request, session, "Choose a file to upload.", 422)
+            return _index_page(request, session, _("Choose a file to upload."), 422)
         content = await upload_file.read()
         filename = upload_file.filename or "upload"
         if not content:
-            return _index_page(request, session, "The file is empty.", 422)
+            return _index_page(request, session, _("The file is empty."), 422)
         if len(content) > MAX_UPLOAD:
-            return _index_page(request, session, "The file is larger than 20 MB.", 422)
+            return _index_page(request, session, _("The file is larger than 20 MB."), 422)
 
         importer = REGISTRY.get(form.get("importer") or "") or detect_importer(content, filename)
         if importer is None:
@@ -115,7 +116,7 @@ async def upload(request: Request):
             return _index_page(
                 request,
                 session,
-                f"Couldn't recognise this file. Supported formats: {names}.",
+                _("Couldn't recognise this file. Supported formats: %(names)s.", names=names),
                 422,
             )
         try:
@@ -123,7 +124,7 @@ async def upload(request: Request):
         except ImportFormatError as exc:
             return _index_page(request, session, str(exc), 422)
         if not parsed.rows:
-            return _index_page(request, session, "No transactions found in this file.", 422)
+            return _index_page(request, session, _("No transactions found in this file."), 422)
 
         account = session.get(Account, _int(form.get("account_id")) or 0)
         if account is None:
@@ -170,7 +171,7 @@ def _save_rule(session: Session, rule: CategoryRule, form) -> str | None:
     """Fill a rule from the form; returns an error message or None."""
     keyword = " ".join((form.get("keyword") or "").split())
     if not normalise(keyword):
-        return "Type at least one word for the rule."
+        return _("Type at least one word for the rule.")
     clash = session.scalar(
         select(CategoryRule).where(
             func.lower(CategoryRule.keyword) == keyword.lower(), CategoryRule.id != rule.id
@@ -185,7 +186,7 @@ def _save_rule(session: Session, rule: CategoryRule, form) -> str | None:
     rule.property_id = prop.id if prop and prop.type == "real_estate" else None
     rule.ignore = bool(form.get("ignore"))
     if not rule.ignore and rule.category_id is None and rule.property_id is None:
-        return "Pick a category or a house, or tick Ignore."
+        return _("Pick a category or a house, or tick Ignore.")
     return None
 
 
@@ -311,7 +312,7 @@ async def bulk(request: Request, batch_id: int):
             ).all()
             refresh_suggestions(session, list(pending))
             session.commit()
-            msg = "Suggestions refreshed. Rows you edited by hand were kept."
+            msg = _("Suggestions refreshed. Rows you edited by hand were kept.")
             target = f"/imports/{batch.id}?status=pending&msg={quote(msg)}"
             return RedirectResponse(target, status_code=303)
         if action == "approve_all":
@@ -328,12 +329,12 @@ async def bulk(request: Request, batch_id: int):
                 select(StagedRow).where(StagedRow.batch_id == batch.id, StagedRow.id.in_(ids))
             ).all()
         if not rows:
-            msg = "Select at least one row first."
+            msg = _("Select at least one row first.")
         elif action in ("approve", "approve_all"):
             if form.get("remember") and action == "approve":
                 created = remember(session, [r for r in rows if r.status == RowStatus.PENDING])
             n = approve(session, rows)
-            msg = f"Approved {n} rows: they are now in Transactions."
+            msg = _("Approved %(n)s rows: they are now in Transactions.", n=n)
             if form.get("remember") and action == "approve":
                 msg += f" Saved {created} new rules for next time."
         elif action == "ignore":
@@ -343,7 +344,7 @@ async def bulk(request: Request, batch_id: int):
             if form.get("remember"):
                 remember(session, rows, ignore=True)
             session.commit()
-            msg = f"Ignored {len(rows)} rows."
+            msg = _("Ignored %(n)s rows.", n=len(rows))
             if form.get("remember"):
                 msg += " These merchants will be ignored automatically next time."
         elif action == "restore":
@@ -353,7 +354,7 @@ async def bulk(request: Request, batch_id: int):
                     r.status = RowStatus.PENDING
                     n += 1
             session.commit()
-            msg = f"Moved {n} rows back to To review."
+            msg = _("Moved %(n)s rows back to To review.", n=n)
         elif action == "set":
             category_id = form.get("bulk_category_id") or ""
             property_choice = form.get("bulk_property_id") or ""
@@ -368,12 +369,12 @@ async def bulk(request: Request, batch_id: int):
                     r.notes = form.get("bulk_notes").strip()
                 r.suggestion = "manual"
             session.commit()
-            msg = f"Updated {len(rows)} rows."
+            msg = _("Updated %(n)s rows.", n=len(rows))
             if form.get("remember"):
                 created = remember(session, rows)
                 msg += f" Saved {created} new rules for next time."
         else:
-            msg = "Unknown action."
+            msg = _("Unknown action.")
         target = f"/imports/{batch.id}?status={quote(str(status))}&msg={quote(msg)}"
         if q:
             target += f"&q={quote(q)}"

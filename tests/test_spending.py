@@ -54,19 +54,19 @@ def test_spending_last_365_days_and_filters(client, monkeypatch):
     conta_id, house_id, casa_id, food_id = _setup(client)
     # default: everyday accounts (Conta), last 365 days (2025-04 row is older)
     page = client.get("/spending").text
-    assert "€700.00" in page  # income
-    assert "−€87.34" in page  # expenses: 50 + 25 + 12.34
-    assert "€612.66" in page  # balance
+    assert "€700" in page  # income
+    assert "−€87" in page  # expenses: 50 + 25 + 12.34, rounded
+    assert "€613" in page  # balance
     assert "No category" in page and "Supermercado" in page
     assert 'name="year"' not in page and 'name="month"' not in page
 
     # a category group
     page = client.get(f"/spending?group={casa_id}").text
-    assert "−€75.00" in page and "Rendimento" not in page.split("<tbody>")[-1]
+    assert "−€75" in page and "Rendimento" not in page.split("<tbody>")[-1]
 
     # houses: only rows linked to the flat (kept server-side)
     page = client.get(f"/spending?property={house_id}").text
-    assert "€700.00" in page
+    assert "€700" in page
 
     # group rows link into Transactions; sub-categories open the chart popup
     page = client.get(f"/spending?account={conta_id}").text
@@ -93,9 +93,9 @@ def test_refunds_net_within_a_category(client, monkeypatch):
         )
         session.commit()
     page = client.get("/spending?applied=1").text
-    assert "€700.00" in page  # income unchanged: the refund is not income
-    assert "−€65.00" in page  # supermarket 50 + 25 − 10 = 65
-    assert "€10.00" not in page  # the refund is not listed as income
+    assert "€700" in page  # income unchanged: the refund is not income
+    assert "−€65" in page  # supermarket 50 + 25 − 10 = 65
+    assert ">€10<" not in page  # the refund is not listed as income
 
 
 def test_rolling_twelve_months(client, monkeypatch):
@@ -205,7 +205,7 @@ def test_by_category_table_has_monthly_average_and_change(client, monkeypatch):
     _setup(client)
     page = client.get("/spending").text
     assert "Average<br>a month" in page and "vs year<br>before" in page
-    assert "−€6.25" in page  # food: €75 over 12 months
+    assert "−€6" in page  # food: €75 over 12 months = 6.25, rounded
     assert "▲ +651%" in page  # food: €75 spent vs €9.99 the year before
     assert '<span class="muted small">new</span>' in page  # rent had nothing the year before
     assert "Dec<br>" not in page

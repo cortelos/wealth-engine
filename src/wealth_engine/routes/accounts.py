@@ -7,6 +7,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
 
 from wealth_engine.dates import parse_date
+from wealth_engine.i18n import L_, _
 from wealth_engine.models import (
     ACCOUNT_TYPE_LABELS,
     DEBT_TYPES,
@@ -31,14 +32,18 @@ from wealth_engine.services.properties import apply_rules
 router = APIRouter(prefix="/accounts")
 
 GROUPS = [
-    ("daily", "Daily accounts", "Where you spend and receive money."),
-    ("investment", "Investment accounts", "Brokers, PPRs, crypto and metals."),
+    ("daily", L_("Daily accounts"), L_("Where you spend and receive money.")),
+    ("investment", L_("Investment accounts"), L_("Brokers, PPRs, crypto and metals.")),
     (
         "real_estate",
-        "Real estate",
-        "Your properties at their latest value. Mortgages are under loans.",
+        L_("Real estate"),
+        L_("Your properties at their latest value. Mortgages are under loans."),
     ),
-    ("debt", "Loans and credit cards", "What you owe. Counted as negative in your net worth."),
+    (
+        "debt",
+        L_("Loans and credit cards"),
+        L_("What you owe. Counted as negative in your net worth."),
+    ),
 ]
 
 
@@ -126,20 +131,20 @@ def _validate(form) -> tuple[dict, dict]:
     values = {key: (form.get(key) or "").strip() for key in _blank_values()}
     errors: dict[str, str] = {}
     if not values["name"]:
-        errors["name"] = "Give the account a name."
+        errors["name"] = _("Give the account a name.")
     try:
         account_type = AccountType(values["type"])
     except ValueError:
-        errors["type"] = "Choose a type."
+        errors["type"] = _("Choose a type.")
         account_type = AccountType.CURRENT
     if account_type in FIXED_PURPOSE:
         values["purpose"] = FIXED_PURPOSE[account_type].value
     elif values["purpose"] not in {p.value for p in Purpose}:
-        errors["purpose"] = "Choose daily or investment."
+        errors["purpose"] = _("Choose daily or investment.")
     if values["purpose"] != Purpose.INVESTMENT:
         values["tracking_mode"] = TrackingMode.DETAILED.value
     elif values["tracking_mode"] not in {m.value for m in TrackingMode}:
-        errors["tracking_mode"] = "Choose a tracking mode."
+        errors["tracking_mode"] = _("Choose a tracking mode.")
     try:
         values["opening_cents"] = _signed(account_type, parse_money(values["opening_balance"]))
     except MoneyError as exc:
@@ -147,7 +152,7 @@ def _validate(form) -> tuple[dict, dict]:
     try:
         values["opened_date"] = parse_date(values["opened_on"]) if values["opened_on"] else None
     except ValueError:
-        errors["opened_on"] = "Enter a valid date."
+        errors["opened_on"] = _("Enter a valid date.")
     return values, errors
 
 
@@ -291,7 +296,9 @@ async def add_rule(request: Request, account_id: int):
                 session.add(PropertyRule(property_id=account.id, keyword=keyword))
                 session.commit()
                 tagged = apply_rules(session)
-                message = f"Added “{keyword}”. {tagged} transactions tagged."
+                message = _(
+                    "Added “%(keyword)s”. %(n)s transactions tagged.", keyword=keyword, n=tagged
+                )
         return _rules_response(request, session, account, message)
 
 
@@ -304,9 +311,10 @@ def delete_rule(request: Request, account_id: int, rule_id: int):
             raise HTTPException(status_code=404)
         session.delete(rule)
         session.commit()
-        message = (
-            f"Removed “{rule.keyword}”. Transactions already tagged keep their tag; "
-            "use Re-tag all to recalculate."
+        message = _(
+            "Removed “%(keyword)s”. Transactions already tagged keep their tag; "
+            "use Re-tag all to recalculate.",
+            keyword=rule.keyword,
         )
         return _rules_response(request, session, account, message)
 
@@ -318,7 +326,10 @@ def reapply_rules(request: Request, account_id: int):
         session.execute(Transaction.__table__.update().values(property_id=None))
         tagged = apply_rules(session, only_untagged=False)
         return _rules_response(
-            request, session, account, f"Re-tagged all transactions: {tagged} matched a property."
+            request,
+            session,
+            account,
+            _("Re-tagged all transactions: %(n)s matched a property.", n=tagged),
         )
 
 
@@ -393,7 +404,7 @@ async def add_snapshot(request: Request, account_id: int):
         except MoneyError as exc:
             return _snapshots_response(request, session, account, str(exc), 422)
         except ValueError:
-            return _snapshots_response(request, session, account, "Enter a valid date.", 422)
+            return _snapshots_response(request, session, account, _("Enter a valid date."), 422)
         existing = session.scalar(
             select(BalanceSnapshot).where(
                 BalanceSnapshot.account_id == account.id, BalanceSnapshot.date == snap_date
@@ -407,7 +418,7 @@ async def add_snapshot(request: Request, account_id: int):
             session.commit()
         except IntegrityError:  # pragma: no cover - guarded above
             session.rollback()
-            return _snapshots_response(request, session, account, "Could not save.", 422)
+            return _snapshots_response(request, session, account, _("Could not save."), 422)
         return _snapshots_response(request, session, account, None)
 
 
@@ -451,7 +462,7 @@ async def save_property_details(request: Request, account_id: int):
             try:
                 return parse_date(text)
             except ValueError:
-                errors.append("Enter valid dates.")
+                errors.append(_("Enter valid dates."))
                 return None
 
         details.purchase_date = day("purchase_date")
@@ -464,7 +475,7 @@ async def save_property_details(request: Request, account_id: int):
         loan = session.get(Account, int(loan_id)) if loan_id.isdigit() else None
         details.mortgage_account_id = loan.id if loan and loan.type == AccountType.LOAN else None
         if details.sold_on and details.sale_price is None:
-            errors.append("Enter the sale price, or clear the sale date.")
+            errors.append(_("Enter the sale price, or clear the sale date."))
         if errors:
             session.rollback()
             return RedirectResponse(

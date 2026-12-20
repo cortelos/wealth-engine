@@ -1,12 +1,13 @@
 // Income and expense donuts on the Spending page. Slice colours follow the fixed
 // categorical order; "Others" is always grey. The list beside each chart is its legend.
 (function () {
+  const t = window.t || ((s) => s);
   const dataEl = document.getElementById("pie-data");
   if (!dataEl || !window.Chart) return;
   const pies = JSON.parse(dataEl.textContent);
   const SLOTS = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"];
   const OTHER = "#b8bec7";
-  const euro = new Intl.NumberFormat("en-IE", { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
+  const euro = new Intl.NumberFormat(window.I18N_LOCALE || "en-IE", { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
   const colorsFor = (slices) => slices.map((s, i) => (s.other ? OTHER : SLOTS[i % SLOTS.length]));
 
   // paint the legend swatches with the same colours

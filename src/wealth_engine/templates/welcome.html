@@ -7,7 +7,7 @@
     <header class="home-card-header">
       <a href="{{ card.href }}" class="card-link">{{ card.title }}</a>
       <details class="info-tip">
-        <summary aria-label="How {{ card.title }} is calculated" title="How it's calculated">i</summary>
+        <summary aria-label="{{ _("How %(title)s is calculated", title=card.title) }}" title="{{ _("How it's calculated") }}">i</summary>
         <p>{{ card.hint }}</p>
       </details>
     </header>
@@ -16,9 +16,9 @@
       <tbody>
         {% for r in card.rows %}
         <tr>
-          <td><span class="fresh-dot fresh-{{ r.status }}" role="img" aria-label="{{ {'green': 'Up to date', 'yellow': 'Due', 'red': 'Out of date'}[r.status] }}" title="{{ {'green': 'Up to date', 'yellow': 'Due', 'red': 'Out of date'}[r.status] }}"></span></td>
+          <td><span class="fresh-dot fresh-{{ r.status }}" role="img" aria-label="{{ {'green': _('Up to date'), 'yellow': _('Due'), 'red': _('Out of date')}[r.status] }}" title="{{ {'green': _('Up to date'), 'yellow': _('Due'), 'red': _('Out of date')}[r.status] }}"></span></td>
           <td><a href="{{ r.href }}">{{ r.name }}</a></td>
-          <td class="num muted">{% if r.last %}<span title="{{ r.last.strftime('%d %b %Y') }}">{{ "today" if r.days == 0 else ("1 day ago" if r.days == 1 else r.days ~ " days ago") }}</span>{% else %}never{% endif %}</td>
+          <td class="num muted">{% if r.last %}<span title="{{ r.last | dt('%d %b %Y') }}">{{ _("today") if r.days == 0 else ngettext("%(num)s day ago", "%(num)s days ago", r.days) }}</span>{% else %}{{ _("never") }}{% endif %}</td>
         </tr>
         {% endfor %}
       </tbody>
@@ -27,18 +27,18 @@
     <div class="home-value">
       {% if card.kind == "donut" %}
       <p class="card-value">{{ card.value | money0 }}</p>
-      <span class="home-change muted">last 12 months</span>
+      <span class="home-change muted">{{ _("last 12 months") }}</span>
       {% elif card.kind == "pct" %}
-      <p class="card-value">{{ "%+.1f" | format(card.value) }}%</p>
-      <span class="home-change {{ 'positive' if card.gap >= 0 else 'negative' }}" title="vs your {{ '%g' | format(card.target) }}% target">
-        {{ "▲" if card.gap >= 0 else "▼" }} {{ "%.1f" | format(card.gap | abs) }} pts</span>
+      <p class="card-value">{{ (card.value) | num("%+.1f") }}%</p>
+      <span class="home-change {{ 'positive' if card.gap >= 0 else 'negative' }}" title="{{ _("vs your %(target)s%% target", target=(card.target) | num("%g")) }}">
+        {{ "▲" if card.gap >= 0 else "▼" }} {{ (card.gap | abs) | num("%.1f") }} {{ _("pts") }}</span>
       {% else %}
       {% set c = card.change %}
       {% set good = (c.diff > 0 and card.good_when == "up") or (c.diff < 0 and card.good_when == "down") %}
       <p class="card-value">{{ card.value | money0 }}</p>
       {% if c.diff and c.pct is not none %}
-      <span class="home-change {{ 'positive' if good else 'negative' }}" title="vs a year ago">
-        {{ "▲" if c.diff > 0 else "▼" }} {{ "%+.1f" | format(c.pct) }}%</span>
+      <span class="home-change {{ 'positive' if good else 'negative' }}" title="{{ _("vs a year ago") }}">
+        {{ "▲" if c.diff > 0 else "▼" }} {{ (c.pct) | num("%+.1f") }}%</span>
       {% endif %}
       {% endif %}
     </div>

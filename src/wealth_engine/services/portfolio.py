@@ -15,6 +15,7 @@ from decimal import Decimal
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
+from wealth_engine.i18n import L_, _, format_date
 from wealth_engine.models import Account, Category, Price, Side, TrackingMode, Transaction
 from wealth_engine.services.accounts import (
     AccountBalance,
@@ -26,10 +27,10 @@ from wealth_engine.services.investments import book, build_book, cents, load_tra
 from wealth_engine.services.properties import normalise
 
 CLASSES = [
-    ("real_estate", "Real estate"),
-    ("brokers", "Brokers & PPRs"),
-    ("crypto", "Crypto"),
-    ("metals", "Metals"),
+    ("real_estate", L_("Real estate")),
+    ("brokers", L_("Brokers & PPRs")),
+    ("crypto", L_("Crypto")),
+    ("metals", L_("Metals")),
 ]
 CLASS_LABELS = dict(CLASSES)
 CLASS_OF_TYPE = {
@@ -163,7 +164,7 @@ def build_rows(session: Session) -> list[Row]:
                 row.realised[day.year] = row.realised.get(day.year, 0) + gain
         elif acc.tracking_mode == TrackingMode.BALANCE_ONLY:
             row.put_in = bal.balance
-            row.note = "No value entered yet."
+            row.note = _("No value entered yet.")
         else:  # e.g. savings: interest and fees are income
             for t in plain_txs.get(acc.id, []):
                 if not t.transfer_id:
@@ -183,7 +184,7 @@ def _house(row: Row, acc: Account, lines, by_id: dict[int, AccountBalance]) -> N
     if details and details.mortgage_account_id in by_id:
         row.mortgage = by_id[details.mortgage_account_id]
     if details is None or details.purchase_price is None:
-        row.note = "Add the purchase price to see its gain."
+        row.note = _("Add the purchase price to see its gain.")
         return
     cost = details.purchase_price + (details.purchase_costs or 0) + row.improvements
     if details.sold_on:
@@ -191,7 +192,7 @@ def _house(row: Row, acc: Account, lines, by_id: dict[int, AccountBalance]) -> N
         gain = (details.sale_price or 0) - (details.sale_costs or 0) - cost
         row.realised[details.sold_on.year] = gain
         row.put_in = None
-        row.note = f"Sold on {details.sold_on:%d %b %Y}."
+        row.note = _("Sold on %(date)s.", date=format_date(details.sold_on))
     else:
         row.put_in = cost
 
@@ -284,7 +285,7 @@ class Summary:
         out = []
         for y in self.years():
             cells = {}
-            for key, _ in CLASSES:
+            for key, _label in CLASSES:
                 rows = [r for r in self.rows if r.cls == key]
                 cells[key] = (
                     sum(r.realised_in(y) for r in rows),

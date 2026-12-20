@@ -45,7 +45,7 @@ def test_create_current_account(client):
     assert account.institution.name == "Millennium BCP"
 
     page = client.get(response.headers["location"])
-    assert "€1,500.00" in page.text
+    assert "€1,500" in page.text
 
 
 def test_mortgage_is_stored_negative_and_reduces_net_worth(client):
@@ -63,7 +63,7 @@ def test_mortgage_is_stored_negative_and_reduces_net_worth(client):
 
     page = client.get("/accounts").text
     assert "Loans and credit cards" in page
-    assert "−€198,500.00" in page  # net worth = 1,500 − 200,000
+    assert "−€198,500" in page  # net worth = 1,500 − 200,000
     # Home stops at the end of last month, before these accounts were opened
 
 
@@ -107,8 +107,8 @@ def test_balance_snapshots_track_monthly_change(client):
     client.post(url, data={"date": "2026-11-01", "value": "10.400"})
     response = client.post(url, data={"date": "2026-12-01", "value": "10.900,50"})
     assert response.status_code == 200
-    assert "€10,900.50" in response.text
-    assert "+€500.50" in response.text
+    assert "€10,901" in response.text
+    assert "+€501" in response.text
 
     # same date again corrects the value instead of adding a row
     client.post(url, data={"date": "2026-12-01", "value": "11.000"})
@@ -120,7 +120,7 @@ def test_balance_snapshots_track_monthly_change(client):
             (date(2026, 11, 1), 1040000),
         ]
 
-    assert "€11,000.00" in client.get("/accounts").text
+    assert "€11,000" in client.get("/accounts").text
 
 
 def test_delete_snapshot(client):
@@ -131,7 +131,7 @@ def test_delete_snapshot(client):
         snap_id = session.get(Account, account.id).snapshots[0].id
     response = client.post(f"/accounts/{account.id}/balances/{snap_id}/delete")
     assert response.status_code == 200
-    assert "€1,500.00" in response.text
+    assert "€1,500" in response.text
 
 
 def test_invalid_snapshot_shows_error(client):
@@ -203,4 +203,4 @@ def test_balance_history_hidden_once_account_has_transactions(client):
     page = client.get(f"/accounts/{account.id}").text
     assert "Balance history" not in page
     assert "calculated from the account's 1 transactions" in page
-    assert "€1,490.00" in page
+    assert "€1,490" in page

@@ -353,3 +353,7 @@ table.freshness td:nth-child(2) { white-space: normal; width: 100%; }
 .fresh-green { background: #00b894; }
 .fresh-yellow { background: #f2a600; }
 .fresh-red { background: #d63c3c; }
+
+/* EN | PT switch in the top bar */
+.lang-switch { display: flex; gap: 0.35rem; align-items: center; font-size: 0.85rem; }
+.lang-switch strong { color: var(--pico-primary); }

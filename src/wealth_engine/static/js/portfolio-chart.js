@@ -1,13 +1,14 @@
 // Portfolio page: stacked month-end value by class, with the money put in as a dashed line.
 (function () {
+  const t = window.t || ((s) => s);
   const el = document.getElementById("pf-data");
   const canvas = document.getElementById("pf-chart");
   if (!el || !canvas || !window.Chart) return;
   const data = JSON.parse(el.textContent);
   const COLORS = { real_estate: "#257de0", brokers: "#f47230", crypto: "#00b894", metals: "#f2a600" };
-  const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  const MONTHS = window.I18N_MONTHS || ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   const label = (ym) => MONTHS[+ym.slice(5) - 1] + " " + ym.slice(2, 4);
-  const euro = new Intl.NumberFormat("en-IE", { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
+  const euro = new Intl.NumberFormat(window.I18N_LOCALE || "en-IE", { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
   const text = getComputedStyle(document.body).getPropertyValue("--pico-muted-color") || "#666";
   let chart = null;
 
@@ -36,7 +37,7 @@
     }));
     datasets.push({
       type: "line",
-      label: "Money put in",
+      label: t("Money put in"),
       data: d.put_in.map((v) => v / 100),
       borderColor: "#444",
       borderDash: [6, 4],
@@ -78,7 +79,7 @@
     const t = document.createElement("table");
     t.className = "striped";
     const head = t.createTHead().insertRow();
-    ["Month", ...d.classes.map((c) => c.label), "Total", "Money put in"].forEach((h, i) => {
+    [t("Month"), ...d.classes.map((c) => c.label), t("Total"), t("Money put in")].forEach((h, i) => {
       const th = document.createElement("th");
       th.textContent = h;
       if (i) th.className = "num";
@@ -106,7 +107,7 @@
   toggle.addEventListener("click", () => {
     const box = document.getElementById("pf-table");
     box.hidden = !box.hidden;
-    toggle.textContent = box.hidden ? "Show as a table" : "Hide the table";
+    toggle.textContent = box.hidden ? t("Show as a table") : t("Hide the table");
   });
   draw(0);
 })();

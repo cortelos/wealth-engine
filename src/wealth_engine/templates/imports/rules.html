@@ -1,13 +1,11 @@
 {% extends "base.html" %}
 
-{% block title %}Import rules · {{ app_name }}{% endblock %}
+{% block title %}{{ _("Import rules") }} · {{ app_name }}{% endblock %}
 
 {% block content %}
-<nav aria-label="breadcrumb"><ul><li><a href="/imports">Import</a></li><li>Rules</li></ul></nav>
-<h1>Import rules</h1>
-<p class="muted">A bank line that contains all the words of a rule gets its category and house, or is ignored.
-  Capitals, accents, card numbers and dates don't matter, so "aldi" catches every Aldi. Rules win over your history;
-  when several match, the longest one wins.</p>
+<nav aria-label="{{ _("breadcrumb") }}"><ul><li><a href="/imports">{{ _("Import") }}</a></li><li>{{ _("Rules") }}</li></ul></nav>
+<h1>{{ _("Import rules") }}</h1>
+<p class="muted">{{ _("A bank line that contains all the words of a rule gets its category and house, or is ignored. Capitals, accents, card numbers and dates don't matter, so \"aldi\" catches every Aldi. Rules win over your history; when several match, the longest one wins.") }}</p>
 
 {% if message %}<p class="notice">{{ message }}</p>{% endif %}
 {% if error %}<p class="error-box">{{ error }}</p>{% endif %}
@@ -17,36 +15,36 @@
 </datalist>
 
 <table class="striped import-table rules-table">
-  <thead><tr><th>Words in the bank description</th><th>Category</th><th>House</th><th>Ignore</th><th></th></tr></thead>
+  <thead><tr><th>{{ _("Words in the bank description") }}</th><th>{{ _("Category") }}</th><th>{{ _("House") }}</th><th>{{ _("Ignore") }}</th><th></th></tr></thead>
   <tbody>
     <tr class="new-rule">
-      <td><input form="rule-new" name="keyword" placeholder="New rule, e.g. aldi" required aria-label="Words"></td>
+      <td><input form="rule-new" name="keyword" placeholder="{{ _("New rule, e.g. aldi") }}" required aria-label="{{ _("Words") }}"></td>
       <td>
-        <input form="rule-new" class="cat-pick" list="category-options" placeholder="Search category…" autocomplete="off" aria-label="Category">
+        <input form="rule-new" class="cat-pick" list="category-options" placeholder="{{ _("Search category…") }}" autocomplete="off" aria-label="{{ _("Category") }}">
         <input form="rule-new" type="hidden" class="cat-id" name="category_id" value="">
       </td>
-      <td><select form="rule-new" name="property_id" aria-label="House"><option value="">—</option>{% for p in properties %}<option value="{{ p.id }}">{{ p.name }}</option>{% endfor %}</select></td>
-      <td><input form="rule-new" type="checkbox" name="ignore" value="1" aria-label="Ignore"></td>
-      <td><form id="rule-new" method="post" action="/imports/rules" class="inline"><button type="submit" class="small-button">Add</button></form></td>
+      <td><select form="rule-new" name="property_id" aria-label="{{ _("House") }}"><option value="">—</option>{% for p in properties %}<option value="{{ p.id }}">{{ p.name }}</option>{% endfor %}</select></td>
+      <td><input form="rule-new" type="checkbox" name="ignore" value="1" aria-label="{{ _("Ignore") }}"></td>
+      <td><form id="rule-new" method="post" action="/imports/rules" class="inline"><button type="submit" class="small-button">{{ _("Add") }}</button></form></td>
     </tr>
     {% for rule in rules %}
     {% set f = "rule-" ~ rule.id %}
     <tr>
-      <td><input form="{{ f }}" name="keyword" value="{{ rule.keyword }}" required aria-label="Words"></td>
+      <td><input form="{{ f }}" name="keyword" value="{{ rule.keyword }}" required aria-label="{{ _("Words") }}"></td>
       <td>
-        <input form="{{ f }}" class="cat-pick" list="category-options" value="{{ rule.category.full_name if rule.category else '' }}" placeholder="Search category…" autocomplete="off" aria-label="Category">
+        <input form="{{ f }}" class="cat-pick" list="category-options" value="{{ rule.category.full_name if rule.category else '' }}" placeholder="{{ _("Search category…") }}" autocomplete="off" aria-label="{{ _("Category") }}">
         <input form="{{ f }}" type="hidden" class="cat-id" name="category_id" value="{{ rule.category_id or '' }}">
       </td>
-      <td><select form="{{ f }}" name="property_id" aria-label="House"><option value="">—</option>{% for p in properties %}<option value="{{ p.id }}" {% if rule.property_id == p.id %}selected{% endif %}>{{ p.name }}</option>{% endfor %}</select></td>
-      <td><input form="{{ f }}" type="checkbox" name="ignore" value="1" {% if rule.ignore %}checked{% endif %} aria-label="Ignore"></td>
+      <td><select form="{{ f }}" name="property_id" aria-label="{{ _("House") }}"><option value="">—</option>{% for p in properties %}<option value="{{ p.id }}" {% if rule.property_id == p.id %}selected{% endif %}>{{ p.name }}</option>{% endfor %}</select></td>
+      <td><input form="{{ f }}" type="checkbox" name="ignore" value="1" {% if rule.ignore %}checked{% endif %} aria-label="{{ _("Ignore") }}"></td>
       <td class="nowrap">
-        <form id="{{ f }}" method="post" action="/imports/rules/{{ rule.id }}" class="inline"><button type="submit" class="small-button secondary">Save</button></form>
-        <form method="post" action="/imports/rules/{{ rule.id }}/delete" class="inline"><button class="link-button" type="submit">Delete</button></form>
+        <form id="{{ f }}" method="post" action="/imports/rules/{{ rule.id }}" class="inline"><button type="submit" class="small-button secondary">{{ _("Save") }}</button></form>
+        <form method="post" action="/imports/rules/{{ rule.id }}/delete" class="inline"><button class="link-button" type="submit">{{ _("Delete") }}</button></form>
       </td>
     </tr>
     {% endfor %}
   </tbody>
 </table>
-{% if not rules %}<p class="muted">No rules yet. Add one above, or tick "Remember as rules" while reviewing an import.</p>{% endif %}
+{% if not rules %}<p class="muted">{{ _("No rules yet. Add one above, or tick \"Remember as rules\" while reviewing an import.") }}</p>{% endif %}
 <script src="{{ url_for('static', path='js/category-pick.js') }}?v={{ asset_version('js/category-pick.js') }}"></script>
 {% endblock %}

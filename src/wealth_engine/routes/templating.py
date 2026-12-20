@@ -1,9 +1,20 @@
 from fastapi import Request
 from fastapi.templating import Jinja2Templates
+from markupsafe import Markup
 
 from wealth_engine import __version__
 from wealth_engine.config import PACKAGE_DIR
-from wealth_engine.money import cents_to_input, format_money, format_money_whole
+from wealth_engine.i18n import (
+    HTML_LANG,
+    LANGUAGES,
+    MONTHS,
+    N_,
+    format_date,
+    get_language,
+    gettext,
+    plural_form,
+)
+from wealth_engine.money import cents_to_input, format_money, format_money_whole, format_number
 from wealth_engine.services.suggest import contract_key
 
 templates = Jinja2Templates(directory=PACKAGE_DIR / "templates")
@@ -11,7 +22,72 @@ templates.env.globals["app_version"] = __version__
 templates.env.filters["money"] = format_money
 templates.env.filters["money0"] = format_money_whole
 templates.env.filters["cents_input"] = cents_to_input
+templates.env.filters["dt"] = format_date
+templates.env.filters["num"] = format_number
+
+
+def _t(message: str, **values) -> Markup:
+    """Template _(): translations are trusted text (like the template itself); values are
+    escaped."""
+    return Markup(gettext(message)) % values if values else Markup(gettext(message))
+
+
+def _nt(singular: str, plural: str, n: int, **values) -> Markup:
+    values.setdefault("num", n)
+    return Markup(plural_form(singular, plural, n)) % values
+
+
+templates.env.policies["json.dumps_kwargs"] = {"sort_keys": True, "default": str}  # LazyText
+templates.env.globals.update(
+    _=_t,
+    gettext=_t,
+    ngettext=_nt,
+    lang=get_language,
+    html_lang=lambda: HTML_LANG[get_language()],
+    languages=LANGUAGES,
+)
 templates.env.filters["merchant_key"] = contract_key
+
+# Texts used by the chart scripts (static/js). Their translations reach the browser as
+# window.I18N, so window.t("Spent") returns the text in the current language.
+JS_TEXTS = [
+    N_("12-month average"),
+    N_("12-month growth"),
+    N_("Balance"),
+    N_("Balance that month"),
+    N_("Couldn't load this category."),
+    N_("Expenses"),
+    N_("Growth in €"),
+    N_("Hide the table"),
+    N_("Income"),
+    N_("Money put in"),
+    N_("Month"),
+    N_("Nothing in this category for the selected accounts."),
+    N_("Others"),
+    N_("Received"),
+    N_("Received that month"),
+    N_("Received per month, completed months only. Last 12 months average: %s a month."),
+    N_("Show as a table"),
+    N_("Spent"),
+    N_("Spent that month"),
+    N_("Spent per month, completed months only. Last 12 months average: %s a month."),
+    N_("Target %s%"),
+    N_("Total"),
+    N_("Value"),
+]
+JS_LOCALES = {"pt": "pt-PT", "en": "en-IE"}
+
+
+def js_i18n() -> dict:
+    lang = get_language()
+    return {
+        "texts": {text: gettext(text) for text in JS_TEXTS},
+        "months": MONTHS[lang],
+        "locale": JS_LOCALES[lang],
+    }
+
+
+templates.env.globals["js_i18n"] = js_i18n
 
 
 def asset_version(path: str) -> str:
@@ -26,13 +102,13 @@ templates.env.globals["asset_version"] = asset_version
 
 # Sections shown in the navigation.
 NAV_ITEMS = [
-    ("home", "Home", "/"),
-    ("accounts", "Accounts", "/accounts"),
-    ("portfolio", "Portfolio", "/portfolio"),
-    ("investments", "Investments", "/investments"),
-    ("transactions", "Transactions", "/transactions"),
-    ("spending", "Spending", "/spending"),
-    ("imports", "Import", "/imports"),
+    ("home", N_("Home"), "/"),
+    ("accounts", N_("Accounts"), "/accounts"),
+    ("portfolio", N_("Portfolio"), "/portfolio"),
+    ("investments", N_("Investments"), "/investments"),
+    ("transactions", N_("Transactions"), "/transactions"),
+    ("spending", N_("Spending"), "/spending"),
+    ("imports", N_("Import"), "/imports"),
 ]
 
 

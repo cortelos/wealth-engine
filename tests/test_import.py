@@ -68,7 +68,7 @@ def test_import_dry_run_then_commit_then_rerun(client, tmp_path):
 
     # balance = opening + transactions
     page = client.get("/accounts").text
-    assert "€8,244.35" in page  # 1000 − 105.86 + 700 + 23.53 + 6626.68
+    assert "€8,244" in page  # 1000 − 105.86 + 700 + 23.53 + 6626.68
 
     expenses = client.get(f"/transactions?account={account_id}").text
     assert "Casa › Supermercado" in expenses
@@ -114,15 +114,15 @@ def test_property_rules_tag_transactions(client, tmp_path):
 
     page = client.get(f"/accounts/{prop_id}").text
     assert "Income and costs" in page
-    assert "€1,200.00" in page  # 500 + 700 income
-    assert "−€40.00" in page
+    assert "€1,200" in page  # 500 + 700 income
+    assert "−€40" in page
 
     listing = client.get(f"/transactions?property={prop_id}").text
     assert "3 transactions" in listing
 
     # tagged rent stays in the current account's balance, not the property's value
     accounts_page = client.get("/accounts").text
-    assert "€150,000.00" in accounts_page
+    assert "€150,000" in accounts_page
     assert client.get(f"/transactions?account={account_id}").status_code == 200
 
     retag = client.post(f"/accounts/{prop_id}/rules/apply")

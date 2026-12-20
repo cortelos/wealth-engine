@@ -16,6 +16,7 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from wealth_engine.db import Base
+from wealth_engine.i18n import L_
 
 
 class AssetKind(StrEnum):
@@ -27,11 +28,11 @@ class AssetKind(StrEnum):
 
 
 ASSET_KIND_LABELS = {
-    AssetKind.GOLD: "Gold",
-    AssetKind.SILVER: "Silver",
-    AssetKind.CRYPTO: "Crypto",
-    AssetKind.STOCK: "Stock / ETF",
-    AssetKind.OTHER: "Other",
+    AssetKind.GOLD: L_("Gold"),
+    AssetKind.SILVER: L_("Silver"),
+    AssetKind.CRYPTO: L_("Crypto"),
+    AssetKind.STOCK: L_("Stock / ETF"),
+    AssetKind.OTHER: L_("Other"),
 }
 
 DEFAULT_UNITS = {"gold": "g", "silver": "g", "crypto": "", "stock": "share", "other": "unit"}
@@ -45,10 +46,10 @@ class Side(StrEnum):
 
 
 SIDE_LABELS = {
-    Side.BUY: "Buy",
-    Side.SELL: "Sell",
-    Side.TRANSFER_IN: "Moved in",
-    Side.TRANSFER_OUT: "Moved out",
+    Side.BUY: L_("Buy"),
+    Side.SELL: L_("Sell"),
+    Side.TRANSFER_IN: L_("Moved in"),
+    Side.TRANSFER_OUT: L_("Moved out"),
 }
 
 
@@ -66,7 +67,7 @@ class Asset(Base):
 
     @property
     def kind_label(self) -> str:
-        return ASSET_KIND_LABELS.get(AssetKind(self.kind), self.kind)
+        return str(ASSET_KIND_LABELS.get(AssetKind(self.kind), self.kind))
 
 
 class Trade(Base):
@@ -111,7 +112,7 @@ class Trade(Base):
 
     @property
     def side_label(self) -> str:
-        return SIDE_LABELS.get(Side(self.side), self.side)
+        return str(SIDE_LABELS.get(Side(self.side), self.side))
 
     @property
     def unit_price(self) -> Decimal | None:

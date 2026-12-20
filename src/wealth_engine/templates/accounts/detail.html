@@ -3,25 +3,25 @@
 {% block title %}{{ account.name }} · {{ app_name }}{% endblock %}
 
 {% block content %}
-<nav aria-label="breadcrumb"><ul><li><a href="/accounts">Accounts</a></li><li>{{ account.name }}</li></ul></nav>
+<nav aria-label="{{ _("breadcrumb") }}"><ul><li><a href="/accounts">{{ _("Accounts") }}</a></li><li>{{ account.name }}</li></ul></nav>
 
 <div class="page-head">
   <div>
-    <h1>{{ account.name }}{% if account.archived %} <span class="badge">Archived</span>{% endif %}</h1>
+    <h1>{{ account.name }}{% if account.archived %} <span class="badge">{{ _("Archived") }}</span>{% endif %}</h1>
     <p class="muted">
       {{ account.type_label }}{% if account.institution %} · {{ account.institution.name }}{% endif %}
-      · {{ "Investment" if account.purpose == "investment" else "Daily" }}
-      {% if account.purpose == "investment" %} · {{ "Value only" if account.tracking_mode == "balance_only" else "Detailed" }}{% endif %}
+      · {{ _("Investment") if account.purpose == "investment" else _("Daily") }}
+      {% if account.purpose == "investment" %} · {{ _("Value only") if account.tracking_mode == "balance_only" else _("Detailed") }}{% endif %}
     </p>
   </div>
   <div class="actions">
-    {% if tx_count %}<a href="/transactions?account={{ account.id }}" role="button" class="secondary outline">Transactions</a>
-    {% elif not is_property %}<a href="/transactions/new?account={{ account.id }}" role="button" class="secondary outline">+ Transaction</a>{% endif %}
-    {% if is_property %}<a href="/transactions?property={{ account.id }}" role="button" class="secondary outline">Transactions</a>{% endif %}
-    {% if can_trade %}<a href="/investments/trades/new?account={{ account.id }}" role="button">+ Add trade</a>{% endif %}
-    <a href="/accounts/{{ account.id }}/edit" role="button" class="secondary outline">Edit</a>
+    {% if tx_count %}<a href="/transactions?account={{ account.id }}" role="button" class="secondary outline">{{ _("Transactions") }}</a>
+    {% elif not is_property %}<a href="/transactions/new?account={{ account.id }}" role="button" class="secondary outline">{{ _("+ Transaction") }}</a>{% endif %}
+    {% if is_property %}<a href="/transactions?property={{ account.id }}" role="button" class="secondary outline">{{ _("Transactions") }}</a>{% endif %}
+    {% if can_trade %}<a href="/investments/trades/new?account={{ account.id }}" role="button">{{ _("+ Add trade") }}</a>{% endif %}
+    <a href="/accounts/{{ account.id }}/edit" role="button" class="secondary outline">{{ _("Edit") }}</a>
     <form method="post" action="/accounts/{{ account.id }}/archive" class="inline">
-      <button type="submit" class="secondary outline">{{ "Restore" if account.archived else "Archive" }}</button>
+      <button type="submit" class="secondary outline">{{ _("Restore") if account.archived else _("Archive") }}</button>
     </form>
   </div>
 </div>
@@ -34,38 +34,38 @@
 
 {% if trades %}
 <section>
-  <h2>Holdings</h2>
+  <h2>{{ _("Holdings") }}</h2>
   {% if holdings %}
   <table class="striped">
-    <thead><tr><th>Asset</th><th class="num">Quantity</th><th class="num">Invested</th><th class="num">Price</th><th class="num">Value now</th><th class="num">Gain</th></tr></thead>
+    <thead><tr><th>{{ _("Asset") }}</th><th class="num">{{ _("Quantity") }}</th><th class="num">{{ _("Invested") }}</th><th class="num">{{ _("Price") }}</th><th class="num">{{ _("Value now") }}</th><th class="num">{{ _("Gain") }}</th></tr></thead>
     <tbody>
       {% for h in holdings %}
       <tr>
         <td><a href="/investments/assets/{{ h.asset.id }}">{{ h.asset.name }}</a></td>
         <td class="num">{{ h.quantity | qty }} {{ h.asset.unit }}</td>
-        <td class="num">{{ h.cost | money }}</td>
-        <td class="num">{% if h.price %}{{ h.price.price | price }}<br><small class="muted">{{ h.price.date.strftime("%d %b %Y") }}</small>{% else %}<span class="muted">none</span>{% endif %}</td>
-        <td class="num">{{ h.value | money if h.value is not none else "" }}</td>
-        <td class="num">{% if h.gain is not none %}<span class="{{ 'positive' if h.gain > 0 else ('negative' if h.gain < 0 else '') }}">{{ "+" if h.gain > 0 else "" }}{{ h.gain | money }}</span>{% endif %}</td>
+        <td class="num">{{ h.cost | money0 }}</td>
+        <td class="num">{% if h.price %}{{ h.price.price | price }}<br><small class="muted">{{ h.price.date | dt("%d %b %Y") }}</small>{% else %}<span class="muted">{{ _("none") }}</span>{% endif %}</td>
+        <td class="num">{{ h.value | money0 if h.value is not none else "" }}</td>
+        <td class="num">{% if h.gain is not none %}<span class="{{ 'positive' if h.gain > 0 else ('negative' if h.gain < 0 else '') }}">{{ "+" if h.gain > 0 else "" }}{{ h.gain | money0 }}</span>{% endif %}</td>
       </tr>
       {% endfor %}
     </tbody>
   </table>
   {% else %}
-  <p class="muted">Everything has been sold or moved out.</p>
+  <p class="muted">{{ _("Everything has been sold or moved out.") }}</p>
   {% endif %}
-  <h2>Trades</h2>
+  <h2>{{ _("Trades") }}</h2>
   <table class="striped">
-    <thead><tr><th>Date</th><th>Type</th><th>Asset</th><th class="num">Quantity</th><th class="num">Total</th><th></th></tr></thead>
+    <thead><tr><th>{{ _("Date") }}</th><th>{{ _("Type") }}</th><th>{{ _("Asset") }}</th><th class="num">{{ _("Quantity") }}</th><th class="num">{{ _("Total") }}</th><th></th></tr></thead>
     <tbody>
       {% for t in trades %}
       <tr>
-        <td class="nowrap">{{ t.date.strftime("%d %b %Y") }}</td>
+        <td class="nowrap">{{ t.date | dt("%d %b %Y") }}</td>
         <td>{{ t.side_label }}</td>
         <td><a href="/investments/assets/{{ t.asset.id }}">{{ t.asset.name }}</a></td>
         <td class="num">{{ t.quantity | qty }} {{ t.asset.unit }}</td>
-        <td class="num">{% if t.side in ("buy", "sell") %}{{ t.total_cents | money }}{% endif %}</td>
-        <td class="num">{% if t.side in ("buy", "sell") %}<a href="/investments/trades/{{ t.id }}/edit">Edit</a>{% endif %}</td>
+        <td class="num">{% if t.side in ("buy", "sell") %}{{ t.total_cents | money0 }}{% endif %}</td>
+        <td class="num">{% if t.side in ("buy", "sell") %}<a href="/investments/trades/{{ t.id }}/edit">{{ _("Edit") }}</a>{% endif %}</td>
       </tr>
       {% endfor %}
     </tbody>
@@ -75,32 +75,32 @@
 
 {% if is_property %}
 <section id="details">
-  <h2>Purchase, mortgage and sale</h2>
-  <p class="muted">Used on the Portfolio page: the gain is the value minus the purchase price, purchase costs and the Manutenção tagged to this house. The equity is the value minus the linked mortgage.</p>
+  <h2>{{ _("Purchase, mortgage and sale") }}</h2>
+  <p class="muted">{{ _("Used on the Portfolio page: the gain is the value minus the purchase price, purchase costs and the Manutenção tagged to this house. The equity is the value minus the linked mortgage.") }}</p>
   {% if details_error %}<p class="error-box" role="alert">{{ details_error }}</p>{% endif %}
-  {% if details_saved %}<p class="notice" role="status">Saved.</p>{% endif %}
+  {% if details_saved %}<p class="notice" role="status">{{ _("Saved.") }}</p>{% endif %}
   <form method="post" action="/accounts/{{ account.id }}/property-details" class="account-form">
     <div class="grid">
-      <label>Bought on <input type="date" name="purchase_date" value="{{ details.purchase_date.isoformat() if details and details.purchase_date else '' }}"></label>
-      <label>Purchase price (€) <input name="purchase_price" inputmode="decimal" value="{{ details.purchase_price | cents_input if details and details.purchase_price is not none else '' }}" placeholder="e.g. 120.000,00"></label>
-      <label>Purchase costs (€) <input name="purchase_costs" inputmode="decimal" value="{{ details.purchase_costs | cents_input if details and details.purchase_costs else '' }}" placeholder="IMT, stamp duty, notary"></label>
+      <label>{{ _("Bought on") }} <input type="date" name="purchase_date" value="{{ details.purchase_date.isoformat() if details and details.purchase_date else '' }}"></label>
+      <label>{{ _("Purchase price (€") }}) <input name="purchase_price" inputmode="decimal" value="{{ details.purchase_price | cents_input if details and details.purchase_price is not none else '' }}" placeholder="e.g. 120.000,00"></label>
+      <label>{{ _("Purchase costs (€") }}) <input name="purchase_costs" inputmode="decimal" value="{{ details.purchase_costs | cents_input if details and details.purchase_costs else '' }}" placeholder="{{ _("IMT, stamp duty, notary") }}"></label>
     </div>
-    <label>Mortgage
+    <label>{{ _("Mortgage") }}
       <select name="mortgage_account_id">
-        <option value="">(none)</option>
+        <option value="">({{ _("none") }})</option>
         {% for l in loans %}<option value="{{ l.id }}" {% if details and details.mortgage_account_id == l.id %}selected{% endif %}>{{ l.name }}</option>{% endfor %}
       </select>
     </label>
     <details {% if details and details.sold_on %}open{% endif %}>
-      <summary>Sold?</summary>
+      <summary>{{ _("Sold?") }}</summary>
       <div class="grid">
-        <label>Sold on <input type="date" name="sold_on" value="{{ details.sold_on.isoformat() if details and details.sold_on else '' }}"></label>
-        <label>Sale price (€) <input name="sale_price" inputmode="decimal" value="{{ details.sale_price | cents_input if details and details.sale_price is not none else '' }}"></label>
-        <label>Selling costs (€) <input name="sale_costs" inputmode="decimal" value="{{ details.sale_costs | cents_input if details and details.sale_costs else '' }}" placeholder="agency, taxes"></label>
+        <label>{{ _("Sold on") }} <input type="date" name="sold_on" value="{{ details.sold_on.isoformat() if details and details.sold_on else '' }}"></label>
+        <label>{{ _("Sale price (€") }}) <input name="sale_price" inputmode="decimal" value="{{ details.sale_price | cents_input if details and details.sale_price is not none else '' }}"></label>
+        <label>{{ _("Selling costs (€") }}) <input name="sale_costs" inputmode="decimal" value="{{ details.sale_costs | cents_input if details and details.sale_costs else '' }}" placeholder="{{ _("agency, taxes") }}"></label>
       </div>
-      <small class="muted">A sold house is worth €0 from then on, and its gain counts as realised in the year of the sale.</small>
+      <small class="muted">{{ _("A sold house is worth €0 from then on, and its gain counts as realised in the year of the sale.") }}</small>
     </details>
-    <button type="submit">Save</button>
+    <button type="submit">{{ _("Save") }}</button>
   </form>
 </section>
 

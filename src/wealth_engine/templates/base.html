@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="light">
+<html lang="{{ html_lang() }}" data-theme="light">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -8,6 +8,13 @@
   <link rel="stylesheet" href="{{ url_for('static', path='vendor/pico.min.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', path='css/app.css') }}?v={{ asset_version('css/app.css') }}">
   <script src="{{ url_for('static', path='vendor/htmx.min.js') }}" defer></script>
+  {% set i18n = js_i18n() %}
+  <script>
+    window.I18N = {{ i18n.texts | tojson }};
+    window.t = (s) => (window.I18N && window.I18N[s]) || s;
+    window.I18N_MONTHS = {{ i18n.months | tojson }};
+    window.I18N_LOCALE = {{ i18n.locale | tojson }};
+  </script>
 </head>
 <body>
   <header class="app-header">
@@ -22,8 +29,9 @@
       </ul>
       <ul>
         {% for key, label, href in nav_items %}
-        <li><a href="{{ href }}"{% if key == active %} aria-current="page"{% endif %}>{{ label }}</a></li>
+        <li><a href="{{ href }}"{% if key == active %} aria-current="page"{% endif %}>{{ _(label) }}</a></li>
         {% endfor %}
+        <li class="lang-switch">{% for code, name in languages.items() %}{% if not loop.first %}<span aria-hidden="true">|</span>{% endif %}{% if code == lang() %}<strong aria-current="true">{{ name }}</strong>{% else %}<a href="/lang/{{ code }}" hreflang="{{ code }}">{{ name }}</a>{% endif %}{% endfor %}</li>
       </ul>
     </nav>
   </header>
@@ -33,7 +41,7 @@
   </main>
 
   <footer class="container app-footer">
-    <small>{{ app_name }} v{{ app_version }} · Your data stays on this computer.</small>
+    <small>{{ app_name }} v{{ app_version }} · {{ _("Your data stays on this computer.") }}</small>
   </footer>
 </body>
 </html>

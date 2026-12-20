@@ -75,7 +75,7 @@ def test_transfer_creates_other_side_and_unlink_removes_it(client):
     r = client.post(
         f"/transactions/{withdrawal}", data={"notes": "ATM", "transfer_account_id": cash}
     )
-    assert "Added +200.00 € to Cash" in r.text and "⇄ to Cash" in r.text
+    assert "Added €200.00 to Cash" in r.text and "⇄ to Cash" in r.text
     (side,) = _txs(client, cash)
     assert side.amount == 20000 and side.source == "transfer"
     with client.app.state.session_factory() as session:

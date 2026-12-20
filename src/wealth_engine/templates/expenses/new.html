@@ -1,52 +1,52 @@
 {% extends "base.html" %}
 
-{% block title %}New transaction · {{ app_name }}{% endblock %}
+{% block title %}{{ _("New transaction") }} · {{ app_name }}{% endblock %}
 
 {% block content %}
 <div class="page-head">
-  <h1>New transaction</h1>
-  <p class="muted">For money that has no statement to import, like cash. Use "Transfer with" to move money between your accounts, e.g. a withdrawal from the bank into Cash.</p>
+  <h1>{{ _("New transaction") }}</h1>
+  <p class="muted">{{ _("For money that has no statement to import, like cash. Use \"Transfer with\" to move money between your accounts, e.g. a withdrawal from the bank into Cash.") }}</p>
 </div>
 
 <form method="post" action="/transactions/new" class="account-form">
   {% if error %}<p class="error-box" role="alert">{{ error }}</p>{% endif %}
   <div class="grid">
-    <label>Account
+    <label>{{ _("Account") }}
       <select name="account_id" required>
-        <option value="">Choose…</option>
+        <option value="">{{ _("Choose…") }}</option>
         {% for a in accounts %}<option value="{{ a.id }}" {% if values.account == a.id %}selected{% endif %}>{{ a.name }}</option>{% endfor %}
       </select>
     </label>
-    <label>Date <input type="date" name="date" value="{{ values.date }}" required></label>
-    <label>Amount (negative = money out)
+    <label>{{ _("Date") }} <input type="date" name="date" value="{{ values.date }}" required></label>
+    <label>{{ _("Amount (negative = money out") }})
       <input name="amount" value="{{ values.amount or '' }}" inputmode="decimal" placeholder="e.g. -12,50" required>
     </label>
   </div>
-  <label>Notes <input name="notes" value="{{ values.notes or '' }}" placeholder="What was it?"></label>
+  <label>{{ _("Notes") }} <input name="notes" value="{{ values.notes or '' }}" placeholder="{{ _("What was it?") }}"></label>
   <div class="grid">
-    <label>Category
+    <label>{{ _("Category") }}
       <select name="category_id">
-        <option value="">(none)</option>
+        <option value="">({{ _("none") }})</option>
         {% for c in categories %}<option value="{{ c.id }}" {% if values.category_id == c.id | string %}selected{% endif %}>{{ c.full_name }}</option>{% endfor %}
       </select>
     </label>
-    <label>House
+    <label>{{ _("House") }}
       <select name="property_id">
-        <option value="">(none)</option>
+        <option value="">({{ _("none") }})</option>
         {% for p in properties %}<option value="{{ p.id }}" {% if values.property_id == p.id | string %}selected{% endif %}>{{ p.name }}</option>{% endfor %}
       </select>
     </label>
-    <label>Transfer with
+    <label>{{ _("Transfer with") }}
       <select name="transfer_account_id">
-        <option value="">(not a transfer)</option>
+        <option value="">({{ _("not a transfer") }})</option>
         {% for a in accounts %}<option value="{{ a.id }}" {% if values.transfer_account_id == a.id | string %}selected{% endif %}>{{ a.name }}</option>{% endfor %}
       </select>
-      <small class="muted">The other side is added there, or linked if it's already there.</small>
+      <small class="muted">{{ _("The other side is added there, or linked if it's already there.") }}</small>
     </label>
   </div>
   <div class="form-actions">
-    <button type="submit">Save</button>
-    <a href="/transactions" role="button" class="secondary outline">Cancel</a>
+    <button type="submit">{{ _("Save") }}</button>
+    <a href="/transactions" role="button" class="secondary outline">{{ _("Cancel") }}</a>
   </div>
 </form>
 {% endblock %}

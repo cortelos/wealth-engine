@@ -10,6 +10,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
 from wealth_engine.dates import parse_date
+from wealth_engine.i18n import _, format_date
 from wealth_engine.models import (
     ASSET_KIND_LABELS,
     DEFAULT_UNITS,
@@ -21,7 +22,7 @@ from wealth_engine.models import (
     TrackingMode,
     Trade,
 )
-from wealth_engine.money import MoneyError, cents_to_input, parse_money
+from wealth_engine.money import MoneyError, cents_to_input, format_money, parse_money
 from wealth_engine.routes.templating import base_context, templates
 from wealth_engine.services.accounts import list_balances
 from wealth_engine.services.investments import (
@@ -177,13 +178,13 @@ async def create_asset(request: Request):
     with request.app.state.session_factory() as session:
         error = None
         if not values["name"]:
-            error = "Give the asset a name, e.g. Gold or Bitcoin (BTC)."
+            error = _("Give the asset a name, e.g. Gold or Bitcoin (BTC).")
         elif values["kind"] not in {k.value for k in AssetKind}:
-            error = "Choose a kind."
+            error = _("Choose a kind.")
         elif not values["unit"]:
-            error = "Give the unit you count it in, e.g. g or BTC."
+            error = _("Give the unit you count it in, e.g. g or BTC.")
         elif session.scalar(select(Asset).where(Asset.name == values["name"])):
-            error = f"There is already an asset called “{values['name']}”."
+            error = _("There is already an asset called “%(name)s”.", name=values["name"])
         if error:
             context = _assets_context(request, session, values, error)
             return templates.TemplateResponse(
@@ -220,7 +221,7 @@ async def add_price(request: Request, asset_id: int):
             price = parse_price(form.get("price") or "")
             day = parse_date(form.get("date") or "") if form.get("date") else date.today()
         except ValueError as exc:
-            message = str(exc) if isinstance(exc, QuantityError) else "Enter a valid date."
+            message = str(exc) if isinstance(exc, QuantityError) else _("Enter a valid date.")
             if back == "/investments/assets":
                 context = _assets_context(request, session, price_error=(asset.id, message))
                 return templates.TemplateResponse(
@@ -297,9 +298,9 @@ async def edit_asset(request: Request, asset_id: int):
         unit = (form.get("unit") or "").strip()
         error = None
         if not name or not unit:
-            error = "Name and unit can't be empty."
+            error = _("Name and unit can't be empty.")
         elif session.scalar(select(Asset).where(Asset.name == name, Asset.id != asset.id)):
-            error = f"There is already an asset called “{name}”."
+            error = _("There is already an asset called “%(name)s”.", name=name)
         if error:
             context = _asset_context(request, session, asset, edit_error=error)
             return templates.TemplateResponse(
@@ -319,7 +320,7 @@ def delete_asset(request: Request, asset_id: int):
     with request.app.state.session_factory() as session:
         asset = _get_asset(session, asset_id)
         if session.scalar(select(Trade.id).where(Trade.asset_id == asset.id).limit(1)):
-            raise HTTPException(status_code=400, detail="Delete its trades first.")
+            raise HTTPException(status_code=400, detail=_("Delete its trades first."))
         session.delete(asset)
         session.commit()
     return RedirectResponse("/investments/assets", status_code=303)
@@ -349,15 +350,15 @@ def _read_trade_form(form) -> tuple[dict, dict, dict]:
     parsed["account_id"] = _int(values["account_id"])
     parsed["asset_id"] = _int(values["asset_id"])
     if not parsed["account_id"]:
-        errors["account_id"] = "Choose the account that holds it."
+        errors["account_id"] = _("Choose the account that holds it.")
     if not parsed["asset_id"]:
-        errors["asset_id"] = "Choose the asset."
+        errors["asset_id"] = _("Choose the asset.")
     if values["side"] not in (Side.BUY, Side.SELL):
-        errors["side"] = "Choose buy or sell."
+        errors["side"] = _("Choose buy or sell.")
     try:
         parsed["date"] = parse_date(values["date"])
     except ValueError:
-        errors["date"] = "Enter a valid date."
+        errors["date"] = _("Enter a valid date.")
     try:
         parsed["quantity"] = parse_quantity(values["quantity"])
     except QuantityError as exc:
@@ -365,7 +366,7 @@ def _read_trade_form(form) -> tuple[dict, dict, dict]:
     try:
         parsed["total"] = abs(parse_money(values["total"]))
         if parsed["total"] == 0:
-            errors["total"] = "Enter what you paid or received."
+            errors["total"] = _("Enter what you paid or received.")
     except MoneyError as exc:
         errors["total"] = str(exc)
     try:
@@ -385,8 +386,16 @@ def _apply_payment(session, trade: Trade, pay: str) -> str | None:
         if account is not None and account.id != trade.account_id:
             tx, created = link_payment(session, trade, account)
             if created:
-                return f"Added {tx.amount / 100:+,.2f} € to {account.name}."
-            return f"Linked to the matching line in {account.name} ({tx.date:%d %b %Y})."
+                return _(
+                    "Added %(amount)s to %(account)s.",
+                    amount=format_money(tx.amount),
+                    account=account.name,
+                )
+            return _(
+                "Linked to the matching line in %(account)s (%(date)s).",
+                account=account.name,
+                date=format_date(tx.date),
+            )
     return None
 
 
@@ -409,11 +418,11 @@ def _save_trade(request, session, form, trade: Trade | None):
     account = session.get(Account, parsed["account_id"] or 0)
     asset = session.get(Asset, parsed["asset_id"] or 0)
     if parsed["account_id"] and account is None:
-        errors["account_id"] = "Choose the account that holds it."
+        errors["account_id"] = _("Choose the account that holds it.")
     if parsed["asset_id"] and asset is None:
-        errors["asset_id"] = "Choose the asset."
+        errors["asset_id"] = _("Choose the asset.")
     if not errors and parsed["fee"] > parsed["total"] and values["side"] == Side.BUY:
-        errors["fee"] = "The fee is part of the total, so it can't be bigger."
+        errors["fee"] = _("The fee is part of the total, so it can't be bigger.")
     if errors:
         context = _trade_form_context(request, session, values, errors, trade)
         return templates.TemplateResponse(
@@ -507,7 +516,7 @@ def remove_trade(request: Request, trade_id: int):
             session.rollback()
             raise HTTPException(
                 status_code=400,
-                detail=f"Can't delete it: a later sale needs these units. {exc}",
+                detail=_("Can't delete it: a later sale needs these units.") + f" {exc}",
             ) from exc
         session.commit()
     return RedirectResponse(f"/investments/assets/{asset_id}", status_code=303)
@@ -582,11 +591,11 @@ async def create_move(request: Request):
         except QuantityError as exc:
             error = str(exc)
         except ValueError:
-            error = "Enter a valid date."
+            error = _("Enter a valid date.")
         if asset is None or src is None or dst is None:
-            error = "Choose the asset and both accounts."
+            error = _("Choose the asset and both accounts.")
         elif src.id == dst.id:
-            error = "Choose two different accounts."
+            error = _("Choose two different accounts.")
         if not error:
             pair = new_pair_id()
             for account, side in ((src, Side.TRANSFER_OUT), (dst, Side.TRANSFER_IN)):

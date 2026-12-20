@@ -16,7 +16,9 @@ from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
+from wealth_engine.i18n import _, get_language
 from wealth_engine.models import Account, Asset, Price, Side, Trade, Transaction
+from wealth_engine.money import _pt_number
 
 MATCH_DAYS = 7
 TRADE_SOURCE = "trade"  # bank lines the app added for a trade (removed again when unlinked)
@@ -35,10 +37,24 @@ class OversellError(ValueError):
         self.held = held
         unit = trade.asset.unit if trade.asset else ""
         super().__init__(
-            f"On {trade.date:%d/%m/%Y} you only held {fmt_qty(held)} {unit} of "
-            f"{trade.asset.name if trade.asset else 'this asset'} in this account, "
-            f"so you can't {'sell' if trade.side == Side.SELL else 'move'} "
-            f"{fmt_qty(trade.quantity)}."
+            (
+                _(
+                    "On %(date)s you only held %(held)s %(unit)s of %(asset)s in this account, "
+                    "so you can't sell %(qty)s."
+                )
+                if trade.side == Side.SELL
+                else _(
+                    "On %(date)s you only held %(held)s %(unit)s of %(asset)s in this account, "
+                    "so you can't move %(qty)s."
+                )
+            )
+            % {
+                "date": f"{trade.date:%d/%m/%Y}",
+                "held": fmt_qty(held),
+                "unit": unit,
+                "asset": trade.asset.name if trade.asset else _("this asset"),
+                "qty": fmt_qty(trade.quantity),
+            }
         )
 
 
@@ -46,7 +62,7 @@ def parse_quantity(text: str) -> Decimal:
     """'31,1' or '31.1' or '0.00012345' -> Decimal. The last , or . is the decimal mark."""
     cleaned = (text or "").strip().replace(" ", "").replace("\u00a0", "")
     if not cleaned:
-        raise QuantityError("Enter a quantity.")
+        raise QuantityError(_("Enter a quantity."))
     if "," in cleaned and "." in cleaned:
         mark = "," if cleaned.rfind(",") > cleaned.rfind(".") else "."
         other = "." if mark == "," else ","
@@ -60,7 +76,7 @@ def parse_quantity(text: str) -> Decimal:
     except InvalidOperation as exc:  # pragma: no cover - guarded by regex
         raise QuantityError(f"“{text}” is not a valid quantity.") from exc
     if value <= 0:
-        raise QuantityError("The quantity must be more than zero.")
+        raise QuantityError(_("The quantity must be more than zero."))
     return value
 
 
@@ -73,7 +89,13 @@ def parse_price(text: str) -> Decimal:
 
 
 def fmt_qty(value: Decimal | None) -> str:
-    """1234.5 -> '1,234.5'; keeps up to 8 decimals, drops trailing zeros."""
+    """1234.5 -> '1,234.5' (Portuguese: '1.234,5'); up to 8 decimals, no trailing zeros."""
+    text = _qty_plain(value)
+    return _pt_number(text) if get_language() == "pt" else text
+
+
+def _qty_plain(value: Decimal | None) -> str:
+    """1234.5 -> '1,234.5' whatever the language (for text that is stored)."""
     if value is None:
         return ""
     q = value.quantize(Decimal("0.00000001")).normalize()
@@ -86,9 +108,8 @@ def fmt_price(value: Decimal | None) -> str:
     """Euros per unit: 2 decimals, more when the price is below 1 euro."""
     if value is None:
         return ""
-    if abs(value) >= 1:
-        return f"€{value:,.2f}"
-    return f"€{fmt_qty(value.quantize(Decimal('0.00000001')))}"
+    text = f"{value:,.2f}" if abs(value) >= 1 else _qty_plain(value)
+    return f"{_pt_number(text)} €" if get_language() == "pt" else f"€{text}"
 
 
 def cents(value: Decimal) -> int:
@@ -341,7 +362,7 @@ def link_payment(session: Session, trade: Trade, account: Account) -> tuple[Tran
             account_id=account.id,
             date=trade.date,
             amount=_bank_amount(trade),
-            description=f"{verb} {fmt_qty(trade.quantity)} {asset.unit} {asset.name}".replace(
+            description=f"{verb} {_qty_plain(trade.quantity)} {asset.unit} {asset.name}".replace(
                 "  ", " "
             ),
             notes=trade.notes,

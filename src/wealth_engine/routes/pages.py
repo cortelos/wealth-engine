@@ -1,8 +1,11 @@
 from datetime import date, timedelta
 
 from fastapi import APIRouter, HTTPException, Request
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, RedirectResponse
 
+from wealth_engine.i18n import COOKIE as LANG_COOKIE
+from wealth_engine.i18n import LANGUAGES
+from wealth_engine.i18n import gettext as _
 from wealth_engine.routes.templating import NAV_ITEMS, base_context, templates
 from wealth_engine.services.freshness import freshness
 from wealth_engine.services.history import (
@@ -70,82 +73,95 @@ def welcome(request: Request):
     income, income_before = window("income")
     spent, spent_before = window("expenses")
     balance, balance_before = window("balance")
-    flow_hint = "Daily accounts, transfers excluded; each category netted per month."
+    flow_hint = _("Daily accounts, transfers excluded; each category netted per month.")
     cards = [
         {
-            "title": "Net worth",
+            "title": _("Net worth"),
             "href": "/accounts",
             "value": now.net_worth,
             "before": then.net_worth,
             "change": _change(now.net_worth, then.net_worth),
             "good_when": "up",
-            "hint": "Everything you own minus what you owe, at the end of last month. The % "
-            "compares with the same day a year before.",
+            "hint": _(
+                "Everything you own minus what you owe, at the end of last month. The % "
+                "compares with the same day a year before."
+            ),
             "chart": {"kind": "line", "months": trend["months"], "values": trend["net_worth"]},
         },
         {
-            "title": "Balance",
+            "title": _("Balance"),
             "href": "/spending",
             "value": balance,
             "before": balance_before,
             "change": _change(balance, balance_before),
             "good_when": "up",
-            "hint": "Income minus expenses over the last 12 complete months (current month left "
-            "out), vs the 12 before. " + flow_hint,
+            "hint": _(
+                "Income minus expenses over the last 12 complete months (current month left "
+                "out), vs the 12 before. "
+            )
+            + flow_hint,
             "chart": {
                 "kind": "bars",
                 "color": "signed",
-                "label": "Balance",
+                "label": _("Balance"),
                 "months": flows["months"],
                 "values": flows.get("balance", []),
                 "avg": flows.get("balance_avg", []),
             },
         },
         {
-            "title": "Income",
+            "title": _("Income"),
             "href": "/transactions",
             "value": income,
             "before": income_before,
             "change": _change(income, income_before),
             "good_when": "up",
-            "hint": "Everything that came in (categories that end the month positive: salary, "
-            "rent, refunds…) over the last 12 complete months, vs the 12 before. " + flow_hint,
+            "hint": _(
+                "Everything that came in (categories that end the month positive: salary, "
+                "rent, refunds…) over the last 12 complete months, vs the 12 before. "
+            )
+            + flow_hint,
             "chart": {
                 "kind": "bars",
                 "color": "green",
-                "label": "Income",
+                "label": _("Income"),
                 "months": flows["months"],
                 "values": flows.get("income", []),
                 "avg": flows.get("income_avg", []),
             },
         },
         {
-            "title": "Expenses",
+            "title": _("Expenses"),
             "href": "/spending",
             "value": -spent,
             "before": -spent_before,
             "change": _change(spent, spent_before),
             "good_when": "down",
-            "hint": "Everything that went out (categories that end the month negative) over the "
-            "last 12 complete months, vs the 12 before. " + flow_hint,
+            "hint": _(
+                "Everything that went out (categories that end the month negative) over the "
+                "last 12 complete months, vs the 12 before. "
+            )
+            + flow_hint,
             "chart": {
                 "kind": "bars",
                 "color": "orange",
-                "label": "Spent",
+                "label": _("Spent"),
                 "months": flows["months"],
                 "values": flows.get("expenses", []),
                 "avg": flows.get("expenses_avg", []),
             },
         },
         {
-            "title": "Debt",
+            "title": _("Debt"),
             "href": "/accounts",
             "value": now.debts,
             "before": then.debts,
             "change": _change(abs(now.debts), abs(then.debts)),
             "good_when": "down",
-            "hint": "Mortgages and credit cards, at the end of last month. The % compares with the "
-            "same day a year before.",
+            "hint": _(
+                "Mortgages and credit cards, at the end of last month. The % compares with the "
+                "same day a year before."
+            ),
             "chart": {"kind": "line", "months": trend["months"], "values": trend["debts"]},
         },
     ]
@@ -157,15 +173,17 @@ def welcome(request: Request):
     if pct_now is not None:
         cards.append(
             {
-                "title": "Net worth growth",
+                "title": _("Net worth growth"),
                 "href": "/accounts",
                 "kind": "pct",
                 "value": pct_now,
                 "target": TARGET_GROWTH_PCT,
                 "gap": pct_now - TARGET_GROWTH_PCT,
-                "hint": "Change in net worth over the 12 months to the end of last month, vs your "
-                "yearly target of "
-                f"{TARGET_GROWTH_PCT:g}%.",
+                "hint": _(
+                    "Change in net worth over the 12 months to the end of last month, vs your "
+                    "yearly target of %(target)s%%.",
+                    target=f"{TARGET_GROWTH_PCT:g}",
+                ),
             }
         )
         if first is not None:
@@ -183,16 +201,19 @@ def welcome(request: Request):
     if sources:
         cards.append(
             {
-                "title": "Income sources",
+                "title": _("Income sources"),
                 "href": "/transactions",
                 "kind": "donut",
                 "value": sum(x["value"] for x in sources),
-                "hint": "Where the Income card's money came from over the last 12 complete months: "
-                "the top 5 subcategories, with all real estate as one source (gross rent; its "
-                "costs are in Expenses) and the rest in Other.",
+                "hint": _(
+                    "Where the Income card's money came from over the last 12 complete months: "
+                    "the top 5 subcategories, with all real estate as one source (gross rent; its "
+                    "costs are in Expenses) and the rest in Other."
+                ),
                 "chart": {
                     "kind": "donut",
                     "months": [x["label"] for x in sources],
+                    "has_other": bool(sources[-1].get("other")),
                     "values": [x["value"] for x in sources],
                 },
             }
@@ -200,16 +221,19 @@ def welcome(request: Request):
     if sinks:
         cards.append(
             {
-                "title": "Expense breakdown",
+                "title": _("Expense breakdown"),
                 "href": "/spending",
                 "kind": "donut",
                 "value": -sum(x["value"] for x in sinks),
-                "hint": "Where the Expenses card's money went over the last 12 complete months: "
-                "the top 5 main categories (Casa, Lazer…), with all real estate costs (IMI, "
-                "condomínio, installments…) as one, and the rest in Other.",
+                "hint": _(
+                    "Where the Expenses card's money went over the last 12 complete months: "
+                    "the top 5 main categories (Casa, Lazer…), with all real estate costs (IMI, "
+                    "condomínio, installments…) as one, and the rest in Other."
+                ),
                 "chart": {
                     "kind": "donut",
                     "months": [x["label"] for x in sinks],
+                    "has_other": bool(sinks[-1].get("other")),
                     "values": [x["value"] for x in sinks],
                 },
             }
@@ -217,13 +241,15 @@ def welcome(request: Request):
     if stale:
         cards.append(
             {
-                "title": "Due for update",
+                "title": _("Due for update"),
                 "href": "/accounts",
                 "kind": "freshness",
                 "rows": stale[:10],
-                "hint": "The 10 accounts and prices of what you hold that most need updating, "
-                "with how long ago each was last updated. Green: within 35 days; yellow: 36–60 "
-                "days (a month missed); red: older. Houses are left out.",
+                "hint": _(
+                    "The 10 accounts and prices of what you hold that most need updating, "
+                    "with how long ago each was last updated. Green: within 35 days; yellow: 36–60 "
+                    "days (a month missed); red: older. Houses are left out."
+                ),
             }
         )
     charts = []
@@ -235,6 +261,19 @@ def welcome(request: Request):
                 charts.append(card[key])
     context = base_context(request, "home") | {"cards": cards, "ago": ago, "charts": charts}
     return templates.TemplateResponse(request, "welcome.html", context)
+
+
+@router.get("/lang/{code}")
+def switch_language(request: Request, code: str):
+    """EN | PT switch: remember the choice in a cookie and go back to the page."""
+    if code not in LANGUAGES:
+        raise HTTPException(status_code=404)
+    back = request.headers.get("referer") or "/"
+    if not back.startswith(str(request.base_url)):
+        back = "/"
+    response = RedirectResponse(back, status_code=303)
+    response.set_cookie(LANG_COOKIE, code, max_age=10 * 365 * 24 * 3600, samesite="lax")
+    return response
 
 
 @router.get("/{section}", response_class=HTMLResponse)

@@ -5,6 +5,7 @@ from sqlalchemy import Boolean, Date, DateTime, ForeignKey, Integer, String, Tex
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from wealth_engine.db import Base
+from wealth_engine.i18n import L_
 
 
 class AccountType(StrEnum):
@@ -31,16 +32,16 @@ class TrackingMode(StrEnum):
 
 
 ACCOUNT_TYPE_LABELS = {
-    AccountType.CURRENT: "Current account",
-    AccountType.SAVINGS: "Savings",
-    AccountType.CREDIT_CARD: "Credit card",
-    AccountType.CASH: "Cash",
-    AccountType.BROKERAGE: "Brokerage",
-    AccountType.CRYPTO_EXCHANGE: "Crypto exchange",
-    AccountType.CRYPTO_WALLET: "Crypto wallet",
-    AccountType.REAL_ESTATE: "Real estate",
-    AccountType.METALS: "Metals",
-    AccountType.LOAN: "Loan / mortgage",
+    AccountType.CURRENT: L_("Current account"),
+    AccountType.SAVINGS: L_("Savings"),
+    AccountType.CREDIT_CARD: L_("Credit card"),
+    AccountType.CASH: L_("Cash"),
+    AccountType.BROKERAGE: L_("Brokerage"),
+    AccountType.CRYPTO_EXCHANGE: L_("Crypto exchange"),
+    AccountType.CRYPTO_WALLET: L_("Crypto wallet"),
+    AccountType.REAL_ESTATE: L_("Real estate"),
+    AccountType.METALS: L_("Metals"),
+    AccountType.LOAN: L_("Loan / mortgage"),
 }
 
 # Types whose purpose is fixed. Savings and loans can be either.
@@ -111,7 +112,7 @@ class Account(Base):
 
     @property
     def type_label(self) -> str:
-        return ACCOUNT_TYPE_LABELS.get(AccountType(self.type), self.type)
+        return str(ACCOUNT_TYPE_LABELS.get(AccountType(self.type), self.type))
 
     @property
     def is_debt(self) -> bool:

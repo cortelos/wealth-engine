@@ -1,12 +1,12 @@
 {% extends "base.html" %}
 
-{% block title %}Spending · {{ app_name }}{% endblock %}
+{% block title %}{{ _("Spending") }} · {{ app_name }}{% endblock %}
 
 {% macro multi(name, label, options, selected, all_label) -%}
 {# options: list of (value, text); selected: list of values #}
 {% set chosen = options | selectattr(0, "in", selected) | list %}
 <details class="dropdown multi">
-  <summary>{{ label }}: {% if not chosen %}{{ all_label }}{% elif chosen | length == 1 %}{{ chosen[0][1] }}{% else %}{{ chosen | length }} selected{% endif %}</summary>
+  <summary>{{ label }}: {% if not chosen %}{{ all_label }}{% elif chosen | length == 1 %}{{ chosen[0][1] }}{% else %}{{ chosen | length }} {{ _("selected") }}{% endif %}</summary>
   <ul>
     {% for value, text in options %}
     <li><label><input type="checkbox" name="{{ name }}" value="{{ value }}" {% if value in selected %}checked{% endif %}> {{ text }}</label></li>
@@ -16,7 +16,7 @@
 {%- endmacro %}
 
 {% macro info(id) -%}
-<button type="button" class="info-btn" aria-expanded="false" aria-controls="{{ id }}" title="What does this show?">i</button>
+<button type="button" class="info-btn" aria-expanded="false" aria-controls="{{ id }}" title="{{ _("What does this show?") }}">i</button>
 {%- endmacro %}
 {% macro info_text(id) -%}
 <div class="info-panel" id="{{ id }}" hidden>{{ caller() }}</div>
@@ -25,103 +25,103 @@
 {% block content %}
 <div class="page-head">
   <div>
-    <h1>Spending</h1>
-    <p class="muted">Income and expenses per category. Transfers between your own accounts are left out.</p>
+    <h1>{{ _("Spending") }}</h1>
+    <p class="muted">{{ _("Income and expenses per category. Transfers between your own accounts are left out.") }}</p>
   </div>
 </div>
 
 <form method="get" class="filters spending-filters">
   <input type="hidden" name="applied" value="1">
   <div class="filter-row">
-    {{ multi("account", "Account", account_options, f.accounts, "All") }}
-    {{ multi("group", "Category", group_options, f.groups, "All") }}
-    {{ multi("category", "Sub-category", category_options, f.categories, "All") }}
+    {{ multi("account", _("Account"), account_options, f.accounts, _("All")) }}
+    {{ multi("group", _("Category"), group_options, f.groups, _("All")) }}
+    {{ multi("category", _("Sub-category"), category_options, f.categories, _("All")) }}
     <div class="form-actions">
-      <button type="submit">Apply</button>
-      <a href="/spending" role="button" class="secondary outline">Reset</a>
+      <button type="submit">{{ _("Apply") }}</button>
+      <a href="/spending" role="button" class="secondary outline">{{ _("Reset") }}</a>
     </div>
   </div>
 </form>
 
 {% macro delta(cur, old, good_when_up=True) -%}
 {% if old %}{% set change = (cur - old) / (old | abs) * 100 %}
-<span class="delta {{ 'good' if (change >= 0) == good_when_up else 'bad' }}">{{ "▲" if change >= 0 else "▼" }} {{ "%+.1f" | format(change) }}%</span>
-{%- else %}<span class="delta muted">no data a year earlier</span>{% endif %}
+<span class="delta {{ 'good' if (change >= 0) == good_when_up else 'bad' }}">{{ "▲" if change >= 0 else "▼" }} {{ (change) | num("%+.1f") }}%</span>
+{%- else %}<span class="delta muted">{{ _("no data a year earlier") }}</span>{% endif %}
 {%- endmacro %}
 
 {# change against a year earlier; for lines that are spending, compare what was spent #}
 {% macro chg(cur, old) -%}
-{% if not old %}<span class="muted small">new</span>
-{%- elif cur < 0 and old < 0 %}{% set change = ((cur | abs) - (old | abs)) / (old | abs) * 100 %}<span class="delta {{ 'bad' if change > 0 else 'good' }}" title="Spent {{ (old) | money }} a year earlier">{{ "▲" if change >= 0 else "▼" }} {{ "%+.0f" | format(change) }}%</span>
-{%- else %}{% set change = (cur - old) / (old | abs) * 100 %}<span class="delta {{ 'good' if change >= 0 else 'bad' }}" title="{{ old | money }} a year earlier">{{ "▲" if change >= 0 else "▼" }} {{ "%+.0f" | format(change) }}%</span>
+{% if not old %}<span class="muted small">{{ _("new") }}</span>
+{%- elif cur < 0 and old < 0 %}{% set change = ((cur | abs) - (old | abs)) / (old | abs) * 100 %}<span class="delta {{ 'bad' if change > 0 else 'good' }}" title="{{ _("Spent %(amount)s a year earlier", amount=old | money0) }}">{{ "▲" if change >= 0 else "▼" }} {{ (change) | num("%+.0f") }}%</span>
+{%- else %}{% set change = (cur - old) / (old | abs) * 100 %}<span class="delta {{ 'good' if change >= 0 else 'bad' }}" title="{{ _("%(amount)s a year earlier", amount=old | money0) }}">{{ "▲" if change >= 0 else "▼" }} {{ (change) | num("%+.0f") }}%</span>
 {%- endif %}
 {%- endmacro %}
 
-<h2 class="period-title">Last 12 months <small class="muted">({{ period_from.strftime("%b %Y") }} to {{ period_to.strftime("%b %Y") }})</small> {{ info("info-period") }}</h2>
+<h2 class="period-title">{{ _("Last 12 months") }} <small class="muted">({{ period_from | dt("%b %Y") }} {{ _("to") }} {{ period_to | dt("%b %Y") }})</small> {{ info("info-period") }}</h2>
 {% call info_text("info-period") %}
   <ul>
-    <li>Covers the <strong>last 12 completed months</strong>; the current month is added once it's over. The charts and the table below use the same period.</li>
-    <li><strong>Income</strong>: every sub-category whose money in and out add up to a positive amount, house income included.</li>
-    <li><strong>Expenses</strong>: every sub-category that adds up to a negative amount, house costs included.</li>
-    <li><strong>Balance</strong>: income minus expenses, i.e. what you kept.</li>
-    <li><strong>% of income</strong>: how much of what you earned was spent, and how much was kept.</li>
-    <li><strong>▲/▼</strong>: change against the same 12 months a year earlier ({{ prev_from.strftime("%b %Y") }} to {{ prev_to.strftime("%b %Y") }}). Green is good: more income or balance, or less spending.</li>
+    <li>{{ _("Covers the") }} <strong>{{ _("last 12 completed months") }}</strong>{{ _("; the current month is added once it's over. The charts and the table below use the same period.") }}</li>
+    <li><strong>{{ _("Income") }}</strong>: {{ _("every sub-category whose money in and out add up to a positive amount, house income included.") }}</li>
+    <li><strong>{{ _("Expenses") }}</strong>: {{ _("every sub-category that adds up to a negative amount, house costs included.") }}</li>
+    <li><strong>{{ _("Balance") }}</strong>: {{ _("income minus expenses, i.e. what you kept.") }}</li>
+    <li><strong>{{ _("% of income") }}</strong>: {{ _("how much of what you earned was spent, and how much was kept.") }}</li>
+    <li><strong>▲/▼</strong>: {{ _("change against the same 12 months a year earlier") }} ({{ prev_from | dt("%b %Y") }} {{ _("to") }} {{ prev_to | dt("%b %Y") }}{{ _("). Green is good: more income or balance, or less spending.") }}</li>
   </ul>
-  <p>Account and category filters apply. Transfers between your own accounts are left out.</p>
+  <p>{{ _("Account and category filters apply. Transfers between your own accounts are left out.") }}</p>
 {% endcall %}
 {% set pinc = summary.income %}{% set prev_inc = previous.income %}
 <section class="cards">
-  <article class="card"><header>Balance</header>
-    <p class="card-value {{ 'positive' if summary.net >= 0 else 'negative' }}">{{ summary.net | money }}</p>
-    <p class="card-sub">{% if pinc > 0 %}<strong>{{ "%.0f" | format(summary.net / pinc * 100) }}%</strong> of income · {% endif %}{{ delta(summary.net, previous.net) }}</p>
-    <small class="muted">About {{ (summary.net / 12) | round | int | money }} a month{% if previous.count and prev_inc > 0 %}<br>A year earlier: {{ previous.net | money }} ({{ "%.0f" | format(previous.net / prev_inc * 100) }}%){% endif %}</small></article>
-  <article class="card"><header>Income</header>
-    <p class="card-value positive">{{ summary.income | money }}</p>
+  <article class="card"><header>{{ _("Balance") }}</header>
+    <p class="card-value {{ 'positive' if summary.net >= 0 else 'negative' }}">{{ summary.net | money0 }}</p>
+    <p class="card-sub">{% if pinc > 0 %}<strong>{{ (summary.net / pinc * 100) | num("%.0f") }}%</strong> {{ _("of income") }} · {% endif %}{{ delta(summary.net, previous.net) }}</p>
+    <small class="muted">{{ _("About") }} {{ (summary.net / 12) | round | int | money0 }} {{ _("a month") }}{% if previous.count and prev_inc > 0 %}<br>{{ _("A year earlier") }}: {{ previous.net | money0 }} ({{ (previous.net / prev_inc * 100) | num("%.0f") }}%){% endif %}</small></article>
+  <article class="card"><header>{{ _("Income") }}</header>
+    <p class="card-value positive">{{ summary.income | money0 }}</p>
     <p class="card-sub">{{ delta(summary.income, previous.income) }}</p>
-    <small class="muted">About {{ (summary.income / 12) | round | int | money }} a month{% if previous.count %}<br>A year earlier: {{ previous.income | money }}{% endif %}</small></article>
-  <article class="card"><header>Expenses</header>
-    <p class="card-value negative">{{ summary.expenses | money }}</p>
-    <p class="card-sub">{% if pinc > 0 %}<strong>{{ "%.0f" | format(-summary.expenses / pinc * 100) }}%</strong> of income · {% endif %}{{ delta(-summary.expenses, -previous.expenses, false) }}</p>
-    <small class="muted">About {{ (-summary.expenses / 12) | round | int | money }} a month{% if previous.count and prev_inc > 0 %}<br>A year earlier: {{ previous.expenses | money }} ({{ "%.0f" | format(-previous.expenses / prev_inc * 100) }}%){% endif %}</small></article>
+    <small class="muted">{{ _("About") }} {{ (summary.income / 12) | round | int | money0 }} {{ _("a month") }}{% if previous.count %}<br>{{ _("A year earlier") }}: {{ previous.income | money0 }}{% endif %}</small></article>
+  <article class="card"><header>{{ _("Expenses") }}</header>
+    <p class="card-value negative">{{ summary.expenses | money0 }}</p>
+    <p class="card-sub">{% if pinc > 0 %}<strong>{{ (-summary.expenses / pinc * 100) | num("%.0f") }}%</strong> {{ _("of income") }} · {% endif %}{{ delta(-summary.expenses, -previous.expenses, false) }}</p>
+    <small class="muted">{{ _("About") }} {{ (-summary.expenses / 12) | round | int | money0 }} {{ _("a month") }}{% if previous.count and prev_inc > 0 %}<br>{{ _("A year earlier") }}: {{ previous.expenses | money0 }} ({{ (-previous.expenses / prev_inc * 100) | num("%.0f") }}%){% endif %}</small></article>
 </section>
 
 {% if series %}
 <section class="trend">
   <div class="trend-head">
     <div>
-      <h2>Over time {{ info("info-trend") }}</h2>
+      <h2>{{ _("Over time") }} {{ info("info-trend") }}</h2>
       {% call info_text("info-trend") %}
-        <p>Each point is the total of the <strong>12 months up to that month</strong>. The Nov 2026 point, for example, covers Dec 2025 to Nov 2026. It shows your full history.</p>
+        <p>{{ _("Each point is the total of the") }} <strong>{{ _("12 months up to that month") }}</strong>{{ _(". The Nov 2026 point, for example, covers Dec 2025 to Nov 2026. It shows your full history.") }}</p>
         <ul>
-          <li><span class="key" style="background:#00b894"></span> <strong>Income</strong>: all money in that nets positive per sub-category (salaries, rents, inheritance…).</li>
-          <li><span class="key" style="background:#f47230"></span> <strong>Expenses</strong>: all money out, drawn as a positive number so you can compare it with income.</li>
-          <li><span class="key" style="background:#257de0"></span> <strong>Balance</strong>: income minus expenses, i.e. what you kept.</li>
-          <li>A <strong>dashed</strong> line means there are fewer than 12 months of data behind that point yet.</li>
-          <li><strong>Monthly average</strong> divides the lines by 12 and adds faint bars with each month's actual balance.</li>
+          <li><span class="key" style="background:#00b894"></span> <strong>{{ _("Income") }}</strong>: {{ _("all money in that nets positive per sub-category (salaries, rents, inheritance…).") }}</li>
+          <li><span class="key" style="background:#f47230"></span> <strong>{{ _("Expenses") }}</strong>: {{ _("all money out, drawn as a positive number so you can compare it with income.") }}</li>
+          <li><span class="key" style="background:#257de0"></span> <strong>{{ _("Balance") }}</strong>: {{ _("income minus expenses, i.e. what you kept.") }}</li>
+          <li>A <strong>{{ _("dashed") }}</strong> {{ _("line means there are fewer than 12 months of data behind that point yet.") }}</li>
+          <li><strong>{{ _("Monthly average") }}</strong> {{ _("divides the lines by 12 and adds faint bars with each month's actual balance.") }}</li>
         </ul>
-        <p>Account and category filters apply. Transfers between your own accounts are left out. Only completed months are shown: the current month appears once it's over.</p>
+        <p>{{ _("Account and category filters apply. Transfers between your own accounts are left out. Only completed months are shown: the current month appears once it's over.") }}</p>
       {% endcall %}
     </div>
-    <div class="mode-switch" aria-label="Show as">
-      <button type="button" data-mode="total" aria-pressed="true">Yearly total</button>
-      <button type="button" data-mode="avg" aria-pressed="false" class="secondary outline">Monthly average</button>
+    <div class="mode-switch" aria-label="{{ _("Show as") }}">
+      <button type="button" data-mode="total" aria-pressed="true">{{ _("Yearly total") }}</button>
+      <button type="button" data-mode="avg" aria-pressed="false" class="secondary outline">{{ _("Monthly average") }}</button>
     </div>
   </div>
-  <div class="chart-box"><canvas id="trend-chart" aria-label="Income, expenses and balance over the last 12 months, month by month" role="img"></canvas></div>
+  <div class="chart-box"><canvas id="trend-chart" aria-label="{{ _("Income, expenses and balance over the last 12 months, month by month") }}" role="img"></canvas></div>
   <details class="trend-table">
-    <summary>Show as a table</summary>
+    <summary>{{ _("Show as a table") }}</summary>
     <div class="overflow-auto">
     <table class="striped spending-table">
-      <thead><tr><th>Month</th><th class="num">Income</th><th class="num">Expenses</th><th class="num">Balance</th><th class="num">Income, 12 months</th><th class="num">Expenses, 12 months</th><th class="num">Balance, 12 months</th></tr></thead>
+      <thead><tr><th>{{ _("Month") }}</th><th class="num">{{ _("Income") }}</th><th class="num">{{ _("Expenses") }}</th><th class="num">{{ _("Balance") }}</th><th class="num">{{ _("Income, 12 months") }}</th><th class="num">{{ _("Expenses, 12 months") }}</th><th class="num">{{ _("Balance, 12 months") }}</th></tr></thead>
       <tbody>
         {% for p in series | reverse %}
-        <tr><td>{{ p.month }}{% if not p.full_year %} <small class="muted">(under 12 months)</small>{% endif %}</td>
-          <td class="num positive">{{ p.income | money }}</td>
-          <td class="num negative">{{ p.expenses | money }}</td>
-          <td class="num {{ 'positive' if p.income + p.expenses >= 0 else 'negative' }}">{{ (p.income + p.expenses) | money }}</td>
-          <td class="num">{{ p.roll_income | money }}</td>
-          <td class="num">{{ p.roll_expenses | money }}</td>
-          <td class="num {{ 'positive' if p.roll_net >= 0 else 'negative' }}">{{ p.roll_net | money }}</td></tr>
+        <tr><td>{{ p.month }}{% if not p.full_year %} <small class="muted">({{ _("under 12 months") }})</small>{% endif %}</td>
+          <td class="num positive">{{ p.income | money0 }}</td>
+          <td class="num negative">{{ p.expenses | money0 }}</td>
+          <td class="num {{ 'positive' if p.income + p.expenses >= 0 else 'negative' }}">{{ (p.income + p.expenses) | money0 }}</td>
+          <td class="num">{{ p.roll_income | money0 }}</td>
+          <td class="num">{{ p.roll_expenses | money0 }}</td>
+          <td class="num {{ 'positive' if p.roll_net >= 0 else 'negative' }}">{{ p.roll_net | money0 }}</td></tr>
         {% endfor %}
       </tbody>
     </table>
@@ -137,99 +137,99 @@
   {% for sl in slices %}
   <li><span class="swatch" data-slot="{{ loop.index0 }}" {% if sl.other %}data-other{% endif %}></span>
     <span class="pie-label">{{ sl.label }}</span>
-    <span class="pie-value">{{ sl.value | money }}</span>
-    <span class="pie-share muted">{{ "%.0f" | format(sl.value / total * 100 if total else 0) }}%</span></li>
+    <span class="pie-value">{{ sl.value | money0 }}</span>
+    <span class="pie-share muted">{{ (sl.value / total * 100 if total else 0) | num("%.0f") }}%</span></li>
   {% endfor %}
-  <li class="pie-total"><span class="swatch blank"></span><span class="pie-label">Total</span><span class="pie-value">{{ total | money }}</span><span class="pie-share"></span></li>
+  <li class="pie-total"><span class="swatch blank"></span><span class="pie-label">{{ _("Total") }}</span><span class="pie-value">{{ total | money0 }}</span><span class="pie-share"></span></li>
 </ul>
 {%- endmacro %}
 <section class="pies">
   <article class="pie-card">
-    <header>Income, last 12 months {{ info("info-income") }}</header>
+    <header>{{ _("Income, last 12 months") }} {{ info("info-income") }}</header>
     {% call info_text("info-income") %}
-      <p>Money in over the last 12 months, by source. A sub-category counts if its money in and out add up to a positive amount.</p>
+      <p>{{ _("Money in over the last 12 months, by source. A sub-category counts if its money in and out add up to a positive amount.") }}</p>
       <ul>
-        <li><strong>Ordenado André / Natalina</strong>: those two salary sub-categories.</li>
-        <li><strong>Imobiliário</strong>: all positive Imobiliario sub-categories (mainly rents), in full. House costs aren't taken off here.</li>
-        <li><strong>Heranças</strong>: all Heranças sub-categories.</li>
-        <li><strong>Others</strong>: any other positive sub-category, e.g. Multicare, IRS refund, Vinted, or a refund bigger than what you spent in that category.</li>
+        <li><strong>{{ _("Ordenado André / Natalina") }}</strong>: {{ _("those two salary sub-categories.") }}</li>
+        <li><strong>{{ _("Imobiliário") }}</strong>: {{ _("all positive Imobiliario sub-categories (mainly rents), in full. House costs aren't taken off here.") }}</li>
+        <li><strong>{{ _("Heranças") }}</strong>: {{ _("all Heranças sub-categories.") }}</li>
+        <li><strong>{{ _("Others") }}</strong>: {{ _("any other positive sub-category, e.g. Multicare, IRS refund, Vinted, or a refund bigger than what you spent in that category.") }}</li>
       </ul>
-      <p>The total matches the Income card above.</p>
+      <p>{{ _("The total matches the Income card above.") }}</p>
     {% endcall %}
     {% if pies.income %}
-    <div class="pie-body"><div class="pie-box"><canvas id="pie-income" role="img" aria-label="Income by source, last 12 months"></canvas></div>{{ pie_legend(pies.income) }}</div>
-    {% else %}<p class="muted">No income in this period.</p>{% endif %}
+    <div class="pie-body"><div class="pie-box"><canvas id="pie-income" role="img" aria-label="{{ _("Income by source, last 12 months") }}"></canvas></div>{{ pie_legend(pies.income) }}</div>
+    {% else %}<p class="muted">{{ _("No income in this period.") }}</p>{% endif %}
   </article>
   <article class="pie-card">
-    <header>Expenses by category, last 12 months {{ info("info-expenses") }}</header>
+    <header>{{ _("Expenses by category, last 12 months") }} {{ info("info-expenses") }}</header>
     {% call info_text("info-expenses") %}
-      <p>Money out over the last 12 months, per category group, biggest first. Refunds are taken off the category they belong to.</p>
-      <p><strong>Imobiliario</strong> shows the house costs (condomínio, mortgages, IMI, maintenance…). The rents are in the income chart.</p>
-      <p><strong>Left out:</strong> Heranças and Rendimento, which belong to the income side.</p>
-      <p>Categories beyond the biggest seven are grouped in <strong>Others</strong>.</p>
+      <p>{{ _("Money out over the last 12 months, per category group, biggest first. Refunds are taken off the category they belong to.") }}</p>
+      <p><strong>{{ _("Imobiliario") }}</strong> {{ _("shows the house costs (condomínio, mortgages, IMI, maintenance…). The rents are in the income chart.") }}</p>
+      <p><strong>{{ _("Left out") }}:</strong> {{ _("Heranças and Rendimento, which belong to the income side.") }}</p>
+      <p>{{ _("Categories beyond the biggest seven are grouped in") }} <strong>{{ _("Others") }}</strong>.</p>
     {% endcall %}
     {% if pies.expenses %}
-    <div class="pie-body"><div class="pie-box"><canvas id="pie-expenses" role="img" aria-label="Expenses by category, last 12 months"></canvas></div>{{ pie_legend(pies.expenses) }}</div>
-    {% else %}<p class="muted">No expenses in this period.</p>{% endif %}
+    <div class="pie-body"><div class="pie-box"><canvas id="pie-expenses" role="img" aria-label="{{ _("Expenses by category, last 12 months") }}"></canvas></div>{{ pie_legend(pies.expenses) }}</div>
+    {% else %}<p class="muted">{{ _("No expenses in this period.") }}</p>{% endif %}
   </article>
 </section>
 <script id="pie-data" type="application/json">{{ pies | tojson }}</script>
 
-<h2 class="period-title">By category</h2>
+<h2 class="period-title">{{ _("By category") }}</h2>
 
 
 {% if summary.groups %}
 <div class="overflow-auto">
 <table class="striped spending-table">
-  <thead><tr><th>Category</th><th class="num">Income</th><th class="num">Expenses</th><th class="num">Balance</th><th class="num">Average<br>a month</th><th class="num">vs year<br>before</th><th class="share">Share of expenses</th></tr></thead>
+  <thead><tr><th>{{ _("Category") }}</th><th class="num">{{ _("Income") }}</th><th class="num">{{ _("Expenses") }}</th><th class="num">{{ _("Balance") }}</th><th class="num">{{ _("Average") }}<br>{{ _("a month") }}</th><th class="num">{{ _("vs year") }}<br>{{ _("before") }}</th><th class="share">{{ _("Share of expenses") }}</th></tr></thead>
   <tbody>
     {% for g in summary.groups %}
     {% set gid = "g" ~ loop.index %}
     {% set share = (g.expenses / summary.expenses * 100) if summary.expenses else 0 %}
     <tr class="group-row" data-toggle="{{ gid }}">
-      <td class="cat-name"><button type="button" class="link-button toggle" aria-expanded="false" aria-label="Show sub-categories">▸</button>
+      <td class="cat-name"><button type="button" class="link-button toggle" aria-expanded="false" aria-label="{{ _("Show sub-categories") }}">▸</button>
         <strong>{{ g.name }}</strong> <small class="muted">{{ g.count }}</small>
-        {% if g.category_id %}<button type="button" class="link-button cat-chart" data-category="{{ g.category_id }}" title="Show over time" aria-label="Show {{ g.name }} over time"><span aria-hidden="true">📈</span></button>{% endif %}
-        {% set link = tx_link(g.category_id, true) %}{% if link %}<a class="tx-link" href="{{ link }}" title="See these transactions">↗</a>{% endif %}</td>
-      <td class="num positive">{{ g.income | money if g.income else "" }}</td>
-      <td class="num negative">{{ g.expenses | money if g.expenses else "" }}</td>
-      <td class="num {{ 'positive' if g.net >= 0 else 'negative' }}"><strong>{{ g.net | money }}</strong></td>
-      <td class="num {{ 'positive' if g.net >= 0 else 'negative' }}">{{ (g.net / 12) | round | int | money }}</td>
+        {% if g.category_id %}<button type="button" class="link-button cat-chart" data-category="{{ g.category_id }}" title="{{ _("Show over time") }}" aria-label="{{ _("Show %(name)s over time", name=g.name) }}"><span aria-hidden="true">📈</span></button>{% endif %}
+        {% set link = tx_link(g.category_id, true) %}{% if link %}<a class="tx-link" href="{{ link }}" title="{{ _("See these transactions") }}">↗</a>{% endif %}</td>
+      <td class="num positive">{{ g.income | money0 if g.income else "" }}</td>
+      <td class="num negative">{{ g.expenses | money0 if g.expenses else "" }}</td>
+      <td class="num {{ 'positive' if g.net >= 0 else 'negative' }}"><strong>{{ g.net | money0 }}</strong></td>
+      <td class="num {{ 'positive' if g.net >= 0 else 'negative' }}">{{ (g.net / 12) | round | int | money0 }}</td>
       <td class="num">{{ chg(g.net, prev_net.get("g" ~ g.category_id)) }}</td>
-      <td class="share">{% if g.expenses %}<span class="bar"><span style="width: {{ '%.1f' | format(share) }}%"></span></span> {{ '%.0f' | format(share) }}%{% endif %}</td>
+      <td class="share">{% if g.expenses %}<span class="bar"><span style="width: {{ '%.1f' | format(share) }}%"></span></span> {{ (share) | num("%.0f") }}%{% endif %}</td>
     </tr>
     {% for c in g.children %}
     {% set cshare = (c.expenses / summary.expenses * 100) if summary.expenses else 0 %}
     <tr class="sub-row" data-parent="{{ gid }}" hidden>
-      <td class="sub-name cat-name">{% if c.category_id %}<button type="button" class="link-button cat-chart" data-category="{{ c.category_id }}" title="Show over time">{{ c.name }} <span aria-hidden="true">📈</span></button>{% else %}{{ c.name }}{% endif %} <small class="muted">{{ c.count }}</small></td>
-      <td class="num positive">{{ c.income | money if c.income else "" }}</td>
-      <td class="num negative">{{ c.expenses | money if c.expenses else "" }}</td>
-      <td class="num {{ 'positive' if c.net >= 0 else 'negative' }}">{{ c.net | money }}</td>
-      <td class="num {{ 'positive' if c.net >= 0 else 'negative' }}">{{ (c.net / 12) | round | int | money }}</td>
+      <td class="sub-name cat-name">{% if c.category_id %}<button type="button" class="link-button cat-chart" data-category="{{ c.category_id }}" title="{{ _("Show over time") }}">{{ c.name }} <span aria-hidden="true">📈</span></button>{% else %}{{ c.name }}{% endif %} <small class="muted">{{ c.count }}</small></td>
+      <td class="num positive">{{ c.income | money0 if c.income else "" }}</td>
+      <td class="num negative">{{ c.expenses | money0 if c.expenses else "" }}</td>
+      <td class="num {{ 'positive' if c.net >= 0 else 'negative' }}">{{ c.net | money0 }}</td>
+      <td class="num {{ 'positive' if c.net >= 0 else 'negative' }}">{{ (c.net / 12) | round | int | money0 }}</td>
       <td class="num">{{ chg(c.net, prev_net.get("c" ~ c.category_id)) }}</td>
-      <td class="share">{% if c.expenses %}<span class="bar sub"><span style="width: {{ '%.1f' | format(cshare) }}%"></span></span> {{ '%.0f' | format(cshare) }}%{% endif %}</td>
+      <td class="share">{% if c.expenses %}<span class="bar sub"><span style="width: {{ '%.1f' | format(cshare) }}%"></span></span> {{ (cshare) | num("%.0f") }}%{% endif %}</td>
     </tr>
     {% endfor %}
     {% endfor %}
   </tbody>
 </table>
 </div>
-<p class="muted small">Average a month is the balance divided by 12. ▲/▼ compares the last 12 months with the 12 months before them ({{ prev_from.strftime('%b %Y') }} to {{ prev_to.strftime('%b %Y') }}); for spending, ▲ means you spent more. Click 📈 or a sub-category name to see it over time. ↗ opens Transactions for that group, with all dates{% if not exact_link %} and all accounts (Transactions takes one account at a time){% endif %}.</p>
-<p><button type="button" class="secondary outline small-button" id="expand-all">Expand all</button></p>
+<p class="muted small">{{ _("Average a month is the balance divided by 12. ▲/▼ compares the last 12 months with the 12 months before them") }} ({{ prev_from | dt('%b %Y') }} {{ _("to") }} {{ prev_to | dt('%b %Y') }}{{ _("); for spending, ▲ means you spent more. Click 📈 or a sub-category name to see it over time. ↗ opens Transactions for that group, with all dates") }}{% if not exact_link %} {{ _("and all accounts (Transactions takes one account at a time") }}){% endif %}.</p>
+<p><button type="button" class="secondary outline small-button" id="expand-all">{{ _("Expand all") }}</button></p>
 {% else %}
-<article class="empty"><p class="muted">No transactions match these filters.</p></article>
+<article class="empty"><p class="muted">{{ _("No transactions match these filters.") }}</p></article>
 {% endif %}
 
 <dialog id="cat-dialog" aria-labelledby="cat-dialog-title">
   <article class="cat-dialog">
     <header>
-      <button type="button" class="close-dialog" aria-label="Close" rel="prev"></button>
-      <strong id="cat-dialog-title">Category</strong>
+      <button type="button" class="close-dialog" aria-label="{{ _("Close") }}" rel="prev"></button>
+      <strong id="cat-dialog-title">{{ _("Category") }}</strong>
     </header>
     <p class="muted small" id="cat-dialog-sub"></p>
-    <div class="chart-box"><canvas id="cat-chart" role="img" aria-label="Category over time"></canvas></div>
-    <details class="cat-table"><summary>Show as a table</summary><div class="overflow-auto" id="cat-table"></div></details>
-    <footer><a id="cat-dialog-tx" href="#" role="button" class="secondary outline small-button">See these transactions ↗</a></footer>
+    <div class="chart-box"><canvas id="cat-chart" role="img" aria-label="{{ _("Category over time") }}"></canvas></div>
+    <details class="cat-table"><summary>{{ _("Show as a table") }}</summary><div class="overflow-auto" id="cat-table"></div></details>
+    <footer><a id="cat-dialog-tx" href="#" role="button" class="secondary outline small-button">{{ _("See these transactions ↗") }}</a></footer>
   </article>
 </dialog>
 

@@ -1,16 +1,16 @@
 {% set editable = r.status in ('pending', 'ignored') %}
 <tr id="row-{{ r.id }}">
-  <td><input type="checkbox" name="row_ids" value="{{ r.id }}" form="bulk" class="row-check" aria-label="Select row"></td>
-  <td class="nowrap">{{ r.date.strftime("%d %b %Y") }}</td>
+  <td><input type="checkbox" name="row_ids" value="{{ r.id }}" form="bulk" class="row-check" aria-label="{{ _("Select row") }}"></td>
+  <td class="nowrap">{{ r.date | dt("%d %b %Y") }}</td>
   <td class="desc">{{ r.description }}
-    {% set key = r.description | merchant_key %}{% if key %}<a class="similar" href="/imports/{{ r.batch_id }}?status={{ status }}&q={{ key | urlencode }}" title="Show rows like this one">similar</a>{% endif %}
-    {% if r.duplicate_of %}<br><small class="muted">Matches transaction of {{ r.duplicate_of.date.strftime("%d %b %Y") }}{% if r.duplicate_of.notes %}: {{ r.duplicate_of.notes }}{% endif %}</small>{% endif %}
+    {% set key = r.description | merchant_key %}{% if key %}<a class="similar" href="/imports/{{ r.batch_id }}?status={{ status }}&q={{ key | urlencode }}" title="{{ _("Show rows like this one") }}">{{ _("similar") }}</a>{% endif %}
+    {% if r.duplicate_of %}<br><small class="muted">{{ _("Matches transaction of") }} {{ r.duplicate_of.date | dt("%d %b %Y") }}{% if r.duplicate_of.notes %}: {{ r.duplicate_of.notes }}{% endif %}</small>{% endif %}
   </td>
   <td class="num nowrap {{ 'positive' if r.amount > 0 else 'negative' }}">{{ "+" if r.amount > 0 else "" }}{{ r.amount | money }}</td>
   <td>
     {% if editable %}
     <input class="cat-pick" list="category-options" value="{{ r.category.full_name if r.category else '' }}"
-      placeholder="Search category…" autocomplete="off" aria-label="Category"
+      placeholder="{{ _("Search category…") }}" autocomplete="off" aria-label="{{ _("Category") }}"
       hx-post="/imports/rows/{{ r.id }}" hx-trigger="pick" hx-include="next .cat-id" hx-target="#row-{{ r.id }}" hx-swap="outerHTML">
     <input type="hidden" class="cat-id" name="category_id" value="{{ r.category_id or '' }}">
     {% else %}{{ r.category.full_name if r.category else "" }}{% endif %}
@@ -20,11 +20,11 @@
       'manual': 'You set this',
     }.get(src, '') }}{% if 'mixed' in r.suggestion %}. You used different categories for this merchant, so check it.{% endif %}">{{ {
       'rule': 'by rule', 'history': 'from past', 'manual': 'edited',
-    }.get(src, r.suggestion) }}{% if 'mixed' in r.suggestion %} · check{% endif %}</small>{% endif %}
+    }.get(src, r.suggestion) }}{% if 'mixed' in r.suggestion %} · {{ _("check") }}{% endif %}</small>{% endif %}
   </td>
   <td>
     {% if editable %}
-    <select name="property_id" hx-post="/imports/rows/{{ r.id }}" hx-trigger="change" hx-target="#row-{{ r.id }}" hx-swap="outerHTML" aria-label="House">
+    <select name="property_id" hx-post="/imports/rows/{{ r.id }}" hx-trigger="change" hx-target="#row-{{ r.id }}" hx-swap="outerHTML" aria-label="{{ _("House") }}">
       <option value="">—</option>
       {% for p in properties %}<option value="{{ p.id }}" {% if r.property_id == p.id %}selected{% endif %}>{{ p.name }}</option>{% endfor %}
     </select>
@@ -34,9 +34,9 @@
     {% if editable %}
     <div class="notes-view">
       <span class="notes-text" title="{{ r.notes or '' }}">{{ r.notes or "" }}</span>
-      <button type="button" class="link-button notes-edit" aria-label="Edit notes" title="Edit notes">✎</button>
+      <button type="button" class="link-button notes-edit" aria-label="{{ _("Edit notes") }}" title="{{ _("Edit notes") }}">✎</button>
     </div>
-    <input name="notes" value="{{ r.notes or '' }}" hidden hx-post="/imports/rows/{{ r.id }}" hx-trigger="change" hx-target="#row-{{ r.id }}" hx-swap="outerHTML" aria-label="Notes">
+    <input name="notes" value="{{ r.notes or '' }}" hidden hx-post="/imports/rows/{{ r.id }}" hx-trigger="change" hx-target="#row-{{ r.id }}" hx-swap="outerHTML" aria-label="{{ _("Notes") }}">
     {% else %}<span class="notes-text" title="{{ r.notes or '' }}">{{ r.notes or "" }}</span>{% endif %}
   </td>
 </tr>

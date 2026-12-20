@@ -6,6 +6,7 @@ from datetime import date
 from sqlalchemy import case, func, or_, select
 from sqlalchemy.orm import Session
 
+from wealth_engine.i18n import _
 from wealth_engine.models import Account, Category, Transaction
 from wealth_engine.services.properties import normalise
 
@@ -106,7 +107,7 @@ def spending_summary(session: Session, f: SpendingFilters) -> Summary:
         cat = categories.get(category_id)
         top = cat.parent if cat and cat.parent else cat
         key = top.id if top else None
-        group = groups.setdefault(key, Line(key, top.name if top else "No category"))
+        group = groups.setdefault(key, Line(key, top.name if top else _("No category")))
         group.income += income
         group.expenses += expenses
         group.count += count

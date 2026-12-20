@@ -1,0 +1,1759 @@
+# Portuguese (Portugal) translations for Wealth Engine.
+# Edit the msgstr lines; the app picks up changes on the next page load.
+# Placeholders like %(name)s must stay as they are.
+msgid ""
+msgstr ""
+"Language: pt_PT\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Enter an amount."
+msgstr "Introduza um valor."
+
+msgid "Current account"
+msgstr "Conta à ordem"
+
+msgid "Savings"
+msgstr "Poupança"
+
+msgid "Credit card"
+msgstr "Cartão de crédito"
+
+msgid "Cash"
+msgstr "Numerário"
+
+msgid "Brokerage"
+msgstr "Corretora"
+
+msgid "Crypto exchange"
+msgstr "Exchange de cripto"
+
+msgid "Crypto wallet"
+msgstr "Carteira de cripto"
+
+msgid "Real estate"
+msgstr "Imobiliário"
+
+msgid "Metals"
+msgstr "Metais"
+
+msgid "Loan / mortgage"
+msgstr "Empréstimo / crédito habitação"
+
+msgid "Gold"
+msgstr "Ouro"
+
+msgid "Silver"
+msgstr "Prata"
+
+msgid "Crypto"
+msgstr "Cripto"
+
+msgid "Stock / ETF"
+msgstr "Ação / ETF"
+
+msgid "Other"
+msgstr "Outros"
+
+msgid "Buy"
+msgstr "Compra"
+
+msgid "Sell"
+msgstr "Venda"
+
+msgid "Moved in"
+msgstr "Entrada"
+
+msgid "Moved out"
+msgstr "Saída"
+
+msgid "Daily accounts"
+msgstr "Contas do dia a dia"
+
+msgid "Where you spend and receive money."
+msgstr "Onde gasta e recebe dinheiro."
+
+msgid "Investment accounts"
+msgstr "Contas de investimento"
+
+msgid "Brokers, PPRs, crypto and metals."
+msgstr "Corretoras, PPR, cripto e metais."
+
+msgid "Your properties at their latest value. Mortgages are under loans."
+msgstr "Os seus imóveis pelo valor mais recente. Os créditos habitação estão nos empréstimos."
+
+msgid "Loans and credit cards"
+msgstr "Empréstimos e cartões de crédito"
+
+msgid "What you owe. Counted as negative in your net worth."
+msgstr "O que deve. Conta como negativo no seu património líquido."
+
+msgid "Give the account a name."
+msgstr "Dê um nome à conta."
+
+msgid "Choose a type."
+msgstr "Escolha um tipo."
+
+msgid "Choose daily or investment."
+msgstr "Escolha dia a dia ou investimento."
+
+msgid "Choose a tracking mode."
+msgstr "Escolha um modo de acompanhamento."
+
+msgid "Enter a valid date."
+msgstr "Introduza uma data válida."
+
+#, python-format
+msgid "Added “%(keyword)s”. %(n)s transactions tagged."
+msgstr "Adicionado “%(keyword)s”. %(n)s movimentos associados."
+
+#, python-format
+msgid "Removed “%(keyword)s”. Transactions already tagged keep their tag; use Re-tag all to recalculate."
+msgstr "Removido “%(keyword)s”. Os movimentos já associados mantêm a associação; use Reassociar todos para recalcular."
+
+#, python-format
+msgid "Re-tagged all transactions: %(n)s matched a property."
+msgstr "Todos os movimentos reassociados: %(n)s corresponderam a um imóvel."
+
+msgid "Could not save."
+msgstr "Não foi possível guardar."
+
+msgid "Enter valid dates."
+msgstr "Introduza datas válidas."
+
+msgid "Enter the sale price, or clear the sale date."
+msgstr "Introduza o preço de venda ou limpe a data de venda."
+
+msgid "Type a date and an amount, e.g. -12,50 for money out."
+msgstr "Escreva uma data e um valor, p. ex. -12,50 para dinheiro que sai."
+
+msgid "Choose the account the money moved in."
+msgstr "Escolha a conta onde o dinheiro se movimentou."
+
+msgid "The amount can't be zero."
+msgstr "O valor não pode ser zero."
+
+msgid "A transfer needs two different accounts."
+msgstr "Uma transferência precisa de duas contas diferentes."
+
+msgid "Only transactions you added can be deleted."
+msgstr "Só pode apagar movimentos que adicionou."
+
+#, python-format
+msgid "Added %(amount)s to %(account)s."
+msgstr "Adicionado %(amount)s a %(account)s."
+
+#, python-format
+msgid "Linked to the matching line in %(account)s (%(date)s)."
+msgstr "Ligado à linha correspondente em %(account)s (%(date)s)."
+
+msgid "No longer a transfer."
+msgstr "Já não é uma transferência."
+
+msgid "To review"
+msgstr "Por rever"
+
+msgid "Already imported"
+msgstr "Já importados"
+
+msgid "Ignored"
+msgstr "Ignorados"
+
+msgid "Approved"
+msgstr "Aprovados"
+
+msgid "Choose a file to upload."
+msgstr "Escolha um ficheiro para carregar."
+
+msgid "The file is empty."
+msgstr "O ficheiro está vazio."
+
+msgid "The file is larger than 20 MB."
+msgstr "O ficheiro tem mais de 20 MB."
+
+#, python-format
+msgid "Couldn't recognise this file. Supported formats: %(names)s."
+msgstr "Não foi possível reconhecer este ficheiro. Formatos suportados: %(names)s."
+
+msgid "No transactions found in this file."
+msgstr "Não foram encontrados movimentos neste ficheiro."
+
+msgid "Type at least one word for the rule."
+msgstr "Escreva pelo menos uma palavra para a regra."
+
+msgid "Pick a category or a house, or tick Ignore."
+msgstr "Escolha uma categoria ou um imóvel, ou marque Ignorar."
+
+msgid "Suggestions refreshed. Rows you edited by hand were kept."
+msgstr "Sugestões atualizadas. As linhas que editou à mão foram mantidas."
+
+msgid "Select at least one row first."
+msgstr "Selecione primeiro pelo menos uma linha."
+
+#, python-format
+msgid "Approved %(n)s rows: they are now in Transactions."
+msgstr "%(n)s linhas aprovadas: já estão nos Movimentos."
+
+#, python-format
+msgid "Ignored %(n)s rows."
+msgstr "%(n)s linhas ignoradas."
+
+#, python-format
+msgid "Moved %(n)s rows back to To review."
+msgstr "%(n)s linhas devolvidas a Por rever."
+
+#, python-format
+msgid "Updated %(n)s rows."
+msgstr "%(n)s linhas atualizadas."
+
+msgid "Unknown action."
+msgstr "Ação desconhecida."
+
+msgid "Give the asset a name, e.g. Gold or Bitcoin (BTC)."
+msgstr "Dê um nome ao ativo, p. ex. Ouro ou Bitcoin (BTC)."
+
+msgid "Choose a kind."
+msgstr "Escolha um tipo."
+
+msgid "Give the unit you count it in, e.g. g or BTC."
+msgstr "Indique a unidade em que o conta, p. ex. g ou BTC."
+
+#, python-format
+msgid "There is already an asset called “%(name)s”."
+msgstr "Já existe um ativo chamado “%(name)s”."
+
+msgid "Name and unit can't be empty."
+msgstr "O nome e a unidade não podem estar vazios."
+
+msgid "Delete its trades first."
+msgstr "Apague primeiro as operações."
+
+msgid "Choose the account that holds it."
+msgstr "Escolha a conta que o detém."
+
+msgid "Choose the asset."
+msgstr "Escolha o ativo."
+
+msgid "Choose buy or sell."
+msgstr "Escolha compra ou venda."
+
+msgid "Enter what you paid or received."
+msgstr "Introduza o que pagou ou recebeu."
+
+msgid "The fee is part of the total, so it can't be bigger."
+msgstr "A comissão faz parte do total, por isso não pode ser maior."
+
+msgid "Can't delete it: a later sale needs these units."
+msgstr "Não é possível apagar: uma venda posterior precisa destas unidades."
+
+msgid "Choose the asset and both accounts."
+msgstr "Escolha o ativo e as duas contas."
+
+msgid "Choose two different accounts."
+msgstr "Escolha duas contas diferentes."
+
+msgid "Daily accounts, transfers excluded; each category netted per month."
+msgstr "Contas do dia a dia, sem transferências; cada categoria é compensada por mês."
+
+msgid "Net worth"
+msgstr "Património líquido"
+
+#, python-format
+msgid "Everything you own minus what you owe, at the end of last month. The % compares with the same day a year before."
+msgstr "Tudo o que tem menos o que deve, no fim do mês passado. A % compara com o mesmo dia um ano antes."
+
+msgid "Balance"
+msgstr "Saldo"
+
+msgid "Income minus expenses over the last 12 complete months (current month left out), vs the 12 before. "
+msgstr "Rendimentos menos despesas nos últimos 12 meses completos (sem o mês atual), face aos 12 anteriores. "
+
+msgid "Income"
+msgstr "Rendimentos"
+
+msgid "Everything that came in (categories that end the month positive: salary, rent, refunds…) over the last 12 complete months, vs the 12 before. "
+msgstr "Tudo o que entrou (categorias que fecham o mês em positivo: salário, rendas, reembolsos…) nos últimos 12 meses completos, face aos 12 anteriores. "
+
+msgid "Expenses"
+msgstr "Despesas"
+
+msgid "Everything that went out (categories that end the month negative) over the last 12 complete months, vs the 12 before. "
+msgstr "Tudo o que saiu (categorias que fecham o mês em negativo) nos últimos 12 meses completos, face aos 12 anteriores. "
+
+msgid "Spent"
+msgstr "Gasto"
+
+msgid "Debt"
+msgstr "Dívida"
+
+#, python-format
+msgid "Mortgages and credit cards, at the end of last month. The % compares with the same day a year before."
+msgstr "Créditos habitação e cartões de crédito, no fim do mês passado. A % compara com o mesmo dia um ano antes."
+
+msgid "Net worth growth"
+msgstr "Crescimento do património"
+
+#, python-format
+msgid "Change in net worth over the 12 months to the end of last month, vs your yearly target of %(target)s%%."
+msgstr "Variação do património líquido nos 12 meses até ao fim do mês passado, face ao seu objetivo anual de %(target)s%%."
+
+msgid "Income sources"
+msgstr "Origem dos rendimentos"
+
+msgid "Where the Income card's money came from over the last 12 complete months: the top 5 subcategories, with all real estate as one source (gross rent; its costs are in Expenses) and the rest in Other."
+msgstr "De onde veio o dinheiro do cartão Rendimentos nos últimos 12 meses completos: as 5 maiores subcategorias, com todo o imobiliário como uma só origem (renda bruta; os custos estão nas Despesas) e o resto em Outros."
+
+msgid "Expense breakdown"
+msgstr "Distribuição das despesas"
+
+msgid "Where the Expenses card's money went over the last 12 complete months: the top 5 main categories (Casa, Lazer…), with all real estate costs (IMI, condomínio, installments…) as one, and the rest in Other."
+msgstr "Para onde foi o dinheiro do cartão Despesas nos últimos 12 meses completos: as 5 maiores categorias principais (Casa, Lazer…), com todos os custos do imobiliário (IMI, condomínio, prestações…) como uma só, e o resto em Outros."
+
+msgid "Due for update"
+msgstr "Por atualizar"
+
+msgid "The 10 accounts and prices of what you hold that most need updating, with how long ago each was last updated. Green: within 35 days; yellow: 36–60 days (a month missed); red: older. Houses are left out."
+msgstr "As 10 contas e preços do que detém que mais precisam de atualização, com há quanto tempo foi cada uma atualizada. Verde: até 35 dias; amarelo: 36–60 dias (falhou um mês); vermelho: mais antigo. Os imóveis ficam de fora."
+
+msgid "Not linked to a house"
+msgstr "Sem imóvel associado"
+
+msgid "12-month average"
+msgstr "Média de 12 meses"
+
+msgid "12-month growth"
+msgstr "Crescimento em 12 meses"
+
+msgid "Balance that month"
+msgstr "Saldo nesse mês"
+
+msgid "Couldn't load this category."
+msgstr "Não foi possível carregar esta categoria."
+
+msgid "Growth in €"
+msgstr "Crescimento em €"
+
+msgid "Hide the table"
+msgstr "Esconder a tabela"
+
+msgid "Money put in"
+msgstr "Dinheiro investido"
+
+msgid "Month"
+msgstr "Mês"
+
+msgid "Nothing in this category for the selected accounts."
+msgstr "Nada nesta categoria para as contas selecionadas."
+
+msgid "Others"
+msgstr "Outros"
+
+msgid "Received"
+msgstr "Recebido"
+
+msgid "Received that month"
+msgstr "Recebido nesse mês"
+
+#, python-format
+msgid "Received per month, completed months only. Last 12 months average: %s a month."
+msgstr "Recebido por mês, só meses completos. Média dos últimos 12 meses: %s por mês."
+
+msgid "Show as a table"
+msgstr "Mostrar como tabela"
+
+msgid "Spent that month"
+msgstr "Gasto nesse mês"
+
+#, python-format
+msgid "Spent per month, completed months only. Last 12 months average: %s a month."
+msgstr "Gasto por mês, só meses completos. Média dos últimos 12 meses: %s por mês."
+
+#, python-format
+msgid "Target %s%"
+msgstr "Objetivo %s%"
+
+msgid "Total"
+msgstr "Total"
+
+msgid "Value"
+msgstr "Valor"
+
+msgid "Home"
+msgstr "Início"
+
+msgid "Accounts"
+msgstr "Contas"
+
+msgid "Portfolio"
+msgstr "Portefólio"
+
+msgid "Investments"
+msgstr "Investimentos"
+
+msgid "Transactions"
+msgstr "Movimentos"
+
+msgid "Spending"
+msgstr "Gastos"
+
+msgid "Import"
+msgstr "Importar"
+
+#, python-format
+msgid "%(asset)s price"
+msgstr "Preço de %(asset)s"
+
+msgid "No category"
+msgstr "Sem categoria"
+
+#, python-format
+msgid "On %(date)s you only held %(held)s %(unit)s of %(asset)s in this account, so you can't sell %(qty)s."
+msgstr "Em %(date)s só tinha %(held)s %(unit)s de %(asset)s nesta conta, por isso não pode vender %(qty)s."
+
+#, python-format
+msgid "On %(date)s you only held %(held)s %(unit)s of %(asset)s in this account, so you can't move %(qty)s."
+msgstr "Em %(date)s só tinha %(held)s %(unit)s de %(asset)s nesta conta, por isso não pode mover %(qty)s."
+
+msgid "this asset"
+msgstr "este ativo"
+
+msgid "Enter a quantity."
+msgstr "Introduza uma quantidade."
+
+msgid "The quantity must be more than zero."
+msgstr "A quantidade tem de ser maior que zero."
+
+msgid "Brokers & PPRs"
+msgstr "Corretoras e PPR"
+
+msgid "No value entered yet."
+msgstr "Ainda sem valor introduzido."
+
+msgid "Add the purchase price to see its gain."
+msgstr "Adicione o preço de compra para ver o ganho."
+
+#, python-format
+msgid "Sold on %(date)s."
+msgstr "Vendido em %(date)s."
+
+msgid "Your data stays on this computer."
+msgstr "Os seus dados ficam neste computador."
+
+msgid "Coming soon in a later milestone."
+msgstr "Disponível numa próxima fase."
+
+msgid "Back to home"
+msgstr "Voltar ao início"
+
+#, python-format
+msgid "How %(title)s is calculated"
+msgstr "Como é calculado: %(title)s"
+
+msgid "How it's calculated"
+msgstr "Como é calculado"
+
+msgid "Up to date"
+msgstr "Atualizado"
+
+msgid "Due"
+msgstr "A atualizar"
+
+msgid "Out of date"
+msgstr "Desatualizado"
+
+msgid "today"
+msgstr "hoje"
+
+#, python-format
+msgid "%(num)s day ago"
+msgid_plural "%(num)s days ago"
+msgstr[0] "há %(num)s dia"
+msgstr[1] "há %(num)s dias"
+
+msgid "never"
+msgstr "nunca"
+
+msgid "last 12 months"
+msgstr "últimos 12 meses"
+
+#, python-format
+msgid "vs your %(target)s%% target"
+msgstr "face ao objetivo de %(target)s%%"
+
+msgid "pts"
+msgstr "p.p."
+
+msgid "vs a year ago"
+msgstr "face a há um ano"
+
+msgid "Amount owed"
+msgstr "Valor em dívida"
+
+msgid "Current balance"
+msgstr "Saldo atual"
+
+msgid "As of"
+msgstr "Em"
+
+msgid "Gain"
+msgstr "Ganho"
+
+msgid "Value minus the"
+msgstr "Valor menos o"
+
+msgid "you put in (opening balance + deposits − withdrawals"
+msgstr "que investiu (saldo inicial + depósitos − levantamentos"
+
+msgid "Change since previous"
+msgstr "Variação desde o anterior"
+
+msgid "Includes money you added or withdrew."
+msgstr "Inclui dinheiro que adicionou ou levantou."
+
+msgid "This value is what the account holds at the latest prices (see Holdings below"
+msgstr "Este valor é o que a conta detém aos preços mais recentes (ver Posições abaixo"
+
+msgid ", plus its cash"
+msgstr ", mais o seu numerário"
+
+msgid "transactions and the opening balance"
+msgstr "movimentos e o saldo inicial"
+
+msgid ". To update it, enter new prices on"
+msgstr ". Para o atualizar, introduza novos preços em"
+
+msgid "Assets and prices"
+msgstr "Ativos e preços"
+
+msgid "This balance is calculated from the account's"
+msgstr "Este saldo é calculado a partir dos"
+
+msgid "transactions plus its opening balance"
+msgstr "movimentos da conta mais o saldo inicial"
+
+msgid "). To correct it, change the opening balance under Edit."
+msgstr "). Para o corrigir, altere o saldo inicial em Editar."
+
+msgid "Value history"
+msgstr "Histórico do valor"
+
+msgid "Balance history"
+msgstr "Histórico do saldo"
+
+msgid "Enter this account's total value from"
+msgstr "Introduza o valor total desta conta a partir do"
+
+msgid "your provider"
+msgstr "seu fornecedor"
+
+msgid ", for example on the 1st of each month. Log money you add or take out as a transfer on"
+msgstr ", por exemplo no dia 1 de cada mês. Registe o dinheiro que adiciona ou retira como transferência em"
+
+msgid "e.g. from Conta Ordem), so the gain only counts what the investments earned."
+msgstr "p. ex. a partir da Conta Ordem), para que o ganho conte só o que os investimentos renderam."
+
+msgid "Record what the property is worth from time to time, for example once a year. The latest value is used as its value. Rent and costs don't change it: they stay in your current account and are linked to this property below."
+msgstr "Registe de vez em quando quanto vale o imóvel, por exemplo uma vez por ano. É usado o valor mais recente. As rendas e os custos não o alteram: ficam na sua conta à ordem e estão associados a este imóvel abaixo."
+
+msgid "Record what your metals are worth from time to time. The latest value is used."
+msgstr "Registe de vez em quando quanto valem os seus metais. É usado o valor mais recente."
+
+msgid "Update what you owe from time to time, for example from your mortgage statement."
+msgstr "Atualize de vez em quando o que deve, por exemplo a partir do extrato do crédito habitação."
+
+msgid "Record the balance from time to time. Once this account has transactions, its balance is calculated from them."
+msgstr "Registe o saldo de vez em quando. Quando esta conta tiver movimentos, o saldo é calculado a partir deles."
+
+msgid "Date"
+msgstr "Data"
+
+msgid "&nbsp;"
+msgstr "&nbsp;"
+
+msgid "Save balance"
+msgstr "Guardar saldo"
+
+msgid "Change"
+msgstr "Variação"
+
+#, python-format
+msgid "Delete balance of %(date)s"
+msgstr "Apagar saldo de %(date)s"
+
+msgid "Delete"
+msgstr "Apagar"
+
+msgid "Starting balance"
+msgstr "Saldo inicial"
+
+msgid "Income and costs"
+msgstr "Receitas e custos"
+
+msgid "Year"
+msgstr "Ano"
+
+msgid "Costs"
+msgstr "Custos"
+
+msgid "Net"
+msgstr "Líquido"
+
+msgid "All years"
+msgstr "Todos os anos"
+
+msgid "No transactions are linked to this property yet. Add matching words below."
+msgstr "Ainda não há movimentos associados a este imóvel. Adicione palavras de correspondência abaixo."
+
+msgid "Matching words"
+msgstr "Palavras de correspondência"
+
+msgid "Transactions whose notes or bank description contain any of these words are linked to this property, e.g. its name, a tenant, the condominium or the mortgage number. Case and accents are ignored."
+msgstr "Os movimentos cujas notas ou descrição do banco contenham alguma destas palavras ficam associados a este imóvel, p. ex. o nome, um inquilino, o condomínio ou o número do crédito. Maiúsculas e acentos são ignorados."
+
+#, python-format
+msgid "Remove %(keyword)s"
+msgstr "Remover %(keyword)s"
+
+msgid "Remove"
+msgstr "Remover"
+
+msgid "e.g. Avenal, tenant name, 0233001686"
+msgstr "p. ex. Avenal, nome do inquilino, 0233001686"
+
+msgid "Add word"
+msgstr "Adicionar palavra"
+
+msgid "Re-tag all transactions"
+msgstr "Reassociar todos os movimentos"
+
+msgid "breadcrumb"
+msgstr "navegação"
+
+msgid "Archived"
+msgstr "Arquivada"
+
+msgid "Investment"
+msgstr "Investimento"
+
+msgid "Daily"
+msgstr "Dia a dia"
+
+msgid "Value only"
+msgstr "Só valor"
+
+msgid "Detailed"
+msgstr "Detalhado"
+
+msgid "+ Transaction"
+msgstr "+ Movimento"
+
+msgid "+ Add trade"
+msgstr "+ Adicionar operação"
+
+msgid "Edit"
+msgstr "Editar"
+
+msgid "Restore"
+msgstr "Restaurar"
+
+msgid "Archive"
+msgstr "Arquivar"
+
+msgid "Holdings"
+msgstr "Posições"
+
+msgid "Asset"
+msgstr "Ativo"
+
+msgid "Quantity"
+msgstr "Quantidade"
+
+msgid "Invested"
+msgstr "Investido"
+
+msgid "Price"
+msgstr "Preço"
+
+msgid "Value now"
+msgstr "Valor atual"
+
+msgid "none"
+msgstr "nenhum"
+
+msgid "Everything has been sold or moved out."
+msgstr "Foi tudo vendido ou movido."
+
+msgid "Trades"
+msgstr "Operações"
+
+msgid "Type"
+msgstr "Tipo"
+
+msgid "Purchase, mortgage and sale"
+msgstr "Compra, crédito e venda"
+
+msgid "Used on the Portfolio page: the gain is the value minus the purchase price, purchase costs and the Manutenção tagged to this house. The equity is the value minus the linked mortgage."
+msgstr "Usado na página Portefólio: o ganho é o valor menos o preço de compra, os custos de compra e a Manutenção associada a este imóvel. O capital próprio é o valor menos o crédito associado."
+
+msgid "Saved."
+msgstr "Guardado."
+
+msgid "Bought on"
+msgstr "Comprado em"
+
+msgid "Purchase price (€"
+msgstr "Preço de compra (€"
+
+msgid "Purchase costs (€"
+msgstr "Custos de compra (€"
+
+msgid "IMT, stamp duty, notary"
+msgstr "IMT, imposto do selo, notário"
+
+msgid "Mortgage"
+msgstr "Crédito habitação"
+
+msgid "Sold?"
+msgstr "Vendido?"
+
+msgid "Sold on"
+msgstr "Vendido em"
+
+msgid "Sale price (€"
+msgstr "Preço de venda (€"
+
+msgid "Selling costs (€"
+msgstr "Custos de venda (€"
+
+msgid "agency, taxes"
+msgstr "agência, impostos"
+
+msgid "A sold house is worth €0 from then on, and its gain counts as realised in the year of the sale."
+msgstr "Um imóvel vendido passa a valer 0 € e o seu ganho conta como realizado no ano da venda."
+
+msgid "Save"
+msgstr "Guardar"
+
+#, python-format
+msgid "Edit %(name)s"
+msgstr "Editar %(name)s"
+
+msgid "Add account"
+msgstr "Adicionar conta"
+
+msgid "New"
+msgstr "Nova"
+
+msgid "Edit account"
+msgstr "Editar conta"
+
+msgid "Add an account"
+msgstr "Adicionar uma conta"
+
+msgid "Name"
+msgstr "Nome"
+
+msgid "e.g. Millennium current account, Mortgage Porto"
+msgstr "p. ex. Conta à ordem Millennium, Crédito Porto"
+
+msgid "Institution"
+msgstr "Instituição"
+
+msgid "optional"
+msgstr "opcional"
+
+msgid "e.g. Millennium BCP, DEGIRO"
+msgstr "p. ex. Millennium BCP, DEGIRO"
+
+msgid "Purpose"
+msgstr "Finalidade"
+
+msgid "Daily: I track expenses here"
+msgstr "Dia a dia: registo aqui as despesas"
+
+msgid "Investment: I track money invested and gains"
+msgstr "Investimento: registo o dinheiro investido e os ganhos"
+
+msgid "Tracking"
+msgstr "Acompanhamento"
+
+msgid "Detailed: I'll record each trade"
+msgstr "Detalhado: vou registar cada operação"
+
+msgid "Value only: I'll log money in and out and enter the total value from time to time"
+msgstr "Só valor: vou registar entradas e saídas de dinheiro e introduzir o valor total de vez em quando"
+
+msgid "Starting balance (€"
+msgstr "Saldo inicial (€"
+
+msgid "The balance on the start date below."
+msgstr "O saldo na data de início abaixo."
+
+msgid "Start date"
+msgstr "Data de início"
+
+msgid "Notes"
+msgstr "Notas"
+
+msgid "e.g. interest rate, account number ending, property it belongs to"
+msgstr "p. ex. taxa de juro, fim do número de conta, imóvel a que pertence"
+
+msgid "Save changes"
+msgstr "Guardar alterações"
+
+msgid "Cancel"
+msgstr "Cancelar"
+
+msgid "Debts"
+msgstr "Dívidas"
+
+msgid "No accounts yet"
+msgstr "Ainda sem contas"
+
+msgid "Start with your main bank account, then add savings, brokers, crypto, properties and mortgages."
+msgstr "Comece pela sua conta bancária principal e depois adicione poupanças, corretoras, cripto, imóveis e créditos."
+
+msgid "Add your first account"
+msgstr "Adicionar a primeira conta"
+
+msgid "Account"
+msgstr "Conta"
+
+msgid "Archived accounts"
+msgstr "Contas arquivadas"
+
+msgid "Category"
+msgstr "Categoria"
+
+msgid "House"
+msgstr "Imóvel"
+
+msgid "Automatic (from matching words"
+msgstr "Automático (pelas palavras de correspondência"
+
+msgid "Amount (negative = money out"
+msgstr "Valor (negativo = dinheiro que sai"
+
+msgid "e.g. -24,96 or 700.00"
+msgstr "p. ex. -24,96 ou 700.00"
+
+msgid "Linked to an investment"
+msgstr "Ligado a um investimento"
+
+msgid "of"
+msgstr "de"
+
+msgid "on"
+msgstr "em"
+
+msgid "Change it on the trade"
+msgstr "Altere-o na operação"
+
+msgid "Transfer with another account"
+msgstr "Transferência com outra conta"
+
+msgid "not a transfer"
+msgstr "não é transferência"
+
+msgid "To"
+msgstr "Para"
+
+msgid "From"
+msgstr "De"
+
+msgid "E.g. a cash withdrawal to Cash, or a card payment to the credit card. If that account already has the matching line (within"
+msgstr "P. ex. um levantamento para Numerário ou um pagamento do cartão de crédito. Se essa conta já tiver a linha correspondente (até"
+
+msgid "days), it's linked; otherwise it's added there. Transfers are left out of Spending."
+msgstr "dias), fica ligada; caso contrário é adicionada lá. As transferências ficam fora dos Gastos."
+
+msgid "Bank"
+msgstr "Banco"
+
+msgid "Paid for an investment: left out of Spending"
+msgstr "Pago para um investimento: fora dos Gastos"
+
+msgid "Transfer between your accounts: left out of Spending"
+msgstr "Transferência entre as suas contas: fora dos Gastos"
+
+msgid "to"
+msgstr "para"
+
+msgid "from"
+msgstr "de"
+
+#, python-format
+msgid "Edit transaction of %(date)s"
+msgstr "Editar movimento de %(date)s"
+
+msgid "+ New transaction"
+msgstr "+ Novo movimento"
+
+msgid "All accounts"
+msgstr "Todas as contas"
+
+msgid "All categories"
+msgstr "Todas as categorias"
+
+msgid "Sub-category"
+msgstr "Subcategoria"
+
+msgid "All sub-categories"
+msgstr "Todas as subcategorias"
+
+msgid "Property"
+msgstr "Imóvel"
+
+msgid "All"
+msgstr "Todos"
+
+msgid "Search"
+msgstr "Pesquisar"
+
+msgid "Notes, description, category"
+msgstr "Notas, descrição, categoria"
+
+msgid "Filter"
+msgstr "Filtrar"
+
+msgid "Clear"
+msgstr "Limpar"
+
+msgid "Money in"
+msgstr "Entradas"
+
+msgid "Money out"
+msgstr "Saídas"
+
+msgid "transactions"
+msgstr "movimentos"
+
+msgid "Notes / description"
+msgstr "Notas / descrição"
+
+msgid "Amount"
+msgstr "Valor"
+
+msgid "Newer"
+msgstr "Mais recentes"
+
+msgid "Page"
+msgstr "Página"
+
+msgid "Older"
+msgstr "Mais antigos"
+
+msgid "No transactions found"
+msgstr "Nenhum movimento encontrado"
+
+msgid "Import your history or change the filters."
+msgstr "Importe o seu histórico ou altere os filtros."
+
+msgid "New transaction"
+msgstr "Novo movimento"
+
+msgid "For money that has no statement to import, like cash. Use \"Transfer with\" to move money between your accounts, e.g. a withdrawal from the bank into Cash."
+msgstr "Para dinheiro sem extrato para importar, como numerário. Use \"Transferência com\" para mover dinheiro entre as suas contas, p. ex. um levantamento do banco para Numerário."
+
+msgid "Choose…"
+msgstr "Escolha…"
+
+msgid "What was it?"
+msgstr "O que foi?"
+
+msgid "Transfer with"
+msgstr "Transferência com"
+
+msgid "The other side is added there, or linked if it's already there."
+msgstr "O outro lado é adicionado lá, ou ligado se já lá estiver."
+
+msgid "Select row"
+msgstr "Selecionar linha"
+
+msgid "Show rows like this one"
+msgstr "Mostrar linhas como esta"
+
+msgid "similar"
+msgstr "semelhantes"
+
+msgid "Matches transaction of"
+msgstr "Corresponde ao movimento de"
+
+msgid "Search category…"
+msgstr "Pesquisar categoria…"
+
+msgid "check"
+msgstr "confirmar"
+
+msgid "Edit notes"
+msgstr "Editar notas"
+
+msgid "Review import"
+msgstr "Rever importação"
+
+msgid "uploaded"
+msgstr "carregado"
+
+msgid "Rules"
+msgstr "Regras"
+
+msgid "Delete upload"
+msgstr "Apagar carregamento"
+
+msgid "Bank balance in the file"
+msgstr "Saldo bancário no ficheiro"
+
+msgid ". Balance in the app for"
+msgstr ". Saldo na app para"
+
+msgid "Filter by bank description, e.g. continente"
+msgstr "Filtrar pela descrição do banco, p. ex. continente"
+
+msgid "Filter by bank description"
+msgstr "Filtrar pela descrição do banco"
+
+msgid "matching rows. Select all ticks only these."
+msgstr "linhas correspondentes. Selecionar tudo marca só estas."
+
+msgid "Category: keep"
+msgstr "Categoria: manter"
+
+msgid "Category for selected rows"
+msgstr "Categoria para as linhas selecionadas"
+
+msgid "House for selected rows"
+msgstr "Imóvel para as linhas selecionadas"
+
+msgid "House: keep"
+msgstr "Imóvel: manter"
+
+msgid "Notes: keep"
+msgstr "Notas: manter"
+
+msgid "Notes for selected rows"
+msgstr "Notas para as linhas selecionadas"
+
+msgid "Remember as rules"
+msgstr "Guardar como regras"
+
+msgid "Apply to selected"
+msgstr "Aplicar às selecionadas"
+
+msgid "Ignore selected"
+msgstr "Ignorar selecionadas"
+
+msgid "Approve selected"
+msgstr "Aprovar selecionadas"
+
+msgid "Restore selected"
+msgstr "Restaurar selecionadas"
+
+msgid "These lines are already in Transactions. If one is not, restore it to review it."
+msgstr "Estas linhas já estão nos Movimentos. Se alguma não estiver, restaure-a para a rever."
+
+msgid "Select all"
+msgstr "Selecionar tudo"
+
+msgid "Bank description"
+msgstr "Descrição do banco"
+
+msgid "Guess again using everything approved so far. Rows you edited by hand are kept."
+msgstr "Sugerir de novo com tudo o que já foi aprovado. As linhas que editou à mão são mantidas."
+
+msgid "Refresh suggestions"
+msgstr "Atualizar sugestões"
+
+msgid "Approve all"
+msgstr "Aprovar todas"
+
+msgid "matching "
+msgstr "correspondentes "
+
+msgid "rows to review"
+msgstr "linhas por rever"
+
+msgid "Nothing here."
+msgstr "Nada aqui."
+
+msgid "Upload a bank file"
+msgstr "Carregar um ficheiro do banco"
+
+msgid "File"
+msgstr "Ficheiro"
+
+msgid "Detect from file (remembered after the first upload"
+msgstr "Detetar pelo ficheiro (memorizado após o primeiro carregamento"
+
+msgid "Format"
+msgstr "Formato"
+
+msgid "Detect automatically"
+msgstr "Detetar automaticamente"
+
+msgid "Upload and review"
+msgstr "Carregar e rever"
+
+msgid "Nothing goes into Transactions until you approve it. Rows already imported are detected and skipped."
+msgstr "Nada entra nos Movimentos até o aprovar. As linhas já importadas são detetadas e ignoradas."
+
+msgid "Uploads"
+msgstr "Carregamentos"
+
+msgid "Uploaded"
+msgstr "Carregado"
+
+msgid "No uploads yet."
+msgstr "Ainda sem carregamentos."
+
+msgid "Import rules"
+msgstr "Regras de importação"
+
+msgid "A bank line that contains all the words of a rule gets its category and house, or is ignored. Capitals, accents, card numbers and dates don't matter, so \"aldi\" catches every Aldi. Rules win over your history; when several match, the longest one wins."
+msgstr "Uma linha do banco que contenha todas as palavras de uma regra recebe a sua categoria e imóvel, ou é ignorada. Maiúsculas, acentos, números de cartão e datas não contam, por isso \"aldi\" apanha todos os Aldi. As regras ganham ao seu histórico; quando várias correspondem, ganha a mais longa."
+
+msgid "Words in the bank description"
+msgstr "Palavras na descrição do banco"
+
+msgid "Ignore"
+msgstr "Ignorar"
+
+msgid "New rule, e.g. aldi"
+msgstr "Nova regra, p. ex. aldi"
+
+msgid "Words"
+msgstr "Palavras"
+
+msgid "Add"
+msgstr "Adicionar"
+
+msgid "No rules yet. Add one above, or tick \"Remember as rules\" while reviewing an import."
+msgstr "Ainda sem regras. Adicione uma acima ou marque \"Guardar como regras\" ao rever uma importação."
+
+msgid "Price per"
+msgstr "Preço por"
+
+msgid "This sale uses up"
+msgstr "Esta venda consome"
+
+msgid "purchase"
+msgstr "compra"
+
+msgid "oldest first): cost"
+msgstr "as mais antigas primeiro): custo"
+
+msgid ", received"
+msgstr ", recebido"
+
+msgid ", gain"
+msgstr ", ganho"
+
+msgid "counted in"
+msgstr "contado em"
+
+msgid "Move"
+msgstr "Mover"
+
+msgid "+ Buy"
+msgstr "+ Comprar"
+
+msgid "You hold"
+msgstr "Detém"
+
+msgid "per"
+msgstr "por"
+
+msgid "on average"
+msgstr "em média"
+
+msgid "At"
+msgstr "A"
+
+msgid "Enter a price below."
+msgstr "Introduza um preço abaixo."
+
+msgid "Unrealised gain"
+msgstr "Ganho potencial"
+
+#, python-format
+msgid "% on what you invested"
+msgstr "% sobre o que investiu"
+
+msgid "By account"
+msgstr "Por conta"
+
+msgid "in"
+msgstr "em"
+
+msgid "Per"
+msgstr "Por"
+
+msgid "Paid from / to"
+msgstr "Pago de / para"
+
+msgid "fee"
+msgstr "comissão"
+
+msgid "This account's cash"
+msgstr "Numerário desta conta"
+
+#, python-format
+msgid "Delete trade of %(date)s"
+msgstr "Apagar operação de %(date)s"
+
+msgid "No trades yet."
+msgstr "Ainda sem operações."
+
+msgid "Add the first purchase"
+msgstr "Adicionar a primeira compra"
+
+msgid "Purchases still held (FIFO"
+msgstr "Compras ainda detidas (FIFO"
+
+msgid "A sale uses up the oldest of these first."
+msgstr "Uma venda consome primeiro as mais antigas."
+
+msgid "Bought"
+msgstr "Comprado"
+
+msgid "Quantity left"
+msgstr "Quantidade restante"
+
+msgid "Cost"
+msgstr "Custo"
+
+msgid "Prices"
+msgstr "Preços"
+
+msgid "Add price"
+msgstr "Adicionar preço"
+
+msgid "Source"
+msgstr "Origem"
+
+msgid "Typed in"
+msgstr "Introduzido"
+
+msgid "From a trade"
+msgstr "De uma operação"
+
+#, python-format
+msgid "Delete price of %(date)s"
+msgstr "Apagar preço de %(date)s"
+
+msgid "Edit asset (name, kind, unit, notes"
+msgstr "Editar ativo (nome, tipo, unidade, notas"
+
+msgid "Kind"
+msgstr "Tipo"
+
+msgid "Unit"
+msgstr "Unidade"
+
+msgid "Delete asset"
+msgstr "Apagar ativo"
+
+msgid "Everything you can hold, with the latest price per unit. Type a new price and press Save; it's used for the value from that day on."
+msgstr "Tudo o que pode deter, com o preço mais recente por unidade. Escreva um novo preço e carregue em Guardar; é usado para o valor a partir desse dia."
+
+msgid "Latest price"
+msgstr "Preço mais recente"
+
+msgid "Update price (per unit, €"
+msgstr "Atualizar preço (por unidade, €"
+
+msgid "from a trade"
+msgstr "de uma operação"
+
+#, python-format
+msgid "New price of %(asset)s per %(unit)s"
+msgstr "Novo preço de %(asset)s por %(unit)s"
+
+msgid "Price date"
+msgstr "Data do preço"
+
+msgid "No assets yet. Add the first one below."
+msgstr "Ainda sem ativos. Adicione o primeiro abaixo."
+
+msgid "Add an asset"
+msgstr "Adicionar um ativo"
+
+msgid "e.g. Gold, Bitcoin (BTC)"
+msgstr "p. ex. Ouro, Bitcoin (BTC)"
+
+msgid "g, BTC, share"
+msgstr "g, BTC, ação"
+
+msgid "What you count it in. Prices are per unit."
+msgstr "Em que o conta. Os preços são por unidade."
+
+msgid "Optional"
+msgstr "Opcional"
+
+msgid "Add asset"
+msgstr "Adicionar ativo"
+
+msgid "What you hold, what it cost you and what it's worth at your latest prices. Sales use the oldest purchases first (FIFO)."
+msgstr "O que detém, quanto lhe custou e quanto vale aos seus preços mais recentes. As vendas usam primeiro as compras mais antigas (FIFO)."
+
+msgid "Move between accounts"
+msgstr "Mover entre contas"
+
+msgid "What the units you still hold cost you, plus what you put into value-only accounts."
+msgstr "Quanto lhe custaram as unidades que ainda detém, mais o que pôs nas contas só valor."
+
+msgid "At your latest prices and values. Cash on exchanges not included."
+msgstr "Aos seus preços e valores mais recentes. Numerário nas exchanges não incluído."
+
+#, python-format
+msgid "% on what you invested."
+msgstr "% sobre o que investiu."
+
+msgid "Becomes realised when you sell or cash out."
+msgstr "Passa a realizado quando vende ou levanta."
+
+msgid "Realised gain this year"
+msgstr "Ganho realizado este ano"
+
+msgid "Received minus FIFO cost, for sales this year."
+msgstr "Recebido menos o custo FIFO, das vendas deste ano."
+
+msgid "No price yet for"
+msgstr "Ainda sem preço para"
+
+msgid "valued at cost."
+msgstr "avaliado ao custo."
+
+msgid "Enter a price"
+msgstr "Introduzir um preço"
+
+msgid "Get started"
+msgstr "Começar"
+
+msgid "Make sure your gold or crypto accounts use the tracking mode"
+msgstr "Confirme que as suas contas de ouro ou cripto usam o modo de acompanhamento"
+
+msgid "› Edit)."
+msgstr "› Editar)."
+
+msgid "Add the assets you hold on"
+msgstr "Adicione os ativos que detém em"
+
+msgid ", e.g. Gold (g) or Bitcoin (BTC)."
+msgstr ", p. ex. Ouro (g) ou Bitcoin (BTC)."
+
+msgid "Add each purchase with"
+msgstr "Adicione cada compra com"
+
+msgid "Cash in"
+msgstr "Numerário em"
+
+msgid "No holdings yet"
+msgstr "Ainda sem posições"
+
+msgid "Add a trade"
+msgstr "Adicionar uma operação"
+
+msgid "Sales"
+msgstr "Vendas"
+
+msgid "Cost (FIFO"
+msgstr "Custo (FIFO"
+
+msgid "Realised gain per year"
+msgstr "Ganho realizado por ano"
+
+msgid "Move between your accounts"
+msgstr "Mover entre as suas contas"
+
+msgid "For example coins from an exchange to your wallet. It's not a sale: the units keep what they cost you and when you bought them."
+msgstr "Por exemplo moedas de uma exchange para a sua carteira. Não é uma venda: as unidades mantêm o custo e a data de compra."
+
+msgid "Edit trade"
+msgstr "Editar operação"
+
+msgid "Add trade"
+msgstr "Adicionar operação"
+
+msgid "A purchase or sale of gold, crypto or another asset. Enter the total you paid or received, fees included; the price per unit is worked out for you."
+msgstr "Uma compra ou venda de ouro, cripto ou outro ativo. Introduza o total que pagou ou recebeu, comissões incluídas; o preço por unidade é calculado por si."
+
+msgid "You have no investment account tracked in detail yet. Create one under"
+msgstr "Ainda não tem nenhuma conta de investimento acompanhada em detalhe. Crie uma em"
+
+msgid "type Metals, Crypto exchange or Crypto wallet, tracking Detailed), or set an existing one to Detailed."
+msgstr "tipo Metais, Exchange de cripto ou Carteira de cripto, acompanhamento Detalhado), ou mude uma existente para Detalhado."
+
+msgid "Not listed?"
+msgstr "Não está na lista?"
+
+msgid "Add it on Assets and prices"
+msgstr "Adicione-o em Ativos e preços"
+
+msgid "e.g. 31,1 or 0.015"
+msgstr "p. ex. 31,1 ou 0.015"
+
+msgid "Total in € (fees included"
+msgstr "Total em € (comissões incluídas"
+
+msgid "Of which fees (€"
+msgstr "Dos quais comissões (€"
+
+msgid "Paid from"
+msgstr "Pago de"
+
+msgid "Money went to"
+msgstr "O dinheiro foi para"
+
+msgid "Not recorded in the app"
+msgstr "Não registado na app"
+
+msgid "This account's own cash (e.g. euros on the exchange"
+msgstr "Numerário da própria conta (p. ex. euros na exchange"
+
+msgid "Choose the bank account to link its line (same amount, within 7 days) or add one there if it's missing. Linked lines are left out of Spending."
+msgstr "Escolha a conta bancária para ligar a sua linha (mesmo valor, até 7 dias) ou adicionar uma lá se faltar. As linhas ligadas ficam fora dos Gastos."
+
+msgid "e.g. Krugerrand, bar 50 g"
+msgstr "p. ex. Krugerrand, barra de 50 g"
+
+msgid "Net rent ÷ money put in"
+msgstr "Renda líquida ÷ dinheiro investido"
+
+msgid "% yield"
+msgstr "% de rentabilidade"
+
+msgid "Your investments and real estate: how much is there, what it has gained on paper (unrealised) and what you have locked in (realised). Cash, current and daily savings accounts are left out."
+msgstr "Os seus investimentos e imobiliário: quanto há, quanto ganhou no papel (potencial) e quanto já garantiu (realizado). Numerário, contas à ordem e poupanças do dia a dia ficam de fora."
+
+msgid "Apply"
+msgstr "Aplicar"
+
+msgid "Reset"
+msgstr "Repor"
+
+msgid "Portfolio value"
+msgstr "Valor do portefólio"
+
+msgid "At your latest values and prices."
+msgstr "Aos seus valores e preços mais recentes."
+
+msgid "What the part you still hold cost you"
+msgstr "Quanto lhe custou a parte que ainda detém"
+
+msgid ", without"
+msgstr ", sem"
+
+msgid "account"
+msgstr "conta"
+
+msgid "with no cost yet"
+msgstr "ainda sem custo"
+
+msgid "Unrealised P/L"
+msgstr "Mais-valias potenciais"
+
+#, python-format
+msgid "% on the money put in."
+msgstr "% sobre o dinheiro investido."
+
+msgid "Gain on paper, until you sell or cash out."
+msgstr "Ganho no papel, até vender ou levantar."
+
+msgid "Realised"
+msgstr "Realizado"
+
+msgid "+ income"
+msgstr "+ rendimentos"
+
+msgid "Allocation"
+msgstr "Alocação"
+
+msgid "Value over time"
+msgstr "Valor ao longo do tempo"
+
+msgid "Period"
+msgstr "Período"
+
+msgid "1 year"
+msgstr "1 ano"
+
+msgid "3 years"
+msgstr "3 anos"
+
+msgid "Month-end value by class (stacked) and the money put in (dashed line). The gap between them is your gain."
+msgstr "Valor no fim de cada mês por classe (empilhado) e o dinheiro investido (linha tracejada). A diferença entre eles é o seu ganho."
+
+msgid "Portfolio value over time"
+msgstr "Valor do portefólio ao longo do tempo"
+
+msgid "Equity"
+msgstr "Capital próprio"
+
+msgid "Net rent"
+msgstr "Renda líquida"
+
+msgid "Add purchase price"
+msgstr "Adicionar preço de compra"
+
+msgid "incl."
+msgstr "incl."
+
+msgid "manut."
+msgstr "manut."
+
+msgid "Net rent: rent minus IMI, condomínio, insurance and other running costs tagged to the house. Mortgage installments are left out (they show as the mortgage going down) and Manutenção counts in the cost. Yield: net rent for the year ÷ money put in (purchase price, purchase costs and Manutenção)."
+msgstr "Renda líquida: renda menos IMI, condomínio, seguro e outros custos correntes associados ao imóvel. As prestações do crédito ficam de fora (aparecem como a descida do crédito) e a Manutenção conta no custo. Rentabilidade: renda líquida do ano ÷ dinheiro investido (preço de compra, custos de compra e Manutenção)."
+
+msgid "Put in"
+msgstr "Investido"
+
+msgid "cash"
+msgstr "numerário"
+
+msgid "Income: interest on savings accounts. Realised: sales of gold and crypto (oldest purchases first) and the gain share of cash-outs from brokers and PPRs."
+msgstr "Rendimentos: juros das contas poupança. Realizado: vendas de ouro e cripto (as compras mais antigas primeiro) e a parte de ganho dos levantamentos de corretoras e PPR."
+
+msgid "Realised by year"
+msgstr "Realizado por ano"
+
+msgid "P/L comes from sales of gold and crypto (oldest purchases first), the gain share of cash-outs from brokers and PPRs, and property sales."
+msgstr "As mais-valias vêm das vendas de ouro e cripto (as compras mais antigas primeiro), da parte de ganho dos levantamentos de corretoras e PPR e das vendas de imóveis."
+
+msgid "selected"
+msgstr "selecionado"
+
+msgid "What does this show?"
+msgstr "O que mostra isto?"
+
+msgid "Income and expenses per category. Transfers between your own accounts are left out."
+msgstr "Rendimentos e despesas por categoria. As transferências entre as suas contas ficam de fora."
+
+msgid "no data a year earlier"
+msgstr "sem dados um ano antes"
+
+msgid "new"
+msgstr "novo"
+
+#, python-format
+msgid "Spent %(amount)s a year earlier"
+msgstr "Gasto %(amount)s um ano antes"
+
+#, python-format
+msgid "%(amount)s a year earlier"
+msgstr "%(amount)s um ano antes"
+
+msgid "Last 12 months"
+msgstr "Últimos 12 meses"
+
+msgid "Covers the"
+msgstr "Abrange os"
+
+msgid "last 12 completed months"
+msgstr "últimos 12 meses completos"
+
+msgid "; the current month is added once it's over. The charts and the table below use the same period."
+msgstr "; o mês atual é adicionado quando terminar. Os gráficos e a tabela abaixo usam o mesmo período."
+
+msgid "every sub-category whose money in and out add up to a positive amount, house income included."
+msgstr "todas as subcategorias cujas entradas e saídas somam um valor positivo, incluindo rendimentos dos imóveis."
+
+msgid "every sub-category that adds up to a negative amount, house costs included."
+msgstr "todas as subcategorias que somam um valor negativo, incluindo custos dos imóveis."
+
+msgid "income minus expenses, i.e. what you kept."
+msgstr "rendimentos menos despesas, ou seja, o que guardou."
+
+#, python-format
+msgid "% of income"
+msgstr "% dos rendimentos"
+
+msgid "how much of what you earned was spent, and how much was kept."
+msgstr "quanto do que ganhou foi gasto e quanto foi guardado."
+
+msgid "change against the same 12 months a year earlier"
+msgstr "variação face aos mesmos 12 meses um ano antes"
+
+msgid "). Green is good: more income or balance, or less spending."
+msgstr "). Verde é bom: mais rendimentos ou saldo, ou menos gastos."
+
+msgid "Account and category filters apply. Transfers between your own accounts are left out."
+msgstr "Aplicam-se os filtros de conta e categoria. As transferências entre as suas contas ficam de fora."
+
+msgid "of income"
+msgstr "dos rendimentos"
+
+msgid "About"
+msgstr "Cerca de"
+
+msgid "a month"
+msgstr "por mês"
+
+msgid "A year earlier"
+msgstr "Um ano antes"
+
+msgid "Over time"
+msgstr "Ao longo do tempo"
+
+msgid "Each point is the total of the"
+msgstr "Cada ponto é o total dos"
+
+msgid "12 months up to that month"
+msgstr "12 meses até esse mês"
+
+msgid ". The Nov 2026 point, for example, covers Dec 2025 to Nov 2026. It shows your full history."
+msgstr ". O ponto de nov 2026, por exemplo, abrange dez 2025 a nov 2026. Mostra todo o seu histórico."
+
+msgid "all money in that nets positive per sub-category (salaries, rents, inheritance…)."
+msgstr "todo o dinheiro que entra e fica positivo por subcategoria (salários, rendas, heranças…)."
+
+msgid "all money out, drawn as a positive number so you can compare it with income."
+msgstr "todo o dinheiro que sai, desenhado como número positivo para o comparar com os rendimentos."
+
+msgid "dashed"
+msgstr "tracejada"
+
+msgid "line means there are fewer than 12 months of data behind that point yet."
+msgstr "significa que ainda há menos de 12 meses de dados por trás desse ponto."
+
+msgid "Monthly average"
+msgstr "Média mensal"
+
+msgid "divides the lines by 12 and adds faint bars with each month's actual balance."
+msgstr "divide as linhas por 12 e acrescenta barras claras com o saldo real de cada mês."
+
+msgid "Account and category filters apply. Transfers between your own accounts are left out. Only completed months are shown: the current month appears once it's over."
+msgstr "Aplicam-se os filtros de conta e categoria. As transferências entre as suas contas ficam de fora. Só aparecem meses completos: o mês atual aparece quando terminar."
+
+msgid "Show as"
+msgstr "Mostrar como"
+
+msgid "Yearly total"
+msgstr "Total anual"
+
+msgid "Income, expenses and balance over the last 12 months, month by month"
+msgstr "Rendimentos, despesas e saldo dos últimos 12 meses, mês a mês"
+
+msgid "Income, 12 months"
+msgstr "Rendimentos, 12 meses"
+
+msgid "Expenses, 12 months"
+msgstr "Despesas, 12 meses"
+
+msgid "Balance, 12 months"
+msgstr "Saldo, 12 meses"
+
+msgid "under 12 months"
+msgstr "menos de 12 meses"
+
+msgid "Income, last 12 months"
+msgstr "Rendimentos, últimos 12 meses"
+
+msgid "Money in over the last 12 months, by source. A sub-category counts if its money in and out add up to a positive amount."
+msgstr "Dinheiro que entrou nos últimos 12 meses, por origem. Uma subcategoria conta se as suas entradas e saídas somarem um valor positivo."
+
+msgid "Ordenado André / Natalina"
+msgstr "Ordenado André / Natalina"
+
+msgid "those two salary sub-categories."
+msgstr "essas duas subcategorias de salário."
+
+msgid "Imobiliário"
+msgstr "Imobiliário"
+
+msgid "all positive Imobiliario sub-categories (mainly rents), in full. House costs aren't taken off here."
+msgstr "todas as subcategorias positivas de Imobiliario (sobretudo rendas), por inteiro. Os custos dos imóveis não são descontados aqui."
+
+msgid "Heranças"
+msgstr "Heranças"
+
+msgid "all Heranças sub-categories."
+msgstr "todas as subcategorias de Heranças."
+
+msgid "any other positive sub-category, e.g. Multicare, IRS refund, Vinted, or a refund bigger than what you spent in that category."
+msgstr "qualquer outra subcategoria positiva, p. ex. Multicare, reembolso de IRS, Vinted, ou um reembolso maior do que o gasto nessa categoria."
+
+msgid "The total matches the Income card above."
+msgstr "O total coincide com o cartão Rendimentos acima."
+
+msgid "Income by source, last 12 months"
+msgstr "Rendimentos por origem, últimos 12 meses"
+
+msgid "No income in this period."
+msgstr "Sem rendimentos neste período."
+
+msgid "Expenses by category, last 12 months"
+msgstr "Despesas por categoria, últimos 12 meses"
+
+msgid "Money out over the last 12 months, per category group, biggest first. Refunds are taken off the category they belong to."
+msgstr "Dinheiro que saiu nos últimos 12 meses, por grupo de categorias, do maior para o menor. Os reembolsos são descontados na categoria a que pertencem."
+
+msgid "Imobiliario"
+msgstr "Imobiliario"
+
+msgid "shows the house costs (condomínio, mortgages, IMI, maintenance…). The rents are in the income chart."
+msgstr "mostra os custos dos imóveis (condomínio, créditos, IMI, manutenção…). As rendas estão no gráfico dos rendimentos."
+
+msgid "Left out"
+msgstr "Fora"
+
+msgid "Heranças and Rendimento, which belong to the income side."
+msgstr "Heranças e Rendimento, que pertencem ao lado dos rendimentos."
+
+msgid "Categories beyond the biggest seven are grouped in"
+msgstr "As categorias além das sete maiores são agrupadas em"
+
+msgid "No expenses in this period."
+msgstr "Sem despesas neste período."
+
+msgid "By category"
+msgstr "Por categoria"
+
+msgid "Average"
+msgstr "Média"
+
+msgid "vs year"
+msgstr "face ao ano"
+
+msgid "before"
+msgstr "anterior"
+
+msgid "Share of expenses"
+msgstr "Parte das despesas"
+
+msgid "Show sub-categories"
+msgstr "Mostrar subcategorias"
+
+msgid "Show over time"
+msgstr "Mostrar ao longo do tempo"
+
+#, python-format
+msgid "Show %(name)s over time"
+msgstr "Mostrar %(name)s ao longo do tempo"
+
+msgid "See these transactions"
+msgstr "Ver estes movimentos"
+
+msgid "Average a month is the balance divided by 12. ▲/▼ compares the last 12 months with the 12 months before them"
+msgstr "A média mensal é o saldo dividido por 12. ▲/▼ compara os últimos 12 meses com os 12 meses anteriores"
+
+msgid "); for spending, ▲ means you spent more. Click 📈 or a sub-category name to see it over time. ↗ opens Transactions for that group, with all dates"
+msgstr "); nos gastos, ▲ significa que gastou mais. Clique em 📈 ou no nome de uma subcategoria para a ver ao longo do tempo. ↗ abre os Movimentos desse grupo, com todas as datas"
+
+msgid "and all accounts (Transactions takes one account at a time"
+msgstr "e todas as contas (os Movimentos mostram uma conta de cada vez"
+
+msgid "Expand all"
+msgstr "Expandir tudo"
+
+msgid "No transactions match these filters."
+msgstr "Nenhum movimento corresponde a estes filtros."
+
+msgid "Close"
+msgstr "Fechar"
+
+msgid "Category over time"
+msgstr "Categoria ao longo do tempo"
+
+msgid "See these transactions ↗"
+msgstr "Ver estes movimentos ↗"
+

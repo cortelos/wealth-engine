@@ -10,6 +10,7 @@ from decimal import Decimal
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
+from wealth_engine.i18n import _
 from wealth_engine.models import Account, Category, Price, TrackingMode, Transaction
 from wealth_engine.services.investments import load_trades
 from wealth_engine.services.portfolio import _last_before, _month_ends, _trades_at
@@ -232,11 +233,11 @@ def income_sources(
         total = abs(total)
         cat = cats.get(cid)
         if cat is None:
-            label = "No category"
+            label = _("No category")
         elif cat.parent and _plain(cat.parent.name) in REAL_ESTATE_GROUPS:
-            label = "Real estate"
+            label = _("Real estate")
         elif _plain(cat.name) in REAL_ESTATE_GROUPS:
-            label = "Real estate"
+            label = _("Real estate")
         elif by_group:  # main category level (e.g. "Casa", "Lazer")
             label = cat.parent.name if cat.parent else cat.name
         elif cat.parent and _plain(cat.parent.name) not in INCOME_PARENTS:
@@ -248,7 +249,7 @@ def income_sources(
     out = [{"label": k, "value": v} for k, v in ranked[:top]]
     rest = sum(v for _, v in ranked[top:])
     if rest:
-        out.append({"label": "Other", "value": rest})
+        out.append({"label": _("Other"), "value": rest, "other": True})
     return out
 
 

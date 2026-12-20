@@ -1,79 +1,79 @@
 <section class="cards">
   <article class="card">
-    <header>{{ "Amount owed" if account.is_debt else ("Current value" if account.type in ("real_estate", "metals") else "Current balance") }}</header>
-    <p class="card-value{% if summary.balance < 0 %} negative{% endif %}">{{ summary.balance | money }}</p>
-    <small class="muted">{% if summary.as_of %}As of {{ summary.as_of.strftime("%d %b %Y") }}{% endif %}</small>
+    <header>{{ _("Amount owed") if account.is_debt else ("Current value" if account.type in ("real_estate", "metals") else _("Current balance")) }}</header>
+    <p class="card-value{% if summary.balance < 0 %} negative{% endif %}">{{ summary.balance | money0 }}</p>
+    <small class="muted">{% if summary.as_of %}{{ _("As of") }} {{ summary.as_of | dt("%d %b %Y") }}{% endif %}</small>
   </article>
   {% if summary.invested is not none %}
   <article class="card">
-    <header>Gain</header>
-    <p class="card-value {{ 'positive' if summary.gain > 0 else ('negative' if summary.gain < 0 else '') }}">{{ "+" if summary.gain > 0 else "" }}{{ summary.gain | money }}</p>
-    <small class="muted">Value minus the {{ summary.invested | money }} you put in (opening balance + deposits − withdrawals){% if summary.gain_pct is not none %}: {{ "%+.1f" | format(summary.gain_pct) }}%{% endif %}.</small>
+    <header>{{ _("Gain") }}</header>
+    <p class="card-value {{ 'positive' if summary.gain > 0 else ('negative' if summary.gain < 0 else '') }}">{{ "+" if summary.gain > 0 else "" }}{{ summary.gain | money0 }}</p>
+    <small class="muted">{{ _("Value minus the") }} {{ summary.invested | money0 }} {{ _("you put in (opening balance + deposits − withdrawals") }}){% if summary.gain_pct is not none %}: {{ (summary.gain_pct) | num("%+.1f") }}%{% endif %}.</small>
   </article>
   {% endif %}
   {% if summary.change is not none %}
   <article class="card">
-    <header>Change since previous</header>
+    <header>{{ _("Change since previous") }}</header>
     <p class="card-value {{ 'positive' if summary.change > 0 else ('negative' if summary.change < 0 else '') }}">
-      {{ "+" if summary.change > 0 else "" }}{{ summary.change | money }}</p>
-    <small class="muted">Includes money you added or withdrew.</small>
+      {{ "+" if summary.change > 0 else "" }}{{ summary.change | money0 }}</p>
+    <small class="muted">{{ _("Includes money you added or withdrew.") }}</small>
   </article>
   {% endif %}
 </section>
 
 {% if account.tracking_mode != "balance_only" and trade_count | default(0) > 0 %}
-<p class="muted small">This value is what the account holds at the latest prices (see Holdings below){% if tx_count %}, plus its cash: {{ tx_count }} transactions and the opening balance ({{ account.opening_balance | money }}){% endif %}. To update it, enter new prices on <a href="/investments/assets">Assets and prices</a>.</p>
+<p class="muted small">{{ _("This value is what the account holds at the latest prices (see Holdings below") }}){% if tx_count %}{{ _(", plus its cash") }}: {{ tx_count }} {{ _("transactions and the opening balance") }} ({{ account.opening_balance | money0 }}){% endif %}{{ _(". To update it, enter new prices on") }} <a href="/investments/assets">{{ _("Assets and prices") }}</a>.</p>
 {% elif account.tracking_mode != "balance_only" and tx_count | default(0) > 0 %}
-<p class="muted small">This balance is calculated from the account's {{ tx_count }} transactions plus its opening balance ({{ account.opening_balance | money }}). To correct it, change the opening balance under Edit.</p>
+<p class="muted small">{{ _("This balance is calculated from the account's") }} {{ tx_count }} {{ _("transactions plus its opening balance") }} ({{ account.opening_balance | money0 }}{{ _("). To correct it, change the opening balance under Edit.") }}</p>
 {% else %}
 <section>
-  <h2>{{ "Value history" if account.type in ("real_estate", "metals") else "Balance history" }}</h2>
+  <h2>{{ _("Value history") if account.type in ("real_estate", "metals") else _("Balance history") }}</h2>
   <p class="muted">
     {% if account.tracking_mode == "balance_only" %}
-    Enter this account's total value from {{ account.institution.name if account.institution else "your provider" }}, for example on the 1st of each month. Log money you add or take out as a transfer on <a href="/transactions/new?account={{ account.id }}">Transactions</a> (e.g. from Conta Ordem), so the gain only counts what the investments earned.
+    {{ _("Enter this account's total value from") }} {{ account.institution.name if account.institution else _("your provider") }}{{ _(", for example on the 1st of each month. Log money you add or take out as a transfer on") }} <a href="/transactions/new?account={{ account.id }}">{{ _("Transactions") }}</a> ({{ _("e.g. from Conta Ordem), so the gain only counts what the investments earned.") }}
     {% elif account.type == "real_estate" %}
-    Record what the property is worth from time to time, for example once a year. The latest value is used as its value. Rent and costs don't change it: they stay in your current account and are linked to this property below.
+    {{ _("Record what the property is worth from time to time, for example once a year. The latest value is used as its value. Rent and costs don't change it: they stay in your current account and are linked to this property below.") }}
     {% elif account.type == "metals" %}
-    Record what your metals are worth from time to time. The latest value is used.
+    {{ _("Record what your metals are worth from time to time. The latest value is used.") }}
     {% elif account.is_debt %}
-    Update what you owe from time to time, for example from your mortgage statement.
+    {{ _("Update what you owe from time to time, for example from your mortgage statement.") }}
     {% else %}
-    Record the balance from time to time. Once this account has transactions, its balance is calculated from them.
+    {{ _("Record the balance from time to time. Once this account has transactions, its balance is calculated from them.") }}
     {% endif %}
   </p>
 
   <form hx-post="/accounts/{{ account.id }}/balances" hx-target="#balances" hx-swap="innerHTML" class="snapshot-form">
     <div class="grid">
-      <label>Date <input type="date" name="date" value="{{ today }}" required></label>
+      <label>{{ _("Date") }} <input type="date" name="date" value="{{ today }}" required></label>
       <label>{{ "Amount owed (€)" if account.is_debt else "Value (€)" }}
         <input name="value" inputmode="decimal" placeholder="e.g. 12.345,67" required
                {% if snapshot_error %}aria-invalid="true"{% endif %}>
         {% if snapshot_error %}<small class="error">{{ snapshot_error }}</small>{% endif %}
       </label>
-      <label>&nbsp;<button type="submit">Save balance</button></label>
+      <label>{{ _("&nbsp;") }}<button type="submit">{{ _("Save balance") }}</button></label>
     </div>
   </form>
 
   {% if account.snapshots %}
   <table class="striped">
-    <thead><tr><th>Date</th><th class="num">Value</th><th class="num">Change</th><th></th></tr></thead>
+    <thead><tr><th>{{ _("Date") }}</th><th class="num">{{ _("Value") }}</th><th class="num">{{ _("Change") }}</th><th></th></tr></thead>
     <tbody>
       {% for snap in account.snapshots %}
       {% set prev = account.snapshots[loop.index] if loop.index < account.snapshots | length else none %}
       <tr>
-        <td>{{ snap.date.strftime("%d %b %Y") }}</td>
-        <td class="num{% if snap.value < 0 %} negative{% endif %}">{{ snap.value | money }}</td>
-        <td class="num">{% if prev %}{% set diff = snap.value - prev.value %}<span class="{{ 'positive' if diff > 0 else ('negative' if diff < 0 else '') }}">{{ "+" if diff > 0 else "" }}{{ diff | money }}</span>{% endif %}</td>
+        <td>{{ snap.date | dt("%d %b %Y") }}</td>
+        <td class="num{% if snap.value < 0 %} negative{% endif %}">{{ snap.value | money0 }}</td>
+        <td class="num">{% if prev %}{% set diff = snap.value - prev.value %}<span class="{{ 'positive' if diff > 0 else ('negative' if diff < 0 else '') }}">{{ "+" if diff > 0 else "" }}{{ diff | money0 }}</span>{% endif %}</td>
         <td class="num">
           <button class="link-button" hx-post="/accounts/{{ account.id }}/balances/{{ snap.id }}/delete"
-                  hx-target="#balances" hx-swap="innerHTML" aria-label="Delete balance of {{ snap.date }}">Delete</button>
+                  hx-target="#balances" hx-swap="innerHTML" aria-label="{{ _("Delete balance of %(date)s", date=snap.date) }}">{{ _("Delete") }}</button>
         </td>
       </tr>
       {% endfor %}
       <tr class="muted">
-        <td>{{ account.opened_on.strftime("%d %b %Y") if account.opened_on else "Start" }}</td>
-        <td class="num">{{ account.opening_balance | money }}</td>
-        <td class="num">Starting balance</td>
+        <td>{{ account.opened_on | dt("%d %b %Y") if account.opened_on else "Start" }}</td>
+        <td class="num">{{ account.opening_balance | money0 }}</td>
+        <td class="num">{{ _("Starting balance") }}</td>
         <td></td>
       </tr>
     </tbody>

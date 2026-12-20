@@ -6,6 +6,7 @@ from fastapi.responses import HTMLResponse, JSONResponse
 from sqlalchemy import select
 from sqlalchemy.orm import selectinload
 
+from wealth_engine.i18n import _
 from wealth_engine.models import Account, Category
 from wealth_engine.models.accounts import ACCOUNT_TYPE_LABELS
 from wealth_engine.routes.templating import base_context, templates
@@ -152,7 +153,7 @@ def spending_page(request: Request):
                 for g in groups
                 for c in sorted(g.children, key=lambda c: c.name.lower())
             ],
-            "house_options": [("none", "Not linked to a house")]
+            "house_options": [("none", _("Not linked to a house"))]
             + [(p.id, p.name) for p in properties],
             "house_selected": (["none"] if f.no_property else []) + f.properties,
             "account_types": [(t, ACCOUNT_TYPE_LABELS.get(t, t)) for t in present_types],

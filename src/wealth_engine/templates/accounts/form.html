@@ -1,22 +1,22 @@
 {% extends "base.html" %}
 
-{% block title %}{{ "Edit " ~ account.name if account else "Add account" }} · {{ app_name }}{% endblock %}
+{% block title %}{{ _("Edit %(name)s", name=account.name) if account else _("Add account") }} · {{ app_name }}{% endblock %}
 
 {% macro field_error(name) %}{% if errors.get(name) %}<small class="error" id="{{ name }}-error">{{ errors[name] }}</small>{% endif %}{% endmacro %}
 
 {% block content %}
-<nav aria-label="breadcrumb"><ul><li><a href="/accounts">Accounts</a></li><li>{{ account.name if account else "New" }}</li></ul></nav>
-<h1>{{ "Edit account" if account else "Add an account" }}</h1>
+<nav aria-label="{{ _("breadcrumb") }}"><ul><li><a href="/accounts">{{ _("Accounts") }}</a></li><li>{{ account.name if account else _("New") }}</li></ul></nav>
+<h1>{{ _("Edit account") if account else _("Add an account") }}</h1>
 
 <form method="post" class="account-form" novalidate>
-  <label>Name
-    <input name="name" value="{{ values.name }}" placeholder="e.g. Millennium current account, Mortgage Porto" required
+  <label>{{ _("Name") }}
+    <input name="name" value="{{ values.name }}" placeholder="{{ _("e.g. Millennium current account, Mortgage Porto") }}" required
            {% if errors.name %}aria-invalid="true"{% endif %} autofocus>
     {{ field_error("name") }}
   </label>
 
   <div class="grid">
-    <label>Type
+    <label>{{ _("Type") }}
       <select name="type" id="type">
         {% for key, label in type_labels.items() %}
         <option value="{{ key.value }}" {% if values.type == key.value %}selected{% endif %}>{{ label }}</option>
@@ -24,46 +24,46 @@
       </select>
       {{ field_error("type") }}
     </label>
-    <label>Institution <small class="muted">(optional)</small>
-      <input name="institution" value="{{ values.institution }}" list="institutions" placeholder="e.g. Millennium BCP, DEGIRO">
+    <label>{{ _("Institution") }} <small class="muted">({{ _("optional") }})</small>
+      <input name="institution" value="{{ values.institution }}" list="institutions" placeholder="{{ _("e.g. Millennium BCP, DEGIRO") }}">
       <datalist id="institutions">{% for name in institutions %}<option value="{{ name }}">{% endfor %}</datalist>
     </label>
   </div>
 
   <fieldset id="purpose-field">
-    <legend>Purpose</legend>
-    <label><input type="radio" name="purpose" value="daily" {% if values.purpose == 'daily' %}checked{% endif %}> Daily: I track expenses here</label>
-    <label><input type="radio" name="purpose" value="investment" {% if values.purpose == 'investment' %}checked{% endif %}> Investment: I track money invested and gains</label>
+    <legend>{{ _("Purpose") }}</legend>
+    <label><input type="radio" name="purpose" value="daily" {% if values.purpose == 'daily' %}checked{% endif %}> {{ _("Daily: I track expenses here") }}</label>
+    <label><input type="radio" name="purpose" value="investment" {% if values.purpose == 'investment' %}checked{% endif %}> {{ _("Investment: I track money invested and gains") }}</label>
     {{ field_error("purpose") }}
   </fieldset>
 
   <fieldset id="tracking-field">
-    <legend>Tracking</legend>
-    <label><input type="radio" name="tracking_mode" value="detailed" {% if values.tracking_mode == 'detailed' %}checked{% endif %}> Detailed: I'll record each trade</label>
-    <label><input type="radio" name="tracking_mode" value="balance_only" {% if values.tracking_mode == 'balance_only' %}checked{% endif %}> Value only: I'll log money in and out and enter the total value from time to time</label>
+    <legend>{{ _("Tracking") }}</legend>
+    <label><input type="radio" name="tracking_mode" value="detailed" {% if values.tracking_mode == 'detailed' %}checked{% endif %}> {{ _("Detailed: I'll record each trade") }}</label>
+    <label><input type="radio" name="tracking_mode" value="balance_only" {% if values.tracking_mode == 'balance_only' %}checked{% endif %}> {{ _("Value only: I'll log money in and out and enter the total value from time to time") }}</label>
     {{ field_error("tracking_mode") }}
   </fieldset>
 
   <div class="grid">
-    <label><span id="balance-label">Starting balance (€)</span>
+    <label><span id="balance-label">{{ _("Starting balance (€") }})</span>
       <input name="opening_balance" value="{{ values.opening_balance }}" inputmode="decimal"
              {% if errors.opening_balance %}aria-invalid="true"{% endif %}>
-      <small class="muted" id="balance-help">The balance on the start date below.</small>
+      <small class="muted" id="balance-help">{{ _("The balance on the start date below.") }}</small>
       {{ field_error("opening_balance") }}
     </label>
-    <label>Start date
+    <label>{{ _("Start date") }}
       <input type="date" name="opened_on" value="{{ values.opened_on }}" {% if errors.opened_on %}aria-invalid="true"{% endif %}>
       {{ field_error("opened_on") }}
     </label>
   </div>
 
-  <label>Notes <small class="muted">(optional)</small>
-    <textarea name="notes" rows="2" placeholder="e.g. interest rate, account number ending, property it belongs to">{{ values.notes }}</textarea>
+  <label>{{ _("Notes") }} <small class="muted">({{ _("optional") }})</small>
+    <textarea name="notes" rows="2" placeholder="{{ _("e.g. interest rate, account number ending, property it belongs to") }}">{{ values.notes }}</textarea>
   </label>
 
   <div class="form-actions">
-    <button type="submit">{{ "Save changes" if account else "Add account" }}</button>
-    <a href="{{ '/accounts/' ~ account.id if account else '/accounts' }}" role="button" class="secondary outline">Cancel</a>
+    <button type="submit">{{ _("Save changes") if account else _("Add account") }}</button>
+    <a href="{{ '/accounts/' ~ account.id if account else '/accounts' }}" role="button" class="secondary outline">{{ _("Cancel") }}</a>
   </div>
 </form>
 

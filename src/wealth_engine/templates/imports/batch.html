@@ -1,26 +1,25 @@
 {% extends "base.html" %}
 
-{% block title %}Review import · {{ app_name }}{% endblock %}
+{% block title %}{{ _("Review import") }} · {{ app_name }}{% endblock %}
 
 {% block content %}
-<nav aria-label="breadcrumb"><ul><li><a href="/imports">Import</a></li><li>{{ batch.filename }}</li></ul></nav>
+<nav aria-label="{{ _("breadcrumb") }}"><ul><li><a href="/imports">{{ _("Import") }}</a></li><li>{{ batch.filename }}</li></ul></nav>
 
 <div class="page-head">
   <div>
-    <h1>Review import</h1>
-    <p class="muted">{{ batch.filename }} · {{ batch.account.name }} · uploaded {{ batch.uploaded_at.strftime("%d %b %Y %H:%M") }}</p>
+    <h1>{{ _("Review import") }}</h1>
+    <p class="muted">{{ batch.filename }} · {{ batch.account.name }} · {{ _("uploaded") }} {{ batch.uploaded_at | dt("%d %b %Y %H:%M") }}</p>
   </div>
   <div class="head-actions">
-  <a href="/imports/rules" role="button" class="secondary outline">Rules</a>
+  <a href="/imports/rules" role="button" class="secondary outline">{{ _("Rules") }}</a>
   <form method="post" action="/imports/{{ batch.id }}/delete" class="inline">
-    <button class="secondary outline" type="submit">Delete upload</button>
+    <button class="secondary outline" type="submit">{{ _("Delete upload") }}</button>
   </form>
   </div>
 </div>
 
 {% if batch.bank_balance is not none %}
-<p class="muted">Bank balance in the file: <strong>{{ batch.bank_balance | money }}</strong>{% if batch.bank_balance_date %} on {{ batch.bank_balance_date.strftime("%d %b %Y") }}{% endif %}.
-  Balance in the app for {{ batch.account.name }}: <strong>{{ account_balance.balance | money }}</strong>.</p>
+<p class="muted">{{ _("Bank balance in the file") }}: <strong>{{ batch.bank_balance | money }}</strong>{% if batch.bank_balance_date %} {{ _("on") }} {{ batch.bank_balance_date | dt("%d %b %Y") }}{% endif %}{{ _(". Balance in the app for") }} {{ batch.account.name }}: <strong>{{ account_balance.balance | money }}</strong>.</p>
 {% endif %}
 
 {% if message %}<p class="notice">{{ message }}</p>{% endif %}
@@ -33,10 +32,10 @@
 
 <form method="get" action="/imports/{{ batch.id }}" class="search-bar">
   <input type="hidden" name="status" value="{{ status }}">
-  <input type="search" name="q" value="{{ q }}" placeholder="Filter by bank description, e.g. continente" aria-label="Filter by bank description">
-  <button type="submit" class="secondary">Filter</button>
-  {% if q %}<a href="/imports/{{ batch.id }}?status={{ status }}">Clear</a>
-  <span class="muted">{{ rows | length }} matching rows. Select all ticks only these.</span>{% endif %}
+  <input type="search" name="q" value="{{ q }}" placeholder="{{ _("Filter by bank description, e.g. continente") }}" aria-label="{{ _("Filter by bank description") }}">
+  <button type="submit" class="secondary">{{ _("Filter") }}</button>
+  {% if q %}<a href="/imports/{{ batch.id }}?status={{ status }}">{{ _("Clear") }}</a>
+  <span class="muted">{{ rows | length }} {{ _("matching rows. Select all ticks only these.") }}</span>{% endif %}
 </form>
 
 {% if rows %}
@@ -49,29 +48,29 @@
   <input type="hidden" name="q" value="{{ q }}">
   {% if status in ('pending', 'ignored') %}
   <div class="bulk-bar">
-    <input class="cat-pick bulk-cat" list="category-options" placeholder="Category: keep" autocomplete="off" aria-label="Category for selected rows">
+    <input class="cat-pick bulk-cat" list="category-options" placeholder="{{ _("Category: keep") }}" autocomplete="off" aria-label="{{ _("Category for selected rows") }}">
     <input type="hidden" class="cat-id" name="bulk_category_id" value="">
-    <select name="bulk_property_id" aria-label="House for selected rows">
-      <option value="">House: keep</option>
-      <option value="none">(none)</option>
+    <select name="bulk_property_id" aria-label="{{ _("House for selected rows") }}">
+      <option value="">{{ _("House: keep") }}</option>
+      <option value="none">({{ _("none") }})</option>
       {% for p in properties %}<option value="{{ p.id }}">{{ p.name }}</option>{% endfor %}
     </select>
-    <input name="bulk_notes" placeholder="Notes: keep" aria-label="Notes for selected rows">
-    <label class="remember"><input type="checkbox" name="remember" value="1"> Remember as rules</label>
+    <input name="bulk_notes" placeholder="{{ _("Notes: keep") }}" aria-label="{{ _("Notes for selected rows") }}">
+    <label class="remember"><input type="checkbox" name="remember" value="1"> {{ _("Remember as rules") }}</label>
     <div class="bulk-buttons">
-      <button type="submit" name="action" value="set" class="secondary">Apply to selected</button>
+      <button type="submit" name="action" value="set" class="secondary">{{ _("Apply to selected") }}</button>
       {% if status == 'pending' %}
-      <button type="submit" name="action" value="ignore" class="secondary outline">Ignore selected</button>
-      <button type="submit" name="action" value="approve">Approve selected</button>
+      <button type="submit" name="action" value="ignore" class="secondary outline">{{ _("Ignore selected") }}</button>
+      <button type="submit" name="action" value="approve">{{ _("Approve selected") }}</button>
       {% else %}
-      <button type="submit" name="action" value="restore" class="secondary outline">Restore selected</button>
+      <button type="submit" name="action" value="restore" class="secondary outline">{{ _("Restore selected") }}</button>
       {% endif %}
     </div>
   </div>
   {% elif status == 'duplicate' %}
   <div class="bulk-bar">
-    <span class="muted">These lines are already in Transactions. If one is not, restore it to review it.</span>
-    <button type="submit" name="action" value="restore" class="secondary outline">Restore selected</button>
+    <span class="muted">{{ _("These lines are already in Transactions. If one is not, restore it to review it.") }}</span>
+    <button type="submit" name="action" value="restore" class="secondary outline">{{ _("Restore selected") }}</button>
   </div>
   {% endif %}
 </form>
@@ -80,8 +79,8 @@
 <table class="striped import-table">
   <thead>
     <tr>
-      <th><input type="checkbox" id="check-all" aria-label="Select all"></th>
-      <th>Date</th><th>Bank description</th><th class="num">Amount</th><th>Category</th><th>House</th><th>Notes</th>
+      <th><input type="checkbox" id="check-all" aria-label="{{ _("Select all") }}"></th>
+      <th>{{ _("Date") }}</th><th>{{ _("Bank description") }}</th><th class="num">{{ _("Amount") }}</th><th>{{ _("Category") }}</th><th>{{ _("House") }}</th><th>{{ _("Notes") }}</th>
     </tr>
   </thead>
   <tbody>
@@ -94,12 +93,12 @@
 <form method="post" action="/imports/{{ batch.id }}/bulk" class="approve-all">
   <input type="hidden" name="status" value="pending">
   <input type="hidden" name="q" value="{{ q }}">
-  <button type="submit" name="action" value="refresh" class="secondary outline" title="Guess again using everything approved so far. Rows you edited by hand are kept.">Refresh suggestions</button>
-  <button type="submit" name="action" value="approve_all">Approve all {{ rows | length }} {{ "matching " if q else "" }}rows to review</button>
+  <button type="submit" name="action" value="refresh" class="secondary outline" title="{{ _("Guess again using everything approved so far. Rows you edited by hand are kept.") }}">{{ _("Refresh suggestions") }}</button>
+  <button type="submit" name="action" value="approve_all">{{ _("Approve all") }} {{ rows | length }} {{ _("matching ") if q else "" }}{{ _("rows to review") }}</button>
 </form>
 {% endif %}
 {% else %}
-<article class="empty"><p class="muted">Nothing here.</p></article>
+<article class="empty"><p class="muted">{{ _("Nothing here.") }}</p></article>
 {% endif %}
 
 <script src="{{ url_for('static', path='js/category-pick.js') }}?v={{ asset_version('js/category-pick.js') }}"></script>

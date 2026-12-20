@@ -6,6 +6,7 @@ from datetime import date
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from wealth_engine.i18n import gettext
 from wealth_engine.models import Account, AccountType, BalanceSnapshot, Trade, Transaction
 from wealth_engine.services.investments import book
 
@@ -62,7 +63,7 @@ def freshness(session: Session, today: date) -> list[Freshness]:
         status, days = _status(last, today, MONTHLY)
         rows.append(
             Freshness(
-                f"{holding.asset.name} price",
+                gettext("%(asset)s price", asset=holding.asset.name),
                 f"/investments/assets/{holding.asset.id}",
                 last,
                 status,

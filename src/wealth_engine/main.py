@@ -6,12 +6,14 @@ Run with:  uv run uvicorn wealth_engine.main:app --reload
 import logging
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.staticfiles import StaticFiles
 
 from wealth_engine import __version__
 from wealth_engine.config import PACKAGE_DIR, Settings, get_settings
 from wealth_engine.db import make_engine, make_session_factory, run_migrations
+from wealth_engine.i18n import COOKIE as LANG_COOKIE
+from wealth_engine.i18n import reset_language, set_language
 from wealth_engine.logging_setup import attach_file_log, detach_file_log
 from wealth_engine.routes import (
     accounts,
@@ -45,6 +47,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app = FastAPI(title=settings.app_name, version=__version__, lifespan=lifespan)
     app.state.settings = settings
+
+    @app.middleware("http")
+    async def language(request: Request, call_next):
+        token = set_language(request.cookies.get(LANG_COOKIE))
+        try:
+            return await call_next(request)
+        finally:
+            reset_language(token)
+
     app.mount("/static", StaticFiles(directory=PACKAGE_DIR / "static"), name="static")
     app.include_router(health.router)
     app.include_router(accounts.router)
