@@ -11,9 +11,7 @@ from wealth_engine.services.accounts import list_balances, month_spending, total
 
 router = APIRouter()
 
-COMING_SOON = {
-    "portfolio": "See your net worth over time and how it is spread across accounts and assets.",
-}
+COMING_SOON = {}
 
 
 @router.get("/", response_class=HTMLResponse)

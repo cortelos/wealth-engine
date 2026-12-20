@@ -101,6 +101,13 @@ class Account(Base):
         order_by="desc(BalanceSnapshot.date)",
         cascade="all, delete-orphan",
     )
+    property_details: Mapped["PropertyDetails | None"] = relationship(
+        back_populates="account",
+        foreign_keys="PropertyDetails.account_id",
+        uselist=False,
+        cascade="all, delete-orphan",
+        lazy="selectin",
+    )
 
     @property
     def type_label(self) -> str:
@@ -123,3 +130,27 @@ class BalanceSnapshot(Base):
     note: Mapped[str | None] = mapped_column(String(200))
 
     account: Mapped[Account] = relationship(back_populates="snapshots")
+
+
+class PropertyDetails(Base):
+    """Purchase and sale data of a real estate account, for its gain (P/L) and equity."""
+
+    __tablename__ = "property_details"
+
+    account_id: Mapped[int] = mapped_column(
+        ForeignKey("accounts.id", ondelete="CASCADE"), primary_key=True
+    )
+    purchase_date: Mapped[date | None] = mapped_column(Date)
+    purchase_price: Mapped[int | None] = mapped_column(Integer)  # cents
+    purchase_costs: Mapped[int] = mapped_column(Integer, default=0)  # IMT, stamp duty, notary
+    mortgage_account_id: Mapped[int | None] = mapped_column(
+        ForeignKey("accounts.id", ondelete="SET NULL")
+    )
+    sold_on: Mapped[date | None] = mapped_column(Date)
+    sale_price: Mapped[int | None] = mapped_column(Integer)
+    sale_costs: Mapped[int] = mapped_column(Integer, default=0)
+
+    account: Mapped[Account] = relationship(
+        foreign_keys=[account_id], back_populates="property_details"
+    )
+    mortgage: Mapped[Account | None] = relationship(foreign_keys=[mortgage_account_id])

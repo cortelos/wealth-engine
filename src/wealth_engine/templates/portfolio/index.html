@@ -1,0 +1,205 @@
+{% extends "base.html" %}
+
+{% block title %}Portfolio · {{ app_name }}{% endblock %}
+
+{% macro pl(cents, pct=none) -%}
+{% if cents is none %}<span class="muted">—</span>{% else %}<span class="{{ 'positive' if cents > 0 else ('negative' if cents < 0 else '') }}">{{ "+" if cents > 0 else "" }}{{ cents | money }}{% if pct is not none %} ({{ "%+.1f" | format(pct) }}%){% endif %}</span>{% endif %}
+{%- endmacro %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Portfolio</h1>
+    <p class="muted">Your investments and real estate: how much is there, what it has gained on paper (unrealised) and what you have locked in (realised). Cash, current and daily savings accounts are left out.</p>
+  </div>
+</div>
+
+<form method="get" class="filters portfolio-filters">
+  <fieldset class="class-choice">
+    {% for key, label in classes %}
+    <label><input type="checkbox" name="cls" value="{{ key }}" {% if not chosen or key in chosen %}checked{% endif %}> {{ label }}</label>
+    {% endfor %}
+    <button type="submit" class="small-button">Apply</button>
+    {% if chosen %}<a href="/portfolio" class="small">Reset</a>{% endif %}
+  </fieldset>
+</form>
+
+<section class="cards investment-cards">
+  <article class="card">
+    <header>Portfolio value</header>
+    <p class="card-value">{{ s.value | money }}</p>
+    <small class="muted">At your latest values and prices.</small>
+  </article>
+  <article class="card">
+    <header>Money put in</header>
+    <p class="card-value">{{ s.put_in | money }}</p>
+    <small class="muted">What the part you still hold cost you{% if s.without_cost %}, without {{ s.without_cost | length }} account{{ "s" if s.without_cost | length != 1 }} with no cost yet{% endif %}.</small>
+  </article>
+  <article class="card">
+    <header>Unrealised P/L</header>
+    <p class="card-value">{{ pl(s.unrealised) }}</p>
+    <small class="muted">{% if s.unrealised_pct is not none %}{{ "%+.1f" | format(s.unrealised_pct) }}% on the money put in. {% endif %}Gain on paper, until you sell or cash out.</small>
+  </article>
+  <article class="card">
+    <header>Realised {{ year }}</header>
+    <p class="card-value">{{ pl(s.realised(year) + s.income(year)) }}</p>
+    <small class="muted">P/L {{ s.realised(year) | money }} + income {{ s.income(year) | money }}<br>{{ year - 1 }}: {{ (s.realised(year - 1) + s.income(year - 1)) | money }}</small>
+  </article>
+</section>
+
+{% set alloc = s.allocation() %}
+{% if alloc %}
+<section>
+  <h2>Allocation</h2>
+  <div class="alloc-bar" role="img" aria-label="Allocation: {% for a in alloc %}{{ a.label }} {{ '%.0f' | format(a.pct) }}%{% if not loop.last %}, {% endif %}{% endfor %}">
+    {% for a in alloc %}<span class="alloc-{{ a.key }}" style="width: {{ '%.3f' | format(a.pct) }}%" title="{{ a.label }}: {{ a.value | money }} ({{ '%.1f' | format(a.pct) }}%)"></span>{% endfor %}
+  </div>
+  <ul class="alloc-legend">
+    {% for a in alloc %}<li><span class="swatch alloc-{{ a.key }}"></span>{{ a.label }} <strong>{{ a.value | money }}</strong> <span class="muted">{{ '%.1f' | format(a.pct) }}%</span></li>{% endfor %}
+  </ul>
+</section>
+{% endif %}
+
+{% if series.months | length > 1 %}
+<section>
+  <div class="section-head">
+    <h2>Value over time</h2>
+    <div class="range-toggle" role="group" aria-label="Period">
+      <button type="button" class="small-button secondary outline" data-range="12">1 year</button>
+      <button type="button" class="small-button secondary outline" data-range="36">3 years</button>
+      <button type="button" class="small-button secondary outline" data-range="0" aria-pressed="true">All</button>
+      <button type="button" class="small-button secondary outline" id="pf-table-toggle">Show as a table</button>
+    </div>
+  </div>
+  <p class="muted small">Month-end value by class (stacked) and the money put in (dashed line). The gap between them is your gain.</p>
+  <div class="chart-box"><canvas id="pf-chart" aria-label="Portfolio value over time"></canvas></div>
+  <div id="pf-table" class="overflow-auto" hidden></div>
+</section>
+<script id="pf-data" type="application/json">{{ series | tojson }}</script>
+{% endif %}
+
+{% set hs = s.houses %}
+{% set houses = hs.rows %}
+{% if houses %}
+<section>
+  <h2>Real estate</h2>
+  <div class="overflow-auto">
+  <table class="striped portfolio-table">
+    <thead><tr>
+      <th>Property</th><th class="num">Value</th><th class="num">Mortgage</th><th class="num">Equity</th>
+      <th class="num">Cost</th><th class="num">Unrealised P/L</th>
+      <th class="num">Net rent {{ year }}</th><th class="num">Net rent {{ year - 1 }}</th>
+    </tr></thead>
+    <tbody>
+      {% for r in houses %}
+      <tr>
+        <td><a href="/accounts/{{ r.account.id }}">{{ r.account.name }}</a>{% if r.note %}<br><small class="muted">{% if r.put_in is none and not r.sold %}<a href="/accounts/{{ r.account.id }}#details">Add purchase price</a>{% else %}{{ r.note }}{% endif %}</small>{% endif %}</td>
+        <td class="num">{{ r.value | money }}{% if r.as_of %}<br><small class="muted">{{ r.as_of.strftime("%b %Y") }}</small>{% endif %}</td>
+        <td class="num">{{ r.mortgage.balance | money if r.mortgage else "" }}</td>
+        <td class="num">{{ r.equity | money if r.equity is not none else r.value | money }}</td>
+        <td class="num">{{ r.put_in | money if r.put_in is not none else "" }}{% if r.improvements %}<br><small class="muted">incl. {{ r.improvements | money }} manut.</small>{% endif %}</td>
+        <td class="num">{{ pl(r.unrealised, r.unrealised_pct) if r.unrealised is not none else "" }}</td>
+        <td class="num">{{ pl(r.income_in(year)) if r.income_in(year) else "" }}</td>
+        <td class="num">{{ pl(r.income_in(year - 1)) if r.income_in(year - 1) else "" }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+    <tfoot>
+      <tr>
+        <th>Total</th>
+        <th class="num">{{ hs.value | money }}</th>
+        <th class="num">{{ hs.mortgages | money }}</th>
+        <th class="num">{{ (hs.value + hs.mortgages) | money }}</th>
+        <th class="num">{{ hs.put_in | money if hs.with_cost else "" }}</th>
+        <th class="num">{{ pl(hs.unrealised, hs.unrealised_pct) if hs.with_cost else "" }}</th>
+        <th class="num">{{ pl(hs.income(year)) }}</th>
+        <th class="num">{{ pl(hs.income(year - 1)) }}</th>
+      </tr>
+    </tfoot>
+  </table>
+  </div>
+  <p class="muted small">Net rent: rent minus IMI, condomínio, insurance and other running costs tagged to the house. Mortgage installments are left out (they show as the mortgage going down) and Manutenção counts in the cost.</p>
+</section>
+{% endif %}
+
+{% set os = s.investments %}
+{% if os.rows %}
+<section>
+  <h2>Investments</h2>
+  <div class="overflow-auto">
+  <table class="striped portfolio-table">
+    <thead><tr>
+      <th>Account</th><th class="num">Value</th><th class="num">Put in</th><th class="num">Unrealised P/L</th>
+      <th class="num">Realised {{ year }}</th><th class="num">Income {{ year }}</th><th class="num">As of</th>
+    </tr></thead>
+    {% for g in os.groups() %}
+    <tbody>
+      <tr class="group-row">
+        <th>{{ g.label }}</th>
+        <th class="num">{{ g.sub.value | money }}</th>
+        <th class="num">{{ g.sub.put_in | money if g.sub.with_cost else "" }}</th>
+        <th class="num">{% if g.sub.with_cost %}{{ pl(g.sub.unrealised, g.sub.unrealised_pct) }}{% endif %}</th>
+        <th class="num">{{ pl(g.sub.realised(year)) if g.sub.realised(year) else "" }}</th>
+        <th class="num">{{ pl(g.sub.income(year)) if g.sub.income(year) else "" }}</th>
+        <th></th>
+      </tr>
+      {% for r in g.rows %}
+      <tr>
+        <td><a href="/accounts/{{ r.account.id }}">{{ r.account.name }}</a>
+          {% if r.holdings %}<br><small class="muted">{% for h in r.holdings %}{{ h.quantity | qty }} {{ h.asset.unit }} {{ h.asset.name }}{% if not loop.last %} · {% endif %}{% endfor %}{% if r.cash %} · cash {{ r.cash | money }}{% endif %}</small>{% endif %}
+          {% if r.note %}<br><small class="muted">{{ r.note }}</small>{% endif %}
+        </td>
+        <td class="num">{{ r.value | money }}</td>
+        <td class="num">{{ r.put_in | money if r.put_in is not none else "" }}</td>
+        <td class="num">{{ pl(r.unrealised, r.unrealised_pct) if r.unrealised is not none else "" }}</td>
+        <td class="num">{{ pl(r.realised_in(year)) if r.realised_in(year) else "" }}</td>
+        <td class="num">{{ pl(r.income_in(year)) if r.income_in(year) else "" }}</td>
+        <td class="num muted">{{ r.as_of.strftime("%d %b %Y") if r.as_of else "" }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+    {% endfor %}
+    <tfoot>
+      <tr>
+        <th>Total</th>
+        <th class="num">{{ os.value | money }}</th>
+        <th class="num">{{ os.put_in | money }}</th>
+        <th class="num">{{ pl(os.unrealised, os.unrealised_pct) }}</th>
+        <th class="num">{{ pl(os.realised(year)) }}</th>
+        <th class="num">{{ pl(os.income(year)) }}</th>
+        <th></th>
+      </tr>
+    </tfoot>
+  </table>
+  </div>
+  <p class="muted small">Income: interest on savings accounts. Realised: sales of gold and crypto (oldest purchases first) and the gain share of cash-outs from brokers and PPRs.</p>
+</section>
+{% endif %}
+
+{% set by_year = s.by_year() %}
+{% if by_year %}
+<section>
+  <h2>Realised by year</h2>
+  <div class="overflow-auto">
+  <table class="striped">
+    <thead><tr><th>Year</th>{% for key, label in classes %}<th class="num">{{ label }}</th>{% endfor %}<th class="num">P/L</th><th class="num">Income</th><th class="num">Total</th></tr></thead>
+    <tbody>
+      {% for y in by_year %}
+      <tr>
+        <td>{{ y.year }}</td>
+        {% for key, label in classes %}{% set c = y.cells[key] %}<td class="num">{% if c[0] or c[1] %}{{ (c[0] + c[1]) | money }}{% endif %}</td>{% endfor %}
+        <td class="num">{{ pl(y.realised) }}</td>
+        <td class="num">{{ pl(y.income) }}</td>
+        <td class="num"><strong>{{ pl(y.realised + y.income) }}</strong></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <p class="muted small">P/L comes from sales of gold and crypto (oldest purchases first), the gain share of cash-outs from brokers and PPRs, and property sales.</p>
+</section>
+{% endif %}
+
+<script src="{{ url_for('static', path='vendor/chart.umd.min.js') }}"></script>
+<script src="{{ url_for('static', path='js/portfolio-chart.js') }}?v={{ asset_version('js/portfolio-chart.js') }}"></script>
+{% endblock %}

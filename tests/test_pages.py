@@ -1,6 +1,3 @@
-import pytest
-
-
 def test_welcome_page(client):
     response = client.get("/")
     assert response.status_code == 200
@@ -19,13 +16,6 @@ def test_welcome_greets_user_by_name(client):
         session.commit()
 
     assert "Welcome back, André" in client.get("/").text
-
-
-@pytest.mark.parametrize("section", ["portfolio"])
-def test_coming_soon_pages(client, section):
-    response = client.get(f"/{section}")
-    assert response.status_code == 200
-    assert "Coming soon" in response.text
 
 
 def test_unknown_page_is_404(client):

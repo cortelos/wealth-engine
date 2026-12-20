@@ -7,7 +7,7 @@ its latest snapshot when it has one, even after transfers into it.
 An account with trades (gold, crypto) adds the value of what it holds at the latest prices.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date
 
 from sqlalchemy import func, select
@@ -26,6 +26,7 @@ class AccountBalance:
     # Balance-only investment accounts: money you put in (opening balance + deposits -
     # withdrawals), so the gain is balance - invested.
     invested: int | None = None
+    realised: list[tuple[date, int]] = field(default_factory=list)  # cash-outs: (date, gain)
 
     @property
     def gain(self) -> int | None:
@@ -48,8 +49,71 @@ def _tx_stats(session: Session, account_ids: list[int] | None = None) -> dict[in
     return {row[0]: (row[1], row[2] or 0, row[3]) for row in session.execute(query)}
 
 
+@dataclass
+class ValueOnlyFlows:
+    basis: int  # money still "in" the account (cents)
+    realised: list[tuple[date, int]]  # (date, gain realised by a withdrawal)
+    timeline: list[tuple[date, int]]  # (date, basis after that day's events)
+
+
+def value_only_flows(account: Account, txs: list[Transaction]) -> ValueOnlyFlows:
+    """Money put in and gains realised for an account valued by snapshots (brokers, PPRs).
+
+    Deposits add to what you put in. A withdrawal takes out its share of the gain: with the
+    account worth V and C put in, withdrawing W realises W x (V - C) / V and leaves
+    C x (1 - W / V) put in. V is the latest value you entered, plus deposits and minus
+    withdrawals since. On the same day, money moves are applied before the value.
+    """
+    events = [(t.date, 0, t.amount) for t in txs]
+    events += [(s.date, 1, s.value) for s in account.snapshots]
+    basis = value = account.opening_balance
+    realised: list[tuple[date, int]] = []
+    timeline: list[tuple[date, int]] = []
+    if account.opened_on:
+        timeline.append((account.opened_on, basis))
+    for day, kind, amount in sorted(events, key=lambda e: (e[0], e[1])):
+        if kind == 1:
+            value = amount
+        elif amount > 0:
+            basis += amount
+            value += amount
+        else:
+            out = -amount
+            if value > 0:
+                share = min(out / value, 1)
+                gain = round(out - basis * share)
+                basis = round(basis * (1 - share))
+                realised.append((day, gain))
+            else:
+                basis -= out
+            value -= out
+        timeline.append((day, basis))
+    return ValueOnlyFlows(basis, realised, timeline)
+
+
+def _value_only_txs(session: Session, account_ids: list[int]) -> dict[int, list[Transaction]]:
+    out: dict[int, list[Transaction]] = {i: [] for i in account_ids}
+    if account_ids:
+        for t in session.scalars(
+            select(Transaction).where(Transaction.account_id.in_(account_ids))
+        ):
+            out[t.account_id].append(t)
+    return out
+
+
+def _is_value_only(account: Account) -> bool:
+    return (
+        account.tracking_mode == TrackingMode.BALANCE_ONLY
+        and account.purpose == Purpose.INVESTMENT
+        and bool(account.snapshots)
+    )
+
+
 def account_balance(
-    account: Account, tx_stats: tuple | None = None, inv: AccountInvestments | None = None
+    account: Account,
+    tx_stats: tuple | None = None,
+    inv: AccountInvestments | None = None,
+    flows: ValueOnlyFlows | None = None,
 ) -> AccountBalance:
     snaps = account.snapshots  # newest first
     balance_only = account.tracking_mode == TrackingMode.BALANCE_ONLY and snaps
@@ -62,17 +126,26 @@ def account_balance(
         _count, total, last_date = tx_stats
         return AccountBalance(account, account.opening_balance + total, last_date, None)
     if not snaps:
+        details = account.property_details
+        if details is not None and details.sold_on:
+            return AccountBalance(account, 0, details.sold_on, None)
         return AccountBalance(account, account.opening_balance, account.opened_on, None)
     change = snaps[0].value - snaps[1].value if len(snaps) > 1 else None
-    invested = None
-    if balance_only and account.purpose == Purpose.INVESTMENT:
-        invested = account.opening_balance + (tx_stats[1] if tx_stats else 0)
-    return AccountBalance(account, snaps[0].value, snaps[0].date, change, invested)
+    invested, realised = None, []
+    if flows is not None:
+        invested, realised = flows.basis, flows.realised
+    details = account.property_details
+    if details is not None and details.sold_on:  # a sold property is worth nothing to you now
+        return AccountBalance(account, 0, details.sold_on, None)
+    return AccountBalance(account, snaps[0].value, snaps[0].date, change, invested, realised)
 
 
 def balance_for(session: Session, account: Account) -> AccountBalance:
     inv = account_values(session).get(account.id)
-    return account_balance(account, _tx_stats(session, [account.id]).get(account.id), inv)
+    flows = None
+    if _is_value_only(account):
+        flows = value_only_flows(account, _value_only_txs(session, [account.id])[account.id])
+    return account_balance(account, _tx_stats(session, [account.id]).get(account.id), inv, flows)
 
 
 def list_balances(session: Session, include_archived: bool = False) -> list[AccountBalance]:
@@ -85,7 +158,11 @@ def list_balances(session: Session, include_archived: bool = False) -> list[Acco
         query = query.where(Account.archived.is_(False))
     stats = _tx_stats(session)
     inv = account_values(session)
-    return [account_balance(a, stats.get(a.id), inv.get(a.id)) for a in session.scalars(query)]
+    accounts = list(session.scalars(query))
+    value_only = [a for a in accounts if _is_value_only(a)]
+    txs = _value_only_txs(session, [a.id for a in value_only])
+    flows = {a.id: value_only_flows(a, txs[a.id]) for a in value_only}
+    return [account_balance(a, stats.get(a.id), inv.get(a.id), flows.get(a.id)) for a in accounts]
 
 
 @dataclass

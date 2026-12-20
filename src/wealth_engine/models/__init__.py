@@ -8,6 +8,7 @@ from wealth_engine.models.accounts import (
     AccountType,
     BalanceSnapshot,
     Institution,
+    PropertyDetails,
     Purpose,
     TrackingMode,
 )
@@ -45,6 +46,7 @@ __all__ = [
     "CategoryRule",
     "ImportBatch",
     "Institution",
+    "PropertyDetails",
     "PropertyRule",
     "Purpose",
     "RowStatus",

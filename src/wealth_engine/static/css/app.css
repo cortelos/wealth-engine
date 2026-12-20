@@ -294,3 +294,25 @@ section .price-form input { width: 12rem; }
 .trade-preview { margin-bottom: 1rem; }
 .badge.trade { background: #fef3c7; color: #78350f; }
 .investment-cards .card-value { font-size: 1.5rem; white-space: nowrap; }
+
+/* Portfolio */
+.class-choice { display: flex; gap: 1.25rem; align-items: center; flex-wrap: wrap; }
+.class-choice label { margin: 0; }
+.alloc-bar { display: flex; height: 1.5rem; border-radius: 4px; overflow: hidden; gap: 2px; background: var(--pico-background-color); }
+.alloc-bar span { display: block; min-width: 2px; }
+.alloc-legend { list-style: none; padding: 0; display: flex; gap: 1.5rem; flex-wrap: wrap; margin-top: 0.5rem; }
+.alloc-legend li { list-style: none; display: flex; gap: 0.4rem; align-items: center; }
+.swatch { display: inline-block; width: 0.8rem; height: 0.8rem; border-radius: 2px; }
+.alloc-real_estate { background: #257de0; }
+.alloc-brokers { background: #f47230; }
+.alloc-crypto { background: #00b894; }
+.alloc-metals { background: #f2a600; }
+.section-head { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; }
+.range-toggle { display: flex; gap: 0.4rem; }
+.range-toggle [aria-pressed="true"] { background: var(--we-accent); color: #fff; }
+.chart-box { position: relative; height: 320px; }
+.portfolio-table .group-row th { background: var(--pico-card-sectioning-background-color); }
+.class-choice button, .range-toggle button { width: auto; margin: 0; }
+.portfolio-filters { margin-bottom: 1.5rem; }
+.portfolio-table td:first-child { min-width: 11rem; }
+.portfolio-table th, .portfolio-table td { padding-left: 0.5rem; padding-right: 0.5rem; }

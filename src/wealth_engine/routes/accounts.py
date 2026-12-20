@@ -15,6 +15,7 @@ from wealth_engine.models import (
     AccountType,
     BalanceSnapshot,
     Institution,
+    PropertyDetails,
     PropertyRule,
     Purpose,
     TrackingMode,
@@ -189,7 +190,9 @@ async def create_account(request: Request):
 
 
 @router.get("/{account_id}", response_class=HTMLResponse)
-def account_detail(request: Request, account_id: int):
+def account_detail(
+    request: Request, account_id: int, details_error: str = "", details_saved: str = ""
+):
     with request.app.state.session_factory() as session:
         account = _get_account(session, account_id)
         context = (
@@ -200,6 +203,8 @@ def account_detail(request: Request, account_id: int):
                 "today": date.today().isoformat(),
                 "snapshot_error": None,
                 "tx_count": account.transactions.count(),
+                "details_error": details_error,
+                "details_saved": bool(details_saved),
             }
             | _property_context(session, account)
             | _investment_context(session, account)
@@ -230,6 +235,9 @@ def _investment_context(session: Session, account: Account) -> dict:
 def _property_context(session: Session, account: Account, message: str | None = None) -> dict:
     if account.type != AccountType.REAL_ESTATE:
         return {"is_property": False}
+    loans = session.scalars(
+        select(Account).where(Account.type == AccountType.LOAN).order_by(Account.name)
+    ).all()
     rules = session.scalars(
         select(PropertyRule)
         .where(PropertyRule.property_id == account.id)
@@ -256,6 +264,8 @@ def _property_context(session: Session, account: Account, message: str | None = 
             sum(r[3] for r in by_year),
         ),
         "rules_message": message,
+        "details": account.property_details,
+        "loans": loans,
     }
 
 
@@ -411,3 +421,55 @@ def delete_snapshot(request: Request, account_id: int, snapshot_id: int):
         session.delete(snap)
         session.commit()
         return _snapshots_response(request, session, account, None)
+
+
+@router.post("/{account_id}/property-details", response_class=HTMLResponse)
+async def save_property_details(request: Request, account_id: int):
+    """Purchase price and costs, linked mortgage and sale of a property (for its P/L)."""
+    form = await request.form()
+    with request.app.state.session_factory() as session:
+        account = _get_account(session, account_id)
+        if account.type != AccountType.REAL_ESTATE:
+            raise HTTPException(status_code=400)
+        details = account.property_details or PropertyDetails(account_id=account.id)
+        errors = []
+
+        def money(name: str) -> int | None:
+            text = (form.get(name) or "").strip()
+            if not text:
+                return None
+            try:
+                return abs(parse_money(text))
+            except MoneyError:
+                errors.append(f"“{text}” is not a valid amount.")
+                return None
+
+        def day(name: str):
+            text = (form.get(name) or "").strip()
+            if not text:
+                return None
+            try:
+                return parse_date(text)
+            except ValueError:
+                errors.append("Enter valid dates.")
+                return None
+
+        details.purchase_date = day("purchase_date")
+        details.purchase_price = money("purchase_price")
+        details.purchase_costs = money("purchase_costs") or 0
+        details.sold_on = day("sold_on")
+        details.sale_price = money("sale_price")
+        details.sale_costs = money("sale_costs") or 0
+        loan_id = form.get("mortgage_account_id") or ""
+        loan = session.get(Account, int(loan_id)) if loan_id.isdigit() else None
+        details.mortgage_account_id = loan.id if loan and loan.type == AccountType.LOAN else None
+        if details.sold_on and details.sale_price is None:
+            errors.append("Enter the sale price, or clear the sale date.")
+        if errors:
+            session.rollback()
+            return RedirectResponse(
+                f"/accounts/{account_id}?details_error={errors[0]}#details", status_code=303
+            )
+        session.add(details)
+        session.commit()
+    return RedirectResponse(f"/accounts/{account_id}?details_saved=1#details", status_code=303)
