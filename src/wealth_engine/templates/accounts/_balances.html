@@ -4,6 +4,13 @@
     <p class="card-value{% if summary.balance < 0 %} negative{% endif %}">{{ summary.balance | money }}</p>
     <small class="muted">{% if summary.as_of %}As of {{ summary.as_of.strftime("%d %b %Y") }}{% endif %}</small>
   </article>
+  {% if summary.invested is not none %}
+  <article class="card">
+    <header>Gain</header>
+    <p class="card-value {{ 'positive' if summary.gain > 0 else ('negative' if summary.gain < 0 else '') }}">{{ "+" if summary.gain > 0 else "" }}{{ summary.gain | money }}</p>
+    <small class="muted">Value minus the {{ summary.invested | money }} you put in (opening balance + deposits − withdrawals){% if summary.gain_pct is not none %}: {{ "%+.1f" | format(summary.gain_pct) }}%{% endif %}.</small>
+  </article>
+  {% endif %}
   {% if summary.change is not none %}
   <article class="card">
     <header>Change since previous</header>
@@ -23,7 +30,7 @@
   <h2>{{ "Value history" if account.type in ("real_estate", "metals") else "Balance history" }}</h2>
   <p class="muted">
     {% if account.tracking_mode == "balance_only" %}
-    Enter this account's total value from {{ account.institution.name if account.institution else "your provider" }}, for example on the 1st of each month.
+    Enter this account's total value from {{ account.institution.name if account.institution else "your provider" }}, for example on the 1st of each month. Log money you add or take out as a transfer on <a href="/transactions/new?account={{ account.id }}">Transactions</a> (e.g. from Conta Ordem), so the gain only counts what the investments earned.
     {% elif account.type == "real_estate" %}
     Record what the property is worth from time to time, for example once a year. The latest value is used as its value. Rent and costs don't change it: they stay in your current account and are linked to this property below.
     {% elif account.type == "metals" %}

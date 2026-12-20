@@ -31,13 +31,20 @@ router = APIRouter(prefix="/accounts")
 
 GROUPS = [
     ("daily", "Daily accounts", "Where you spend and receive money."),
-    ("investment", "Investment accounts", "Brokers, crypto, real estate and metals."),
+    ("investment", "Investment accounts", "Brokers, PPRs, crypto and metals."),
+    (
+        "real_estate",
+        "Real estate",
+        "Your properties at their latest value. Mortgages are under loans.",
+    ),
     ("debt", "Loans and credit cards", "What you owe. Counted as negative in your net worth."),
 ]
 
 
 def _group_key(account: Account) -> str:
-    return "debt" if account.is_debt else account.purpose
+    if account.is_debt:
+        return "debt"
+    return "real_estate" if account.type == AccountType.REAL_ESTATE else account.purpose
 
 
 def _get_account(session: Session, account_id: int) -> Account:

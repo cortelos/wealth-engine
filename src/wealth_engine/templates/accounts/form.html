@@ -40,7 +40,7 @@
   <fieldset id="tracking-field">
     <legend>Tracking</legend>
     <label><input type="radio" name="tracking_mode" value="detailed" {% if values.tracking_mode == 'detailed' %}checked{% endif %}> Detailed: I'll record each trade</label>
-    <label><input type="radio" name="tracking_mode" value="balance_only" {% if values.tracking_mode == 'balance_only' %}checked{% endif %}> Balance only: I'll enter the total value each month</label>
+    <label><input type="radio" name="tracking_mode" value="balance_only" {% if values.tracking_mode == 'balance_only' %}checked{% endif %}> Value only: I'll log money in and out and enter the total value from time to time</label>
     {{ field_error("tracking_mode") }}
   </fieldset>
 

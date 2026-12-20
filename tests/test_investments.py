@@ -266,3 +266,20 @@ def test_move_between_accounts(client):
     assert r.status_code == 422
     page = client.get(f"/accounts/{wallet}").text
     assert "0.2 BTC" in page
+
+
+def test_balance_only_gain_is_value_minus_money_put_in(client):
+    bank, metals, degiro, paid = _setup(client)
+    with client.app.state.session_factory() as session:
+        session.get(Account, degiro).opening_balance = 100000
+        session.add(BalanceSnapshot(account_id=degiro, date=date(2026, 12, 1), value=180000))
+        session.add(
+            Transaction(account_id=degiro, date=date(2026, 6, 1), amount=50000, source="manual")
+        )
+        session.commit()
+        from wealth_engine.services.accounts import balance_for
+
+        b = balance_for(session, session.get(Account, degiro))
+        assert (b.balance, b.invested, b.gain) == (180000, 150000, 30000)
+    assert "+€300.00" in client.get(f"/accounts/{degiro}").text
+    assert "+€300.00 (+20.0%)" in client.get("/investments").text

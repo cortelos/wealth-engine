@@ -23,17 +23,17 @@
   <article class="card">
     <header>Invested</header>
     <p class="card-value">{{ invested | money }}</p>
-    <small class="muted">What the units you still hold cost you, fees included.</small>
+    <small class="muted">What the units you still hold cost you, plus what you put into value-only accounts.</small>
   </article>
   <article class="card">
     <header>Value now</header>
     <p class="card-value">{{ value | money }}</p>
-    <small class="muted">At the latest price of each asset.</small>
+    <small class="muted">At your latest prices and values. Cash on exchanges not included.</small>
   </article>
   <article class="card">
     <header>Unrealised gain</header>
     <p class="card-value">{{ gain(value - invested) }}</p>
-    <small class="muted">{% if gain_pct is not none %}{{ "%+.1f" | format(gain_pct) }}% on what you invested. {% endif %}If you sold everything at those prices.</small>
+    <small class="muted">{% if gain_pct is not none %}{{ "%+.1f" | format(gain_pct) }}% on what you invested. {% endif %}Becomes realised when you sell or cash out.</small>
   </article>
   <article class="card">
     <header>Realised gain this year</header>
@@ -81,11 +81,12 @@
     {% for b in balance_only %}
     <tr>
       <td><a href="/accounts/{{ b.account.id }}">{{ b.account.name }}</a><br><small class="muted">{{ b.account.type_label }}</small></td>
-      <td class="muted">Balance only</td>
-      <td></td><td></td>
+      <td class="muted">Value only</td>
+      <td></td>
+      <td class="num">{{ b.invested | money if b.invested is not none else "" }}</td>
       <td class="num muted">{{ b.as_of.strftime("%d %b %Y") if b.as_of else "" }}</td>
       <td class="num">{{ b.balance | money }}</td>
-      <td></td>
+      <td class="num">{% if b.gain is not none %}{{ gain(b.gain, b.gain_pct) }}{% endif %}</td>
     </tr>
     {% endfor %}
   </tbody>
@@ -94,7 +95,7 @@
       <th colspan="3">Total</th>
       <th class="num">{{ invested | money }}</th>
       <th></th>
-      <th class="num">{{ (value + cash_total + balance_only | sum(attribute="balance")) | money }}</th>
+      <th class="num">{{ (value + cash_total) | money }}</th>
       <th class="num">{{ gain(value - invested) }}</th>
     </tr>
   </tfoot>

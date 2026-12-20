@@ -23,6 +23,17 @@ class AccountBalance:
     balance: int  # cents
     as_of: date | None
     change: int | None  # cents, vs the previous snapshot
+    # Balance-only investment accounts: money you put in (opening balance + deposits -
+    # withdrawals), so the gain is balance - invested.
+    invested: int | None = None
+
+    @property
+    def gain(self) -> int | None:
+        return None if self.invested is None else self.balance - self.invested
+
+    @property
+    def gain_pct(self) -> float | None:
+        return self.gain / self.invested * 100 if self.invested and self.gain is not None else None
 
 
 def _tx_stats(session: Session, account_ids: list[int] | None = None) -> dict[int, tuple]:
@@ -53,7 +64,10 @@ def account_balance(
     if not snaps:
         return AccountBalance(account, account.opening_balance, account.opened_on, None)
     change = snaps[0].value - snaps[1].value if len(snaps) > 1 else None
-    return AccountBalance(account, snaps[0].value, snaps[0].date, change)
+    invested = None
+    if balance_only and account.purpose == Purpose.INVESTMENT:
+        invested = account.opening_balance + (tx_stats[1] if tx_stats else 0)
+    return AccountBalance(account, snaps[0].value, snaps[0].date, change, invested)
 
 
 def balance_for(session: Session, account: Account) -> AccountBalance:
@@ -78,7 +92,8 @@ def list_balances(session: Session, include_archived: bool = False) -> list[Acco
 class Totals:
     net_worth: int
     daily: int
-    investments: int
+    investments: int  # including real estate
+    real_estate: int
     debts: int
     account_count: int
 
@@ -94,10 +109,12 @@ def totals(balances: list[AccountBalance]) -> Totals:
         for b in active
         if b.account.purpose == Purpose.INVESTMENT and not b.account.is_debt
     )
+    real_estate = sum(b.balance for b in active if b.account.type == "real_estate")
     return Totals(
         net_worth=sum(b.balance for b in active),
         daily=daily,
         investments=investments,
+        real_estate=real_estate,
         debts=debts,
         account_count=len(active),
     )

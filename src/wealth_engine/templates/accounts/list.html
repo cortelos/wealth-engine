@@ -15,7 +15,11 @@
   </article>
   <article class="card">
     <header>Investments</header>
-    <p class="card-value">{{ totals.investments | money }}</p>
+    <p class="card-value">{{ (totals.investments - totals.real_estate) | money }}</p>
+  </article>
+  <article class="card">
+    <header>Real estate</header>
+    <p class="card-value">{{ totals.real_estate | money }}</p>
   </article>
   <article class="card">
     <header>Debts</header>
@@ -44,7 +48,7 @@
       {% for row in group.rows %}
       <tr>
         <td><a href="/accounts/{{ row.account.id }}">{{ row.account.name }}</a>
-          {% if row.account.tracking_mode == 'balance_only' %}<span class="badge">Balance only</span>{% endif %}</td>
+          {% if row.account.tracking_mode == 'balance_only' %}<span class="badge">Value only</span>{% endif %}</td>
         <td>{{ row.account.type_label }}</td>
         <td>{{ row.account.institution.name if row.account.institution else "" }}</td>
         <td class="num{% if row.balance < 0 %} negative{% endif %}">{{ row.balance | money }}</td>

@@ -11,11 +11,12 @@
     <p class="muted">
       {{ account.type_label }}{% if account.institution %} · {{ account.institution.name }}{% endif %}
       · {{ "Investment" if account.purpose == "investment" else "Daily" }}
-      {% if account.purpose == "investment" %} · {{ "Balance only" if account.tracking_mode == "balance_only" else "Detailed" }}{% endif %}
+      {% if account.purpose == "investment" %} · {{ "Value only" if account.tracking_mode == "balance_only" else "Detailed" }}{% endif %}
     </p>
   </div>
   <div class="actions">
-    {% if tx_count %}<a href="/transactions?account={{ account.id }}" role="button" class="secondary outline">Transactions</a>{% endif %}
+    {% if tx_count %}<a href="/transactions?account={{ account.id }}" role="button" class="secondary outline">Transactions</a>
+    {% elif not is_property %}<a href="/transactions/new?account={{ account.id }}" role="button" class="secondary outline">+ Transaction</a>{% endif %}
     {% if is_property %}<a href="/transactions?property={{ account.id }}" role="button" class="secondary outline">Transactions</a>{% endif %}
     {% if can_trade %}<a href="/investments/trades/new?account={{ account.id }}" role="button">+ Add trade</a>{% endif %}
     <a href="/accounts/{{ account.id }}/edit" role="button" class="secondary outline">Edit</a>

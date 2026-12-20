@@ -105,12 +105,15 @@ def overview(request: Request):
             and x.account.type != "real_estate"
         ]
         held = [h for g in groups for h in g["holdings"]]
-        invested = sum(h.cost for h in held)
-        value = sum(h.value if h.value is not None else h.cost for h in held)
         realised = yearly_realised(b.sales)
         cash_total = sum(
             g["balance"].balance - g["value"] for g in groups if g["holdings"] and g["balance"]
         )
+        # Value-only accounts count too: what you put in vs their latest value (all unrealised)
+        bo_invested = sum(x.invested if x.invested is not None else x.balance for x in balance_only)
+        bo_value = sum(x.balance for x in balance_only)
+        invested = sum(h.cost for h in held) + bo_invested
+        value = sum(h.value if h.value is not None else h.cost for h in held) + bo_value
         context = base_context(request, "investments") | {
             "groups": groups,
             "balance_only": sorted(balance_only, key=lambda x: x.account.name),
