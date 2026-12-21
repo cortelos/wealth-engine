@@ -6,11 +6,22 @@
 {% if cents is none %}<span class="muted">—</span>{% else %}<span class="{{ 'positive' if cents > 0 else ('negative' if cents < 0 else '') }}">{{ "+" if cents > 0 else "" }}{{ cents | money0 }}{% if pct is not none %} ({{ (pct) | num("%+.1f") }}%){% endif %}</span>{% endif %}
 {%- endmacro %}
 
-{% macro yld(pct, on_value=none) -%}
-{% if pct is not none or on_value is not none %}<br><small class="muted nowrap">
-{%- if pct is not none %}<span title="{{ _("Net rent ÷ money put in") }}">{{ (pct) | num("%.1f") }}% {{ _("on cost") }}</span>{% endif %}
-{%- if pct is not none and on_value is not none %} · {% endif %}
-{%- if on_value is not none %}<span title="{{ _("Net rent ÷ value today") }}">{{ (on_value) | num("%.1f") }}% {{ _("on value") }}</span>{% endif %}</small>{% endif %}
+{% macro pct0(cents, pct) -%}
+{{ pl(cents) }}{% if pct is not none %} <span class="muted">({{ (pct) | num("%.1f") }}%)</span>{% endif %}
+{%- endmacro %}
+
+{% macro be(got, put, pct, left, years) -%}
+{% if pct is not none %}<span class="{{ 'positive' if pct >= 100 else '' }}">{{ (pct) | num("%.0f") }}%</span>{% endif %} <small class="muted">{{ got | money0 }}</small>
+<br><small class="muted">{% if left %}{% if years is not none %}≈ {{ (years) | num("%.1f") }} {{ _("years to go") }}{% else %}{{ _("%(amount)s to go", amount=(left | money0)) }}{% endif %}{% elif pct is not none %}✓ {{ _("paid back") }}{% endif %}</small>
+{%- endmacro %}
+
+{% macro pl2(cents, pct) -%}
+{{ pl(cents) }}{% if pct is not none %}<br><small class="muted">{{ (pct) | num("%+.1f") }}%</small>{% endif %}
+{%- endmacro %}
+
+{% macro yld(cents, pct, on_value) -%}
+{{ pl(cents) }}{% if on_value is not none %} <span class="muted" title="{{ _("Net rent ÷ value today") }}">({{ (on_value) | num("%.1f") }}%)</span>{% endif %}
+{%- if pct is not none %}<br><small class="muted" title="{{ _("Net rent ÷ money put in") }}">{{ (pct) | num("%.1f") }}% {{ _("on cost") }}</small>{% endif %}
 {%- endmacro %}
 
 {% block content %}
@@ -95,7 +106,9 @@
     <thead><tr>
       <th>{{ _("Property") }}</th><th class="num">{{ _("Value") }}</th><th class="num">{{ _("Mortgage") }}</th><th class="num">{{ _("Equity") }}</th>
       <th class="num">{{ _("Cost") }}</th><th class="num">{{ _("Unrealised P/L") }}</th>
-      <th class="num">{{ _("Net rent, last 12 months") }}</th>
+      <th class="num">{{ _("Net rent") }}<sup>1</sup></th>
+      <th class="num" title="{{ _("Net rent received ÷ your own money put in") }}">{{ _("Break even") }}<sup>2</sup></th>
+      <th class="num">{{ _("Since purchase") }}<sup>2</sup></th>
     </tr></thead>
     <tbody>
       {% for r in houses %}
@@ -104,9 +117,11 @@
         <td class="num">{{ r.value | money0 }}{% if r.as_of %}<br><small class="muted">{{ r.as_of | dt("%b %Y") }}</small>{% endif %}</td>
         <td class="num">{{ r.mortgage.balance | money0 if r.mortgage else "" }}</td>
         <td class="num">{{ r.equity | money0 if r.equity is not none else r.value | money0 }}</td>
-        <td class="num">{{ r.put_in | money0 if r.put_in is not none else "" }}{% if r.improvements %}<br><small class="muted">{{ _("incl.") }} {{ r.improvements | money0 }} {{ _("manut.") }}</small>{% endif %}</td>
-        <td class="num">{{ pl(r.unrealised, r.unrealised_pct) if r.unrealised is not none else "" }}</td>
-        <td class="num">{% if r.own_home %}<span class="muted">{{ _("own home") }}</span>{% elif r.income_12m %}{{ pl(r.income_12m) }}{{ yld(r.yield_12m, r.value_yield_12m) }}{% endif %}</td>
+        <td class="num">{% if r.improvements %}<span title="{{ _("incl.") }} {{ r.improvements | money0 }} {{ _("manut.") }}">{% endif %}{{ r.put_in | money0 if r.put_in is not none else "" }}{% if r.improvements %}</span>{% endif %}</td>
+        <td class="num">{{ pl2(r.unrealised, r.unrealised_pct) if r.unrealised is not none else "" }}</td>
+        <td class="num">{% if r.own_home %}<span class="muted">{{ _("own home") }}</span>{% elif r.income_12m %}{{ yld(r.income_12m, r.yield_12m, r.value_yield_12m) }}{% endif %}</td>
+        <td class="num">{% if r.own_home %}<span class="muted">{{ _("own home") }}</span>{% elif r.invested_cash is not none %}{{ be(r.income_total, r.invested_cash, r.recovered_pct, r.to_recover, r.years_to_recover) }}{% if r.rent_missing %}<sup title="{{ _("Rent in the app only since %(date)s", date=(r.rent_since | dt("%b %Y")) if r.rent_since else "—") }}">*</sup>{% endif %}{% endif %}</td>
+        <td class="num">{% if r.own_home %}<span class="muted">{{ _("own home") }}</span>{% elif r.made is not none %}{{ pl(r.made, r.made_pct) }}{% if r.rent_missing %}<sup title="{{ _("Rent in the app only since %(date)s", date=(r.rent_since | dt("%b %Y")) if r.rent_since else "—") }}">*</sup>{% endif %}<br><small class="muted">{{ "+" if r.made_yearly > 0 else "" }}{{ r.made_yearly | money0 }}{{ _("/year") }} ({{ r.made_yearly_pct | num("%.1f") }}%)</small>{% endif %}</td>
       </tr>
       {% endfor %}
     </tbody>
@@ -117,13 +132,15 @@
         <th class="num">{{ hs.mortgages | money0 }}</th>
         <th class="num">{{ (hs.value + hs.mortgages) | money0 }}</th>
         <th class="num">{{ hs.put_in | money0 if hs.with_cost else "" }}</th>
-        <th class="num">{{ pl(hs.unrealised, hs.unrealised_pct) if hs.with_cost else "" }}</th>
-        <th class="num">{{ pl(hs.income_12m) }}{{ yld(hs.yield_12m, hs.value_yield_12m) }}</th>
+        <th class="num">{{ pl2(hs.unrealised, hs.unrealised_pct) if hs.with_cost else "" }}</th>
+        <th class="num">{{ yld(hs.income_12m, hs.yield_12m, hs.value_yield_12m) }}</th>
+        <th class="num">{{ be(hs.recovered, hs.invested_cash, hs.recovered_pct, hs.to_recover, hs.years_to_recover) if hs.invested_cash is not none else "" }}</th>
+        <th class="num">{% if hs.made is not none %}{{ pl(hs.made, hs.made_pct) }}<br><small class="muted">{{ "+" if hs.made_yearly > 0 else "" }}{{ hs.made_yearly | money0 }}{{ _("/year") }}</small>{% endif %}</th>
       </tr>
     </tfoot>
   </table>
   </div>
-  <p class="muted small">{{ _("Net rent: rent minus IMI, condomínio, insurance and other running costs tagged to the house. Mortgage interest counts as a running cost; the capital part of each installment shows as the mortgage going down. Manutenção counts in the cost. Yield on cost: net rent over the last 12 months ÷ money put in (purchase price, purchase costs and Manutenção). Yield on value: the same net rent ÷ the house's value today.") }}</p>
+  <p class="muted small"><sup>1</sup> {{ _("Last 12 months.") }}<br><sup>2</sup> {{ _("Since purchase. Break even: all net rent in the app (after IMI, insurance, condomínio and mortgage interest) ÷ your own money put in (down payment + purchase costs + Manutenção + mortgage capital repaid). Years to go: what is left ÷ the last 12 months of net rent.") }} {{ _("Money made since purchase: value today − cost (incl. Manutenção) + all net rent in the app, as a % of the cost. Per year: that amount ÷ the years held; the % is the compound yearly rate (CAGR). * Rent in the app starts later than the purchase, so older rent is missing.") }}<br>{{ _("Net rent: rent minus IMI, condomínio, insurance and other running costs tagged to the house. Mortgage interest counts as a running cost; the capital part of each installment shows as the mortgage going down. Manutenção counts in the cost. Yield on cost: net rent over the last 12 months ÷ money put in (purchase price, purchase costs and Manutenção). In brackets: the same net rent ÷ the house's value today.") }}</p>
 </section>
 {% endif %}
 

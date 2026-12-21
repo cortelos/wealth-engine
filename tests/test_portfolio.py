@@ -124,7 +124,7 @@ def test_portfolio_summary_and_page(client):
     assert "Unrealised P/L" in page.text and "Equity" in page.text and "Net rent" in page.text
     assert "Realised by year" in page.text
     assert "0.5% on cost" in page.text
-    assert "on value" in page.text
+    assert "Break even" in page.text
     only = client.get("/portfolio?cls=metals")
     assert "Casa" not in only.text and "Ouro" in only.text
 
@@ -161,3 +161,57 @@ def test_own_home_is_left_out_of_net_rent(client):
         assert house.yield_12m is None and house.equity == 25000000 - 5000000
     page = client.get("/portfolio").text
     assert "own home" in page
+
+
+def test_value_a_year_ago_and_total_return():
+    from types import SimpleNamespace as NS
+
+    from wealth_engine.services.portfolio import Row, value_on
+
+    acc = NS(
+        property_details=NS(purchase_date=date(2025, 1, 1), purchase_price=13000000),
+        snapshots=[NS(date=date(2026, 1, 1), value=14000000)],
+    )
+    assert value_on(acc, date(2025, 7, 2)) == 13000000 + round(1000000 * 182 / 365)
+    assert value_on(acc, date(2024, 6, 1)) == 13000000  # bought later: its price
+    assert value_on(acc, date(2026, 6, 1)) == 14000000  # after the last value
+    no_price = NS(property_details=None, snapshots=[NS(date=date(2026, 1, 1), value=1)])
+    assert value_on(no_price, date(2025, 6, 1)) is None
+    row = Row(acc, "real_estate", 15000000, None, value_ago=14000000, improvements_12m=100000)
+    row.income_12m = 500000
+    assert row.return_12m == 500000 + 1000000 - 100000
+    assert round(row.return_12m_pct, 1) == 10.0
+    row.own_home = True
+    assert row.return_12m is None
+
+
+def test_money_made_since_purchase():
+    from datetime import timedelta
+    from types import SimpleNamespace as NS
+
+    from wealth_engine.services.portfolio import Row
+
+    bought = date.today() - timedelta(days=round(365.25 * 4))
+    row = Row(NS(), "real_estate", 12000000, None, put_in=10000000, bought_on=bought)
+    row.income = {2024: 400000, 2025: 400000}
+    row.rent_since = bought + timedelta(days=400)
+    assert row.made == 2000000 + 800000
+    assert round(row.made_pct) == 28
+    assert row.made_yearly == 700000
+    assert round(row.made_yearly_pct, 1) == round((1.28**0.25 - 1) * 100, 1)
+    assert row.rent_missing
+
+
+def test_break_even_uses_own_money():
+    from types import SimpleNamespace as NS
+
+    from wealth_engine.services.portfolio import Row
+
+    row = Row(NS(), "real_estate", 10000000, None, put_in=6000000)
+    row.mortgage = NS(balance=-3000000)  # 3.000 € paid down from a 3.750 € loan, say
+    row.income = {2024: 1500000, 2025: 1500000}
+    row.income_12m = 1500000
+    assert row.invested_cash == 3000000
+    assert row.recovered_pct == 100 and row.to_recover == 0 and row.years_to_recover is None
+    row.income = {2025: 1500000}
+    assert row.to_recover == 1500000 and row.years_to_recover == 1

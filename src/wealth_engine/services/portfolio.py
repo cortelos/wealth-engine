@@ -65,6 +65,10 @@ class Row:
     improvements: int = 0
     sold: bool = False
     own_home: bool = False  # lived in, not rented: left out of net rent and yield
+    value_ago: int | None = None  # value 365 days ago (houses), from purchase and entered values
+    improvements_12m: int = 0  # Manutenção over the last 365 days
+    bought_on: date | None = None
+    rent_since: date | None = None  # first rent or running cost line in the app
     note: str | None = None
 
     @property
@@ -94,6 +98,83 @@ class Row:
         if not self.put_in or self.sold or self.own_home:
             return None
         return self.income_12m / self.put_in * 100
+
+    @property
+    def years_held(self) -> float | None:
+        if self.bought_on is None:
+            return None
+        return max((date.today() - self.bought_on).days / 365.25, 1 / 12)
+
+    @property
+    def made(self) -> int | None:
+        """Money made since purchase: rise over the cost (incl. Manutenção) + all net rent."""
+        if self.unrealised is None or self.own_home or self.bought_on is None:
+            return None
+        return self.unrealised + self.income_total
+
+    @property
+    def made_pct(self) -> float | None:
+        return self.made / self.put_in * 100 if self.made is not None and self.put_in else None
+
+    @property
+    def invested_cash(self) -> int | None:
+        """Own money in: cost (price, costs, Manutenção) - the mortgage still owed.
+        = down payment + Manutenção + mortgage capital repaid so far."""
+        if self.put_in is None or self.sold or self.own_home:
+            return None
+        owed = -self.mortgage.balance if self.mortgage else 0
+        return self.put_in - owed
+
+    @property
+    def recovered_pct(self) -> float | None:
+        inv = self.invested_cash
+        return self.income_total / inv * 100 if inv and inv > 0 else None
+
+    @property
+    def to_recover(self) -> int | None:
+        inv = self.invested_cash
+        return None if inv is None else max(inv - self.income_total, 0)
+
+    @property
+    def years_to_recover(self) -> float | None:
+        left = self.to_recover
+        if not left or self.income_12m <= 0:
+            return None
+        return left / self.income_12m
+
+    @property
+    def rent_pct(self) -> float | None:
+        return self.income_total / self.put_in * 100 if self.put_in else None
+
+    @property
+    def made_yearly(self) -> int | None:
+        return None if self.made is None else round(self.made / self.years_held)
+
+    @property
+    def made_yearly_pct(self) -> float | None:
+        """Compound yearly rate (CAGR): the steady rate that grows the cost into cost + made."""
+        if self.made_pct is None or self.made_pct <= -100:
+            return None
+        return ((1 + self.made_pct / 100) ** (1 / self.years_held) - 1) * 100
+
+    @property
+    def rent_missing(self) -> bool:
+        """The app's rent lines start well after the purchase (older years not imported)."""
+        if self.bought_on is None:
+            return False
+        return self.rent_since is None or (self.rent_since - self.bought_on).days > 62
+
+    @property
+    def return_12m(self) -> int | None:
+        """Net rent + rise in value - Manutenção paid, over the last 365 days."""
+        if self.value_ago is None or self.sold or self.own_home:
+            return None
+        return self.income_12m + self.value - self.value_ago - self.improvements_12m
+
+    @property
+    def return_12m_pct(self) -> float | None:
+        r = self.return_12m
+        return r / self.value_ago * 100 if r is not None and self.value_ago else None
 
     @property
     def value_yield_12m(self) -> float | None:
@@ -190,11 +271,35 @@ def build_rows(session: Session) -> list[Row]:
     return sorted(rows, key=lambda r: (order[r.cls], r.account.name.lower()))
 
 
+def value_on(acc: Account, day: date) -> int | None:
+    """A house's value on a day, read in a straight line between its purchase and its entered
+    values. Bought after that day: its purchase price. None when nothing dates from before."""
+    details = acc.property_details
+    points = sorted((sn.date, sn.value) for sn in acc.snapshots)
+    if details and details.purchase_date and details.purchase_price is not None:
+        points = [(d, v) for d, v in points if d > details.purchase_date]
+        points.insert(0, (details.purchase_date, details.purchase_price))
+        if details.purchase_date >= day:
+            return details.purchase_price
+    if not points or points[0][0] > day:
+        return None
+    before = [p for p in points if p[0] <= day][-1]
+    after = next((p for p in points if p[0] > day), None)
+    if after is None:
+        return before[1]
+    share = (day - before[0]).days / (after[0] - before[0]).days
+    return round(before[1] + (after[1] - before[1]) * share)
+
+
 def _house(row: Row, acc: Account, lines, by_id: dict[int, AccountBalance]) -> None:
     details = acc.property_details
     row.improvements = -sum(a for _, a, k in lines if k == "improvement")
     since = date.today() - timedelta(days=365)
     row.own_home = bool(details and details.own_home)
+    row.improvements_12m = -sum(a for d, a, k in lines if k == "improvement" and d > since)
+    row.value_ago = value_on(acc, since)
+    row.bought_on = details.purchase_date if details else None
+    row.rent_since = min((d for d, _a, k in lines if k == "income"), default=None)
     for day, amount, kind in lines:
         if kind == "income" and not row.own_home:
             row.income[day.year] = row.income.get(day.year, 0) + amount
@@ -269,6 +374,83 @@ class Summary:
         rows = [r for r in self.with_cost if not r.sold and not r.own_home]
         base = sum(r.put_in for r in rows)
         return sum(r.income_12m for r in rows) / base * 100 if base else None
+
+    @property
+    def made(self) -> int | None:
+        rows = [r for r in self.rows if r.made is not None]
+        return sum(r.made for r in rows) if rows else None
+
+    @property
+    def made_pct(self) -> float | None:
+        rows = [r for r in self.rows if r.made is not None]
+        base = sum(r.put_in for r in rows)
+        return self.made / base * 100 if base else None
+
+    def _rented(self) -> list[Row]:
+        return [r for r in self.rows if r.invested_cash is not None]
+
+    @property
+    def invested_cash(self) -> int | None:
+        rows = self._rented()
+        return sum(r.invested_cash for r in rows) if rows else None
+
+    @property
+    def recovered(self) -> int | None:
+        rows = self._rented()
+        return sum(r.income_total for r in rows) if rows else None
+
+    @property
+    def recovered_pct(self) -> float | None:
+        inv = self.invested_cash
+        return self.recovered / inv * 100 if inv and inv > 0 else None
+
+    @property
+    def to_recover(self) -> int | None:
+        rows = self._rented()
+        return sum(r.to_recover for r in rows) if rows else None
+
+    @property
+    def years_to_recover(self) -> float | None:
+        rows = self._rented()
+        yearly = sum(r.income_12m for r in rows)
+        return self.to_recover / yearly if rows and self.to_recover and yearly > 0 else None
+
+    @property
+    def rent_total(self) -> int | None:
+        rows = [r for r in self.rows if r.made is not None]
+        return sum(r.income_total for r in rows) if rows else None
+
+    @property
+    def rent_pct(self) -> float | None:
+        rows = [r for r in self.rows if r.made is not None]
+        base = sum(r.put_in for r in rows)
+        return self.rent_total / base * 100 if base else None
+
+    @property
+    def made_yearly(self) -> int | None:
+        rows = [r for r in self.rows if r.made is not None]
+        return sum(r.made_yearly for r in rows) if rows else None
+
+    @property
+    def made_yearly_pct(self) -> float | None:
+        """Compound yearly rate of all houses, over their cost-weighted years held."""
+        rows = [r for r in self.rows if r.made is not None]
+        base = sum(r.put_in for r in rows)
+        if not base or self.made_pct is None or self.made_pct <= -100:
+            return None
+        years = sum(r.put_in * r.years_held for r in rows) / base
+        return ((1 + self.made_pct / 100) ** (1 / years) - 1) * 100
+
+    @property
+    def return_12m(self) -> int | None:
+        rows = [r for r in self.rows if r.return_12m is not None]
+        return sum(r.return_12m for r in rows) if rows else None
+
+    @property
+    def return_12m_pct(self) -> float | None:
+        rows = [r for r in self.rows if r.return_12m is not None]
+        base = sum(r.value_ago for r in rows)
+        return sum(r.return_12m for r in rows) / base * 100 if base else None
 
     @property
     def value_yield_12m(self) -> float | None:
