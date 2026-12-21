@@ -809,6 +809,9 @@ msgstr "IMT, imposto do selo, notário"
 msgid "Mortgage"
 msgstr "Crédito habitação"
 
+msgid "My own home: leave it out of net rent and yield on Portfolio"
+msgstr "A minha casa: fica fora da renda líquida e da rentabilidade no Portefólio"
+
 msgid "Sold?"
 msgstr "Vendido?"
 
@@ -1168,6 +1171,15 @@ msgstr "Corresponde ao movimento de"
 msgid "Search category…"
 msgstr "Pesquisar categoria…"
 
+msgid "Transfer between your accounts"
+msgstr "Transferência entre as suas contas"
+
+msgid "A move between your own accounts: no category, left out of spending"
+msgstr "Movimento entre as suas contas: sem categoria, fica fora dos gastos"
+
+msgid "Not a transfer"
+msgstr "Não é transferência"
+
 msgid "check"
 msgstr "confirmar"
 
@@ -1185,6 +1197,37 @@ msgstr "Regras"
 
 msgid "Delete upload"
 msgstr "Apagar carregamento"
+
+msgid "Balances match"
+msgstr "Os saldos coincidem"
+
+#, python-format
+msgid "Balances differ by %(amount)s"
+msgstr "Os saldos diferem em %(amount)s"
+
+msgid "Bank, in the file"
+msgstr "Banco, no ficheiro"
+
+#, python-format
+msgid "App, %(account)s"
+msgstr "App, %(account)s"
+
+msgid "+ rows still to review"
+msgstr "+ linhas por rever"
+
+#, python-format
+msgid "The first day where they part is %(day)s: bank %(bank)s, app %(app)s. Look for a missing, duplicated or edited line on that day."
+msgstr "O primeiro dia em que divergem é %(day)s: banco %(bank)s, app %(app)s. Procure uma linha em falta, duplicada ou editada nesse dia."
+
+msgid "See that month"
+msgstr "Ver esse mês"
+
+#, python-format
+msgid "Rows you ignored in this file add up to %(amount)s: the bank counts them, the app doesn't. If they were moves to another account of yours, mark them as transfers instead."
+msgstr "As linhas que ignorou neste ficheiro somam %(amount)s: o banco conta-as, a app não. Se foram movimentos para outra conta sua, marque-as como transferências."
+
+msgid "Nothing is changed automatically: the app's balance only comes from your opening balance and approved lines."
+msgstr "Nada é alterado automaticamente: o saldo da app vem apenas do saldo inicial e das linhas aprovadas."
 
 msgid "Bank balance in the file"
 msgstr "Saldo bancário no ficheiro"
@@ -1212,6 +1255,12 @@ msgstr "Imóvel para as linhas selecionadas"
 
 msgid "House: keep"
 msgstr "Imóvel: manter"
+
+msgid "Transfer for selected rows"
+msgstr "Transferência para as linhas selecionadas"
+
+msgid "Transfer: keep"
+msgstr "Transferência: manter"
 
 msgid "Notes: keep"
 msgstr "Notas: manter"
@@ -1736,6 +1785,9 @@ msgstr "incl."
 
 msgid "manut."
 msgstr "manut."
+
+msgid "own home"
+msgstr "habitação própria"
 
 msgid "Net rent: rent minus IMI, condomínio, insurance and other running costs tagged to the house. Mortgage interest counts as a running cost; the capital part of each installment shows as the mortgage going down. Manutenção counts in the cost. Yield: net rent over the last 12 months ÷ money put in (purchase price, purchase costs and Manutenção)."
 msgstr "Renda líquida: renda menos IMI, condomínio, seguro e outros custos correntes associados à casa. Os juros do crédito contam como custo corrente; a parte de capital de cada prestação aparece como descida do crédito. A Manutenção conta como custo. Rentabilidade: renda líquida dos últimos 12 meses ÷ dinheiro investido (preço de compra, custos de compra e Manutenção)."

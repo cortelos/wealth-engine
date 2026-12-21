@@ -1,5 +1,7 @@
 from datetime import date
 
+from sqlalchemy import select
+
 from wealth_engine.models import (
     Account,
     Asset,
@@ -145,3 +147,16 @@ def test_property_details_form(client):
         assert d.purchase_price == 15000000 and d.mortgage_account_id == lid
     r = client.post(f"/accounts/{hid}/property-details", data={"sold_on": "2026-01-01"})
     assert "error" in r.headers["location"]
+
+
+def test_own_home_is_left_out_of_net_rent(client):
+    with client.app.state.session_factory() as session:
+        year = _setup(session)
+        details = session.scalar(select(PropertyDetails))
+        details.own_home = True
+        session.commit()
+        house = summary(session).rows[0]
+        assert house.own_home and house.income_12m == 0 and house.income_in(year) == 0
+        assert house.yield_12m is None and house.equity == 25000000 - 5000000
+    page = client.get("/portfolio").text
+    assert "own home" in page

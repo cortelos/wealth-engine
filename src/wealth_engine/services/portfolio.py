@@ -66,6 +66,7 @@ class Row:
     mortgage: AccountBalance | None = None
     improvements: int = 0
     sold: bool = False
+    own_home: bool = False  # lived in, not rented: left out of net rent and yield
     note: str | None = None
 
     @property
@@ -92,13 +93,13 @@ class Row:
     @property
     def yield_12m(self) -> float | None:
         """Net income over the last 365 days as a % of the money put in."""
-        if not self.put_in or self.sold:
+        if not self.put_in or self.sold or self.own_home:
             return None
         return self.income_12m / self.put_in * 100
 
     def yield_in(self, year: int) -> float | None:
         """Net income that year as a % of the money put in (purchase, costs, improvements)."""
-        if not self.put_in or self.sold:
+        if not self.put_in or self.sold or self.own_home:
             return None
         return self.income_in(year) / self.put_in * 100
 
@@ -187,8 +188,9 @@ def _house(row: Row, acc: Account, lines, by_id: dict[int, AccountBalance]) -> N
     details = acc.property_details
     row.improvements = -sum(a for _, a, k in lines if k == "improvement")
     since = date.today() - timedelta(days=365)
+    row.own_home = bool(details and details.own_home)
     for day, amount, kind in lines:
-        if kind == "income":
+        if kind == "income" and not row.own_home:
             row.income[day.year] = row.income.get(day.year, 0) + amount
             if day > since:
                 row.income_12m += amount
@@ -248,7 +250,7 @@ class Summary:
 
     def yield_in(self, year: int) -> float | None:
         """Net income of the rows with a known cost, as a % of their money put in."""
-        rows = [r for r in self.with_cost if not r.sold]
+        rows = [r for r in self.with_cost if not r.sold and not r.own_home]
         base = sum(r.put_in for r in rows)
         return sum(r.income_in(year) for r in rows) / base * 100 if base else None
 
@@ -258,7 +260,7 @@ class Summary:
 
     @property
     def yield_12m(self) -> float | None:
-        rows = [r for r in self.with_cost if not r.sold]
+        rows = [r for r in self.with_cost if not r.sold and not r.own_home]
         base = sum(r.put_in for r in rows)
         return sum(r.income_12m for r in rows) / base * 100 if base else None
 

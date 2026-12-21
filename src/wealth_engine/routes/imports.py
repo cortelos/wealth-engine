@@ -25,6 +25,7 @@ from wealth_engine.services.imports import (
     stage_file,
 )
 from wealth_engine.services.properties import normalise
+from wealth_engine.services.reconcile import reconcile
 from wealth_engine.services.suggest import refresh_suggestions
 
 router = APIRouter(prefix="/imports")
@@ -57,6 +58,11 @@ def _choices(session: Session) -> dict:
         "categories": sorted(categories, key=lambda c: c.full_name.lower()),
         "properties": session.scalars(
             select(Account).where(Account.type == "real_estate").order_by(Account.name)
+        ).all(),
+        "transfer_accounts": session.scalars(
+            select(Account)
+            .where(Account.type != "real_estate", Account.archived.is_(False))
+            .order_by(Account.name)
         ).all(),
     }
 
@@ -256,6 +262,7 @@ def batch_page(
         if q:
             rows = [r for r in rows if _matches(r.description, q)]
         account_balance = balance_for(session, batch.account)
+        check = reconcile(session, batch)
         context = (
             base_context(request, "imports")
             | _choices(session)
@@ -265,11 +272,22 @@ def batch_page(
                 "status": status,
                 "tabs": [(s.value, label, counts.get(s.value, 0)) for s, label in STATUS_TABS],
                 "account_balance": account_balance,
+                "check": check,
                 "message": msg,
                 "q": q,
             }
         )
         return templates.TemplateResponse(request, "imports/batch.html", context)
+
+
+def _set_transfer(session: Session, row: StagedRow, value: str | None) -> None:
+    """A transfer has no category or house: the other account says where the money went."""
+    other = session.get(Account, _int(value or "") or 0)
+    if other is None or other.type == "real_estate" or other.id == row.account_id:
+        row.transfer_account_id = None
+        return
+    row.transfer_account_id = other.id
+    row.category_id = row.property_id = None
 
 
 @router.post("/rows/{row_id}", response_class=HTMLResponse)
@@ -283,11 +301,15 @@ async def update_row(request: Request, row_id: int):
         if row.status in (RowStatus.PENDING, RowStatus.IGNORED):
             if "category_id" in form:
                 row.category_id = _int(form.get("category_id"))
+                if row.category_id:
+                    row.transfer_account_id = None  # a category means it isn't a transfer
             if "property_id" in form:
                 prop = session.get(Account, _int(form.get("property_id")) or 0)
                 row.property_id = prop.id if prop and prop.type == "real_estate" else None
             if "notes" in form:
                 row.notes = (form.get("notes") or "").strip() or None
+            if "transfer_account_id" in form:
+                _set_transfer(session, row, form.get("transfer_account_id"))
             row.suggestion = "manual"
             session.commit()
         session.expire_all()
@@ -367,6 +389,8 @@ async def bulk(request: Request, batch_id: int):
                     r.property_id = _int(property_choice) if property_choice != "none" else None
                 if form.get("bulk_notes"):
                     r.notes = form.get("bulk_notes").strip()
+                if form.get("bulk_transfer_account_id"):
+                    _set_transfer(session, r, form.get("bulk_transfer_account_id"))
                 r.suggestion = "manual"
             session.commit()
             msg = _("Updated %(n)s rows.", n=len(rows))

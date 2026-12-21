@@ -378,3 +378,69 @@ def test_approve_with_remember_saves_rules(client):
     with client.app.state.session_factory() as session:
         rule = session.scalar(select(CategoryRule).where(CategoryRule.keyword == "new shop lisboa"))
     assert rule is not None and rule.category_id == groceries_id
+
+
+def test_import_row_as_transfer_between_accounts(client):
+    conta_id, house_id, groceries_id, rent_id = _setup(client)
+    with client.app.state.session_factory() as session:
+        card = Account(name="Cartao", type="credit_card", purpose="daily", opening_balance=0)
+        cash = Account(name="Carteira", type="cash", purpose="daily", opening_balance=0)
+        session.add_all([card, cash])
+        session.flush()
+        # the card's statement already has the payment coming in
+        session.add(
+            Transaction(
+                account_id=card.id,
+                date=__import__("datetime").date(2026, 10, 31),
+                amount=5293,
+                description="PAGAMENTO",
+            )
+        )
+        session.commit()
+        card_id, cash_id = card.id, cash.id
+    _upload(client, novobanco_file(ROWS), conta_id)
+    rows = _rows(client)
+    aldi = next(r for r in rows if "ALDI" in r.description)
+    shops = [str(r.id) for r in rows if "NEW SHOP" in r.description]
+    page = client.post(f"/imports/rows/{aldi.id}", data={"transfer_account_id": str(card_id)}).text
+    assert "Not a transfer" in page and f'value="{card_id}" selected' in page
+    client.post(
+        f"/imports/{aldi.batch_id}/bulk",
+        data={"action": "set", "row_ids": shops, "bulk_transfer_account_id": str(cash_id)},
+    )
+    assert all(
+        r.transfer_account_id == cash_id and r.category_id is None
+        for r in _rows(client)
+        if "NEW SHOP" in r.description
+    )
+    client.post(f"/imports/{aldi.batch_id}/bulk", data={"action": "approve_all"})
+    with client.app.state.session_factory() as session:
+        conta = session.scalars(select(Transaction).where(Transaction.account_id == conta_id)).all()
+        moved = [t for t in conta if t.transfer_id]
+        assert len(moved) == 3 and all(t.category_id is None for t in moved)
+        on_card = session.scalars(
+            select(Transaction).where(Transaction.account_id == card_id)
+        ).all()
+        assert len(on_card) == 1 and on_card[0].transfer_id  # linked, not created again
+        in_cash = session.scalars(
+            select(Transaction).where(Transaction.account_id == cash_id)
+        ).all()
+        assert sorted(t.amount for t in in_cash) == [1999, 1999]  # created for the cash side
+
+
+def test_balance_check_on_batch_page(client):
+    conta_id, *_ = _setup(client)
+    # app: -10.00 history + 607.09 in the file still to review = 597.09
+    _upload(client, novobanco_file(ROWS, balance="597.09"), conta_id)
+    batch_id = _rows(client)[0].batch_id
+    page = client.get(f"/imports/{batch_id}").text
+    assert "Balances match" in page and "Balances differ" not in page
+    # a second file whose bank balance is 10 € higher than the app's
+    with client.app.state.session_factory() as session:
+        session.query(StagedRow).delete()
+        session.commit()
+    _upload(client, novobanco_file(ROWS, balance="607.09"), conta_id)
+    batch_id = _rows(client)[0].batch_id
+    page = client.get(f"/imports/{batch_id}").text
+    assert "Balances differ by" in page and "10.00" in page
+    assert "Nothing is changed automatically" in page

@@ -103,7 +103,7 @@
         <td class="num">{{ r.equity | money0 if r.equity is not none else r.value | money0 }}</td>
         <td class="num">{{ r.put_in | money0 if r.put_in is not none else "" }}{% if r.improvements %}<br><small class="muted">{{ _("incl.") }} {{ r.improvements | money0 }} {{ _("manut.") }}</small>{% endif %}</td>
         <td class="num">{{ pl(r.unrealised, r.unrealised_pct) if r.unrealised is not none else "" }}</td>
-        <td class="num">{% if r.income_12m %}{{ pl(r.income_12m) }}{{ yld(r.yield_12m) }}{% endif %}</td>
+        <td class="num">{% if r.own_home %}<span class="muted">{{ _("own home") }}</span>{% elif r.income_12m %}{{ pl(r.income_12m) }}{{ yld(r.yield_12m) }}{% endif %}</td>
       </tr>
       {% endfor %}
     </tbody>

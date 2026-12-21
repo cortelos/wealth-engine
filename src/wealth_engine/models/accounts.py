@@ -159,6 +159,7 @@ class PropertyDetails(Base):
     sold_on: Mapped[date | None] = mapped_column(Date)
     sale_price: Mapped[int | None] = mapped_column(Integer)
     sale_costs: Mapped[int] = mapped_column(Integer, default=0)
+    own_home: Mapped[bool] = mapped_column(Boolean, default=False)  # no rent: out of net rent
 
     account: Mapped[Account] = relationship(
         foreign_keys=[account_id], back_populates="property_details"

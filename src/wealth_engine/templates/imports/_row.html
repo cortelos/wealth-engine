@@ -9,11 +9,17 @@
   <td class="num nowrap {{ 'positive' if r.amount > 0 else 'negative' }}">{{ "+" if r.amount > 0 else "" }}{{ r.amount | money }}</td>
   <td>
     {% if editable %}
+    {% if not r.transfer_account_id %}
     <input class="cat-pick" list="category-options" value="{{ r.category.full_name if r.category else '' }}"
       placeholder="{{ _("Search category…") }}" autocomplete="off" aria-label="{{ _("Category") }}"
       hx-post="/imports/rows/{{ r.id }}" hx-trigger="pick" hx-include="next .cat-id" hx-target="#row-{{ r.id }}" hx-swap="outerHTML">
     <input type="hidden" class="cat-id" name="category_id" value="{{ r.category_id or '' }}">
-    {% else %}{{ r.category.full_name if r.category else "" }}{% endif %}
+    {% endif %}
+    <select name="transfer_account_id" class="transfer-pick" hx-post="/imports/rows/{{ r.id }}" hx-trigger="change" hx-target="#row-{{ r.id }}" hx-swap="outerHTML" aria-label="{{ _("Transfer between your accounts") }}" title="{{ _("A move between your own accounts: no category, left out of spending") }}">
+      <option value="">{{ _("Not a transfer") }}</option>
+      {% for a in transfer_accounts if a.id != r.account_id %}<option value="{{ a.id }}" {% if r.transfer_account_id == a.id %}selected{% endif %}>{{ ("⇄ " ~ _("to")) if r.amount < 0 else ("⇄ " ~ _("from")) }} {{ a.name }}</option>{% endfor %}
+    </select>
+    {% else %}{% if r.transfer_account_id %}⇄ {{ r.transfer_account.name }}{% else %}{{ r.category.full_name if r.category else "" }}{% endif %}{% endif %}
     {% if r.suggestion %}{% set src = r.suggestion.split(' ')[0] %}<small class="source source-{{ src }}" title="{{ {
       'rule': 'Filled in by one of your saved rules (Import › Rules)',
       'history': 'Guessed from how you categorised this merchant before',

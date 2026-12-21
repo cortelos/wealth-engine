@@ -19,6 +19,7 @@ from wealth_engine.models import (
 from wealth_engine.services.loans import PREFIX as LOAN_PREFIX
 from wealth_engine.services.loans import refresh as split_installments
 from wealth_engine.services.suggest import Suggester, contract_key, merchant_key
+from wealth_engine.services.transfers import link
 
 
 @dataclass
@@ -193,6 +194,9 @@ def approve(session: Session, rows: list[StagedRow]) -> int:
         )
         session.add(tx)
         session.flush()
+        other = session.get(Account, row.transfer_account_id or 0)
+        if other is not None and other.id != tx.account_id:
+            link(session, tx, other)  # finds the other side if it's already there
         row.transaction_id = tx.id
         row.status = RowStatus.APPROVED
         approved += 1

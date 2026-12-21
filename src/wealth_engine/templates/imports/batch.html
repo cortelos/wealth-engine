@@ -18,7 +18,25 @@
   </div>
 </div>
 
-{% if batch.bank_balance is not none %}
+{% if check %}
+<article class="balance-check {{ 'ok' if check.diff == 0 else 'off' }}">
+  <p><strong>{% if check.diff == 0 %}✓ {{ _("Balances match") }}{% else %}⚠ {{ _("Balances differ by %(amount)s", amount=check.diff | money) }}{% endif %}</strong>
+    <span class="muted">· {{ check.day | dt("%d %b %Y") }}</span></p>
+  <table class="compact">
+    <tr><td>{{ _("Bank, in the file") }}</td><td class="num">{{ check.bank | money }}</td></tr>
+    <tr><td>{{ _("App, %(account)s", account=batch.account.name) }}</td><td class="num">{{ check.app | money }}</td></tr>
+    {% if check.pending %}<tr><td>{{ _("+ rows still to review") }}</td><td class="num">{{ check.pending | money }}</td></tr>{% endif %}
+  </table>
+  {% if check.diff != 0 %}
+  <ul class="small">
+    {% if check.first_gap %}<li>{{ _("The first day where they part is %(day)s: bank %(bank)s, app %(app)s. Look for a missing, duplicated or edited line on that day.", day=check.first_gap.day | dt("%d %b %Y"), bank=check.first_gap.bank | money, app=check.first_gap.app | money) }}
+      <a href="/transactions?account={{ batch.account_id }}&month={{ check.first_gap.day.strftime('%Y-%m') }}">{{ _("See that month") }}</a></li>{% endif %}
+    {% if check.ignored %}<li>{{ _("Rows you ignored in this file add up to %(amount)s: the bank counts them, the app doesn't. If they were moves to another account of yours, mark them as transfers instead.", amount=check.ignored | money) }}</li>{% endif %}
+    <li>{{ _("Nothing is changed automatically: the app's balance only comes from your opening balance and approved lines.") }}</li>
+  </ul>
+  {% endif %}
+</article>
+{% elif batch.bank_balance is not none %}
 <p class="muted">{{ _("Bank balance in the file") }}: <strong>{{ batch.bank_balance | money }}</strong>{% if batch.bank_balance_date %} {{ _("on") }} {{ batch.bank_balance_date | dt("%d %b %Y") }}{% endif %}{{ _(". Balance in the app for") }} {{ batch.account.name }}: <strong>{{ account_balance.balance | money }}</strong>.</p>
 {% endif %}
 
@@ -54,6 +72,11 @@
       <option value="">{{ _("House: keep") }}</option>
       <option value="none">({{ _("none") }})</option>
       {% for p in properties %}<option value="{{ p.id }}">{{ p.name }}</option>{% endfor %}
+    </select>
+    <select name="bulk_transfer_account_id" aria-label="{{ _("Transfer for selected rows") }}">
+      <option value="">{{ _("Transfer: keep") }}</option>
+      <option value="none">({{ _("Not a transfer") }})</option>
+      {% for a in transfer_accounts if a.id != batch.account_id %}<option value="{{ a.id }}">⇄ {{ a.name }}</option>{% endfor %}
     </select>
     <input name="bulk_notes" placeholder="{{ _("Notes: keep") }}" aria-label="{{ _("Notes for selected rows") }}">
     <label class="remember"><input type="checkbox" name="remember" value="1"> {{ _("Remember as rules") }}</label>

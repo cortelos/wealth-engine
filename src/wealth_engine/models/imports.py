@@ -53,6 +53,10 @@ class StagedRow(Base):
     status: Mapped[str] = mapped_column(String(20), default=RowStatus.PENDING, index=True)
     category_id: Mapped[int | None] = mapped_column(ForeignKey("categories.id"))
     property_id: Mapped[int | None] = mapped_column(ForeignKey("accounts.id"))
+    # a move between your own accounts: approved as a transfer with this account
+    transfer_account_id: Mapped[int | None] = mapped_column(
+        ForeignKey("accounts.id", ondelete="SET NULL")
+    )
     notes: Mapped[str | None] = mapped_column(Text)
     suggestion: Mapped[str | None] = mapped_column(String(50))  # where the category came from
     duplicate_of_id: Mapped[int | None] = mapped_column(ForeignKey("transactions.id"))
@@ -61,6 +65,7 @@ class StagedRow(Base):
     batch: Mapped[ImportBatch] = relationship(back_populates="rows")
     category = relationship("Category")
     property = relationship("Account", foreign_keys=[property_id])
+    transfer_account = relationship("Account", foreign_keys=[transfer_account_id])
     duplicate_of = relationship("Transaction", foreign_keys=[duplicate_of_id])
 
 

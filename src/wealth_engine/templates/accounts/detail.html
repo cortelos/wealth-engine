@@ -118,6 +118,7 @@
         {% for l in loans %}<option value="{{ l.id }}" {% if details and details.mortgage_account_id == l.id %}selected{% endif %}>{{ l.name }}</option>{% endfor %}
       </select>
     </label>
+    <label><input type="checkbox" name="own_home" value="1" {% if details and details.own_home %}checked{% endif %}> {{ _("My own home: leave it out of net rent and yield on Portfolio") }}</label>
     <details {% if details and details.sold_on %}open{% endif %}>
       <summary>{{ _("Sold?") }}</summary>
       <div class="grid">

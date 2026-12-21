@@ -505,6 +505,7 @@ async def save_property_details(request: Request, account_id: int):
         details.sold_on = day("sold_on")
         details.sale_price = money("sale_price")
         details.sale_costs = money("sale_costs") or 0
+        details.own_home = form.get("own_home") == "1"
         loan_id = form.get("mortgage_account_id") or ""
         loan = session.get(Account, int(loan_id)) if loan_id.isdigit() else None
         details.mortgage_account_id = loan.id if loan and loan.type == AccountType.LOAN else None
