@@ -90,7 +90,13 @@ def list_accounts(request: Request, archived: bool = False):
         for key, title, hint in GROUPS:
             rows = [b for b in active if _group_key(b.account) == key]
             groups.append(
-                {"title": title, "hint": hint, "rows": rows, "total": sum(b.balance for b in rows)}
+                {
+                    "key": key,
+                    "title": title,
+                    "hint": hint,
+                    "rows": rows,
+                    "total": sum(b.balance for b in rows),
+                }
             )
         context = base_context(request, "accounts") | {
             "groups": groups,

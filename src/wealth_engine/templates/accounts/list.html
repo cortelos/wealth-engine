@@ -42,7 +42,7 @@
   <div class="overflow-auto">
   <table class="striped">
     <thead>
-      <tr><th>{{ _("Account") }}</th><th>{{ _("Type") }}</th><th>{{ _("Institution") }}</th><th class="num">{{ _("Balance") }}</th><th>{{ _("As of") }}</th></tr>
+      <tr><th>{{ _("Account") }}</th><th>{{ _("Type") }}</th>{% if group.key != "real_estate" %}<th>{{ _("Institution") }}</th>{% endif %}<th class="num">{{ _("Balance") }}</th><th>{{ _("As of") }}</th></tr>
     </thead>
     <tbody>
       {% for row in group.rows %}
@@ -50,7 +50,7 @@
         <td><a href="/accounts/{{ row.account.id }}">{{ row.account.name }}</a>
           {% if row.account.tracking_mode == 'balance_only' %}<span class="badge">{{ _("Value only") }}</span>{% endif %}</td>
         <td>{{ row.account.type_label }}</td>
-        <td>{{ row.account.institution.name if row.account.institution else "" }}</td>
+        {% if group.key != "real_estate" %}<td>{{ row.account.institution.name if row.account.institution else "" }}</td>{% endif %}
         <td class="num{% if row.balance < 0 %} negative{% endif %}">{{ row.balance | money0 }}</td>
         <td class="muted">{{ row.as_of | dt("%d %b %Y") if row.as_of else "" }}</td>
       </tr>
