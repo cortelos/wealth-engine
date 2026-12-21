@@ -1868,8 +1868,14 @@ msgstr "Não foram encontradas prestações. São encontradas pela categoria Pre
 msgid "Net rent ÷ money put in"
 msgstr "Renda líquida ÷ dinheiro investido"
 
-msgid "% yield"
-msgstr "% de rentabilidade"
+msgid "on cost"
+msgstr "sobre custo"
+
+msgid "Net rent ÷ value today"
+msgstr "Renda líquida ÷ valor atual"
+
+msgid "on value"
+msgstr "sobre valor"
 
 msgid "Your investments and real estate: how much is there, what it has gained on paper (unrealised) and what you have locked in (realised). Cash, current and daily savings accounts are left out."
 msgstr "Os seus investimentos e imobiliário: quanto há, quanto ganhou no papel (potencial) e quanto já garantiu (realizado). Numerário, contas à ordem e poupanças do dia a dia ficam de fora."
@@ -1953,8 +1959,8 @@ msgstr "manut."
 msgid "own home"
 msgstr "habitação própria"
 
-msgid "Net rent: rent minus IMI, condomínio, insurance and other running costs tagged to the house. Mortgage interest counts as a running cost; the capital part of each installment shows as the mortgage going down. Manutenção counts in the cost. Yield: net rent over the last 12 months ÷ money put in (purchase price, purchase costs and Manutenção)."
-msgstr "Renda líquida: renda menos IMI, condomínio, seguro e outros custos correntes associados à casa. Os juros do crédito contam como custo corrente; a parte de capital de cada prestação aparece como descida do crédito. A Manutenção conta como custo. Rentabilidade: renda líquida dos últimos 12 meses ÷ dinheiro investido (preço de compra, custos de compra e Manutenção)."
+msgid "Net rent: rent minus IMI, condomínio, insurance and other running costs tagged to the house. Mortgage interest counts as a running cost; the capital part of each installment shows as the mortgage going down. Manutenção counts in the cost. Yield on cost: net rent over the last 12 months ÷ money put in (purchase price, purchase costs and Manutenção). Yield on value: the same net rent ÷ the house's value today."
+msgstr "Renda líquida: renda menos IMI, condomínio, seguro e outros custos correntes associados à casa. Os juros do crédito contam como custo corrente; a parte de capital de cada prestação aparece como descida do crédito. A Manutenção conta como custo. Rentabilidade sobre custo: renda líquida dos últimos 12 meses ÷ dinheiro investido (preço de compra, custos de compra e Manutenção). Rentabilidade sobre valor: a mesma renda líquida ÷ o valor atual da casa."
 
 msgid "Put in"
 msgstr "Investido"

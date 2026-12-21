@@ -123,7 +123,8 @@ def test_portfolio_summary_and_page(client):
     assert page.status_code == 200
     assert "Unrealised P/L" in page.text and "Equity" in page.text and "Net rent" in page.text
     assert "Realised by year" in page.text
-    assert "0.5% yield" in page.text
+    assert "0.5% on cost" in page.text
+    assert "on value" in page.text
     only = client.get("/portfolio?cls=metals")
     assert "Casa" not in only.text and "Ouro" in only.text
 

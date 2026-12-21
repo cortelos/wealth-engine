@@ -95,6 +95,13 @@ class Row:
             return None
         return self.income_12m / self.put_in * 100
 
+    @property
+    def value_yield_12m(self) -> float | None:
+        """Net income over the last 365 days as a % of the value today."""
+        if not self.value or self.value <= 0 or self.sold or self.own_home or not self.income_12m:
+            return None
+        return self.income_12m / self.value * 100
+
     def yield_in(self, year: int) -> float | None:
         """Net income that year as a % of the money put in (purchase, costs, improvements)."""
         if not self.put_in or self.sold or self.own_home:
@@ -261,6 +268,12 @@ class Summary:
     def yield_12m(self) -> float | None:
         rows = [r for r in self.with_cost if not r.sold and not r.own_home]
         base = sum(r.put_in for r in rows)
+        return sum(r.income_12m for r in rows) / base * 100 if base else None
+
+    @property
+    def value_yield_12m(self) -> float | None:
+        rows = [r for r in self.rows if r.value_yield_12m is not None]
+        base = sum(r.value for r in rows)
         return sum(r.income_12m for r in rows) / base * 100 if base else None
 
     def income(self, year: int | None = None) -> int:
