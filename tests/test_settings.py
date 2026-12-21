@@ -130,3 +130,27 @@ def test_a_second_installment_category_can_be_deleted(client):
     assert r.status_code == 303 and _cat(client, extra_id) is None
     r = client.post(f"/settings/categories/{ids['Casa/Prestação']}/delete", data={})
     assert r.status_code == 400  # now the last one
+
+
+def test_home_charts_start_from_setting(client):
+    from wealth_engine.routes.pages import trim_chart
+
+    chart = {"months": ["2022-11", "2022-12", "2023-01"], "values": [1, 2, 3], "label": "x"}
+    trim_chart(chart, "2023-01")
+    assert chart == {"months": ["2023-01"], "values": [3], "label": "x"}
+    page = client.get("/settings/general")
+    assert page.status_code == 200 and "Home charts start from" in page.text
+    r = client.post(
+        "/settings/general",
+        data={"charts_from": "2023-01", "spending_from": "2024-02", "portfolio_from": "2025-03"},
+        follow_redirects=False,
+    )
+    assert r.status_code == 303
+    text = client.get("/settings/general").text
+    assert 'value="2023-01"' in text and 'value="2024-02"' in text
+    assert 'value="2025-03"' in text
+    assert client.get("/spending").status_code == 200
+    assert client.get("/portfolio").status_code == 200
+    client.post("/settings/general", data={"charts_from": ""})
+    assert 'value=""' in client.get("/settings/general").text
+    assert client.get("/").status_code == 200

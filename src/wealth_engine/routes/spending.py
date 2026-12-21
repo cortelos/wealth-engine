@@ -9,6 +9,7 @@ from sqlalchemy.orm import selectinload
 from wealth_engine.i18n import _
 from wealth_engine.models import Account, Category
 from wealth_engine.models.accounts import ACCOUNT_TYPE_LABELS
+from wealth_engine.models.settings import AppSettings
 from wealth_engine.routes.templating import base_context, templates
 from wealth_engine.services.categories import roles as category_roles
 from wealth_engine.services.spending import (
@@ -34,6 +35,11 @@ def _ints(values: list[str]) -> list[int]:
         except (TypeError, ValueError):
             pass
     return out
+
+
+def _spending_from(session) -> str | None:
+    prefs = session.scalar(select(AppSettings).limit(1))
+    return prefs.spending_from if prefs else None
 
 
 def _add_months(day: date, months: int) -> date:
@@ -71,6 +77,9 @@ def category_series(request: Request, category_id: int):
                 session.scalars(select(Account.id).where(Account.type.in_(DAILY_TYPES)))
             )
         data = category_months(session, f, category_id, date.today().strftime("%Y-%m"))
+        start = _spending_from(session)
+        if start:
+            data["points"] = [p for p in data["points"] if p["month"] >= start]
         name = f"{category.parent.name} › {category.name}" if category.parent else category.name
         key = "category" if category.parent_id else "group"
         link = {key: category_id} | ({"account": f.accounts[0]} if len(f.accounts) == 1 else {})
@@ -106,7 +115,8 @@ def spending_page(request: Request):
         }
         # completed months only: the current month is left out until it's over
         this_month = date.today().strftime("%Y-%m")
-        series = [p for p in rolling_twelve_months(session, f) if p["month"] < this_month]
+        start = _spending_from(session) or ""
+        series = [p for p in rolling_twelve_months(session, f) if start <= p["month"] < this_month]
         present_types = sorted(
             {a.type for a in accounts},
             key=lambda t: (t not in DAILY_TYPES, ACCOUNT_TYPE_LABELS.get(t, t)),

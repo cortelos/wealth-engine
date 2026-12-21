@@ -8,6 +8,7 @@ from sqlalchemy import select
 
 from wealth_engine.i18n import N_, gettext
 from wealth_engine.models import Category
+from wealth_engine.models.settings import AppSettings
 from wealth_engine.routes.templating import base_context, templates
 from wealth_engine.services import backup
 from wealth_engine.services import categories as cats
@@ -26,6 +27,41 @@ DONE = {
 @router.get("")
 def settings_home():
     return RedirectResponse("/settings/categories", status_code=303)
+
+
+@router.get("/general", response_class=HTMLResponse)
+def general_page(request: Request, done: str = ""):
+    with request.app.state.session_factory() as session:
+        prefs = session.scalar(select(AppSettings).limit(1))
+        context = base_context(request, "settings") | {
+            "tab": "general",
+            "charts_from": (prefs.charts_from if prefs else None) or "",
+            "spending_from": (prefs.spending_from if prefs else None) or "",
+            "portfolio_from": (prefs.portfolio_from if prefs else None) or "",
+            "saved": bool(done),
+        }
+        return templates.TemplateResponse(request, "settings/general.html", context)
+
+
+@router.post("/general")
+async def save_general(request: Request):
+    form = await request.form()
+
+    def month(key: str) -> str | None:
+        text = str(form.get(key, "")).strip()[:7]
+        ok = len(text) == 7 and text[4] == "-" and text.replace("-", "").isdigit()
+        return text if ok else None
+
+    with request.app.state.session_factory() as session:
+        prefs = session.scalar(select(AppSettings).limit(1))
+        if prefs is None:
+            prefs = AppSettings()
+            session.add(prefs)
+        prefs.charts_from = month("charts_from")
+        prefs.spending_from = month("spending_from")
+        prefs.portfolio_from = month("portfolio_from")
+        session.commit()
+    return RedirectResponse("/settings/general?done=1", status_code=303)
 
 
 def _used_by(role: str | None) -> str | None:

@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+
+{% block title %}{{ _("General") }} · {{ app_name }}{% endblock %}
+
+{% block content %}
+{% set tab = "general" %}{% include "settings/_tabs.html" %}
+
+{% if saved %}<p class="notice" role="status">{{ _("Saved.") }}</p>{% endif %}
+
+<form method="post" action="/settings/general">
+  <label>{{ _("Home charts start from") }}
+    <input type="month" name="charts_from" value="{{ charts_from }}">
+    <small class="muted">{{ _("Applies to the Net worth, Balance, Income, Expenses and Debt charts on Home. Leave empty to show all history. The card values and % changes don't change.") }}</small>
+  </label>
+  <label>{{ _("Spending charts start from") }}
+    <input type="month" name="spending_from" value="{{ spending_from }}">
+    <small class="muted">{{ _("Applies to the Over time chart on Spending and each category's chart. Leave empty to show all history.") }}</small>
+  </label>
+  <label>{{ _("Portfolio chart starts from") }}
+    <input type="month" name="portfolio_from" value="{{ portfolio_from }}">
+    <small class="muted">{{ _("Applies to the value over time chart on Portfolio. Leave empty to show all history.") }}</small>
+  </label>
+  <button type="submit">{{ _("Save") }}</button>
+</form>
+{% endblock %}

@@ -2,10 +2,12 @@ from datetime import date, timedelta
 
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
+from sqlalchemy import select
 
 from wealth_engine.i18n import COOKIE as LANG_COOKIE
 from wealth_engine.i18n import LANGUAGES
 from wealth_engine.i18n import gettext as _
+from wealth_engine.models.settings import AppSettings
 from wealth_engine.routes.templating import NAV_ITEMS, base_context, templates
 from wealth_engine.services import rents
 from wealth_engine.services.freshness import backup_freshness, freshness
@@ -34,6 +36,17 @@ def yearly_growth(values: list[int]) -> list[float | None]:
     return out
 
 
+def trim_chart(chart: dict, first_month: str) -> None:
+    """Drop the months before first_month ("YYYY-MM") from a chart and its parallel lists."""
+    months = chart["months"]
+    cut = next((i for i, m in enumerate(months) if m >= first_month), len(months))
+    if not cut:
+        return
+    for key, value in list(chart.items()):
+        if isinstance(value, list) and len(value) == len(months):
+            chart[key] = value[cut:]
+
+
 def _change(now: int, before: int) -> dict:
     diff = now - before
     pct = diff / abs(before) * 100 if before else None
@@ -59,6 +72,8 @@ def welcome(request: Request):
         sinks = income_sources(session, year_start, end, expenses=True, by_group=True)
         stale = freshness(session, today)
         rent_rows = [st for st in rents.all_status(session, today) if st.active]
+        prefs = session.scalar(select(AppSettings).limit(1))
+        charts_from = prefs.charts_from if prefs else None
     backup_row = backup_freshness(request.app.state.settings, today)
     if backup_row:
         stale.insert(0, backup_row)
@@ -171,6 +186,9 @@ def welcome(request: Request):
             "chart": {"kind": "line", "months": trend["months"], "values": trend["debts"]},
         },
     ]
+    if charts_from:
+        for card in cards:
+            trim_chart(card["chart"], charts_from)
     growth = yearly_growth(trend["net_worth"])
     first = next((i for i, g in enumerate(growth) if g is not None), None)
     if first is not None:

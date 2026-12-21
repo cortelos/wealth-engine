@@ -2264,6 +2264,9 @@ msgstr "Contratos terminados"
 msgid "Categories"
 msgstr "Categorias"
 
+msgid "General"
+msgstr "Geral"
+
 msgid "New category name"
 msgstr "Nome da nova categoria"
 
@@ -2356,6 +2359,25 @@ msgstr "Uma subcategoria com o mesmo nome lá é juntada com esta. É feita uma 
 #, python-format
 msgid "Delete %(name)s"
 msgstr "Apagar %(name)s"
+
+msgid "Home charts start from"
+msgstr "Gráficos do Início começam em"
+
+#, python-format
+msgid "Applies to the Net worth, Balance, Income, Expenses and Debt charts on Home. Leave empty to show all history. The card values and % changes don't change."
+msgstr "Aplica-se aos gráficos de Património líquido, Saldo, Rendimentos, Despesas e Dívida no Início. Deixe vazio para mostrar todo o histórico. Os valores e as % dos cartões não mudam."
+
+msgid "Spending charts start from"
+msgstr "Gráficos dos Gastos começam em"
+
+msgid "Applies to the Over time chart on Spending and each category's chart. Leave empty to show all history."
+msgstr "Aplica-se ao gráfico Ao longo do tempo nos Gastos e ao gráfico de cada categoria. Deixe vazio para mostrar todo o histórico."
+
+msgid "Portfolio chart starts from"
+msgstr "Gráfico do Portefólio começa em"
+
+msgid "Applies to the value over time chart on Portfolio. Leave empty to show all history."
+msgstr "Aplica-se ao gráfico do valor ao longo do tempo no Portefólio. Deixe vazio para mostrar todo o histórico."
 
 msgid "What does this show?"
 msgstr "O que mostra isto?"
