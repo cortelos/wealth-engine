@@ -7,6 +7,7 @@ from wealth_engine.i18n import COOKIE as LANG_COOKIE
 from wealth_engine.i18n import LANGUAGES
 from wealth_engine.i18n import gettext as _
 from wealth_engine.routes.templating import NAV_ITEMS, base_context, templates
+from wealth_engine.services import rents
 from wealth_engine.services.freshness import backup_freshness, freshness
 from wealth_engine.services.history import (
     History,
@@ -57,6 +58,7 @@ def welcome(request: Request):
         sources = income_sources(session, year_start, end)
         sinks = income_sources(session, year_start, end, expenses=True, by_group=True)
         stale = freshness(session, today)
+        rent_rows = [st for st in rents.all_status(session, today) if st.active]
     backup_row = backup_freshness(request.app.state.settings, today)
     if backup_row:
         stale.insert(0, backup_row)
@@ -279,6 +281,20 @@ def welcome(request: Request):
                 ),
             }
         )
+    if rent_rows:
+        cards.append(
+            {
+                "title": _("Rents"),
+                "href": "/rents",
+                "kind": "rents",
+                "rows": rent_rows,
+                "hint": _(
+                    "Your rent contracts, the most days late first. Red: a month not paid "
+                    "after its due day and days of grace; yellow: due now; green: paid. "
+                    "Any payment counts as paid, whatever the amount."
+                ),
+            }
+        )
     charts = []
     for card in cards:
         card["chart_ids"] = []
@@ -286,7 +302,12 @@ def welcome(request: Request):
             if key in card and len(card[key]["months"]) > 1:
                 card["chart_ids"].append(len(charts))
                 charts.append(card[key])
-    context = base_context(request, "home") | {"cards": cards, "ago": ago, "charts": charts}
+    context = base_context(request, "home") | {
+        "cards": cards,
+        "ago": ago,
+        "charts": charts,
+        "today_date": today,
+    }
     return templates.TemplateResponse(request, "welcome.html", context)
 
 

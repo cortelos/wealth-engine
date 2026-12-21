@@ -101,6 +101,23 @@
 {% endif %}
 
 {% if is_property %}
+<section id="contracts">
+  <h2>{{ _("Contracts") }}</h2>
+  {% if contracts %}
+  <ul class="plain-list">
+    {% for st in contracts %}
+    <li><a href="/rents/{{ st.lease.id }}">{{ st.lease.tenant }}</a>
+      <span class="muted">· {{ st.lease.start | dt("%b %Y") }} – {{ st.lease.end | dt("%b %Y") if st.lease.end else _("running") }} · {{ st.lease.rent_for("9999-12") | money }}</span>
+      {% if st.late %}· <span class="negative">{{ ngettext("%(num)s day late", "%(num)s days late", st.days_late) }}</span>
+      {% elif st.active and st.paid_until %}· <span class="positive">✓ {{ _("paid until %(month)s", month=st.paid_until | month) }}</span>{% endif %}
+      {% if st.deposit.to_return %}· <span class="negative">{{ _("deposit to return") }}</span>{% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}<p class="muted">{{ _("No contracts yet.") }}</p>{% endif %}
+  <p><a href="/rents/new?house={{ account.id }}" role="button" class="secondary outline">{{ _("+ New contract") }}</a></p>
+</section>
+
 <section id="details">
   <h2>{{ _("Purchase, mortgage and sale") }}</h2>
   <p class="muted">{{ _("Used on the Portfolio page: the gain is the value minus the purchase price, purchase costs and the Manutenção tagged to this house. The equity is the value minus the linked mortgage.") }}</p>

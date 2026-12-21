@@ -26,6 +26,16 @@ templates.env.filters["dt"] = format_date
 templates.env.filters["num"] = format_number
 
 
+def format_month(key: str, fmt: str = "%b %Y") -> str:
+    """ "2026-12" as "Dec 2026" (in the current language)."""
+    from datetime import date
+
+    return format_date(date(int(key[:4]), int(key[5:7]), 1), fmt)
+
+
+templates.env.filters["month"] = format_month
+
+
 def _t(message: str, **values) -> Markup:
     """Template _(): translations are trusted text (like the template itself); values are
     escaped."""
@@ -119,6 +129,7 @@ NAV_ITEMS = [
     ("home", N_("Home"), "/"),
     ("accounts", N_("Accounts"), "/accounts"),
     ("portfolio", N_("Portfolio"), "/portfolio"),
+    ("rents", N_("Rents"), "/rents"),
     ("investments", N_("Investments"), "/investments"),
     ("transactions", N_("Transactions"), "/transactions"),
     ("spending", N_("Spending"), "/spending"),

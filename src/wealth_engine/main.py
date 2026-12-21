@@ -29,6 +29,7 @@ from wealth_engine.routes import (
     portfolio,
     spending,
 )
+from wealth_engine.routes import rents as rents_routes
 from wealth_engine.routes import settings as settings_routes
 from wealth_engine.services import backup
 
@@ -90,6 +91,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(loans.router)
     app.include_router(portfolio.router)
     app.include_router(settings_routes.router)
+    app.include_router(rents_routes.router)
     app.include_router(pages.router)  # last: it has a catch-all /{section} route
     return app
 

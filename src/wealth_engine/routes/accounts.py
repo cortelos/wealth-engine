@@ -30,6 +30,7 @@ from wealth_engine.services.investments import INVESTMENT_TYPES, book
 from wealth_engine.services.loans import NEW, UPDATE, WAITING, payments
 from wealth_engine.services.loans import refresh as split_installments
 from wealth_engine.services.properties import apply_rules
+from wealth_engine.services.rents import all_status as rent_status
 
 router = APIRouter(prefix="/accounts")
 
@@ -298,6 +299,7 @@ def _property_context(session: Session, account: Account, message: str | None = 
         "rules_message": message,
         "details": account.property_details,
         "loans": loans,
+        "contracts": [st for st in rent_status(session) if st.lease.property_id == account.id],
     }
 
 

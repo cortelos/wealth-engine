@@ -1,0 +1,30 @@
+{# The contract's fields. v: submitted values on an error, else the lease. #}
+{% set v = values if values else {} %}
+{% macro val(key, default="") %}{{ v.get(key) if v.get(key) is not none else default }}{% endmacro %}
+<div class="grid">
+  <label>{{ _("House") }}
+    <select name="property_id" required>
+      {% for h in houses %}<option value="{{ h.id }}" {% if (v.get("property_id") | string) == (h.id | string) or (not v and house_id == h.id) %}selected{% endif %}>{{ h.name }}</option>{% endfor %}
+    </select>
+  </label>
+  <label>{{ _("Tenant") }} <input name="tenant" required value="{{ val('tenant', lease.tenant if lease else '') }}"></label>
+</div>
+<div class="grid">
+  <label>{{ _("Start") }} <input type="date" name="start" required value="{{ val('start', lease.start.isoformat() if lease else '') }}"></label>
+  <label>{{ _("End") }} <input type="date" name="end" value="{{ val('end', lease.end.isoformat() if lease and lease.end else '') }}"><small class="muted">{{ _("Empty while it runs.") }}</small></label>
+  <label>{{ _("First payment on") }} <input type="date" name="first_payment" value="{{ val('first_payment', lease.first_payment.isoformat() if lease and lease.first_payment else '') }}"><small class="muted">{{ _("The deposit and first rents, often before the start.") }}</small></label>
+</div>
+<div class="grid">
+  <label>{{ _("Monthly rent (€)") }} <input name="rent" inputmode="decimal" required value="{{ val('rent', (lease.rents[0].amount | cents_input) if lease and lease.rents else '') }}"></label>
+  <label>{{ _("Deposit (€)") }} <input name="deposit_amount" inputmode="decimal" value="{{ val('deposit_amount', (lease.deposit_amount | cents_input) if lease and lease.deposit_amount else '') }}" placeholder="{{ _("usually one rent") }}"></label>
+</div>
+<div class="grid">
+  <label>{{ _("Due day") }} <input type="number" name="due_day" min="1" max="31" value="{{ val('due_day', lease.due_day if lease else 1) }}"></label>
+  <label>{{ _("Days of grace") }} <input type="number" name="grace_days" min="0" max="60" value="{{ val('grace_days', lease.grace_days if lease else 5) }}"></label>
+</div>
+<label><input type="checkbox" name="paid_ahead" value="1" {% if (v and v.get('paid_ahead') == '1') or (not v and (lease is none or lease.paid_ahead)) %}checked{% endif %}> {{ _("Paid one month ahead (the payment on 1 Jan is February's rent)") }}</label>
+<label>{{ _("Payer words") }} <input name="payer_words" value="{{ val('payer_words', (lease.payer_words or '') if lease else '') }}" placeholder="{{ _("e.g. the payer's name as the bank shows it") }}">
+  <small class="muted">{{ _("Words that are in this tenant's bank transfers. Leave empty to use every rent line of the house.") }}</small>
+</label>
+{% if recent %}<p class="muted small">{{ _("Recent rent lines of this house:") }} {% for r in recent %}<code>{{ r }}</code>{% if not loop.last %} · {% endif %}{% endfor %}</p>{% endif %}
+<label>{{ _("Notes") }} <textarea name="notes" rows="2">{{ val('notes', (lease.notes or '') if lease else '') }}</textarea></label>

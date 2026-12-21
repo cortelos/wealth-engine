@@ -11,8 +11,11 @@ from wealth_engine.models import Account, Category, Transaction
 from wealth_engine.money import format_money, parse_money
 from wealth_engine.routes.templating import base_context, templates
 from wealth_engine.services.investments import LINK_PREFIX, trades_by_transaction
+from wealth_engine.services.loans import PREFIX as LOAN_PREFIX
 from wealth_engine.services.loans import refresh as split_installments
 from wealth_engine.services.properties import load_rules, match_property
+from wealth_engine.services.rents import PREFIX as DEPOSIT_PREFIX
+from wealth_engine.services.rents import refresh as match_rents
 from wealth_engine.services.transfers import link, partner, partner_accounts, unlink
 
 router = APIRouter()
@@ -271,6 +274,7 @@ async def create_transaction(request: Request):
         if target is not None:
             link(session, tx, target)
         split_installments(session)
+        match_rents(session)
         session.commit()
     return RedirectResponse(f"/transactions?account={account.id}", status_code=303)
 
@@ -337,7 +341,8 @@ async def save_transaction(request: Request, tx_id: int):
             prop = session.get(Account, property_id) if property_id else None
             tx.property_id = prop.id if prop and prop.type == "real_estate" else None
         note = None
-        if "transfer_account_id" in form and not (tx.transfer_id or "").startswith(LINK_PREFIX):
+        own_link = (LINK_PREFIX, LOAN_PREFIX, DEPOSIT_PREFIX)  # set by trades, loans, rents
+        if "transfer_account_id" in form and not (tx.transfer_id or "").startswith(own_link):
             target = session.get(Account, _int(form.get("transfer_account_id") or "") or 0)
             if target is not None and target.id != tx.account_id:
                 session.flush()
@@ -360,6 +365,7 @@ async def save_transaction(request: Request, tx_id: int):
                 note = _("No longer a transfer.")
         session.flush()
         split_installments(session)  # e.g. a line just put under Prestação
+        match_rents(session)  # e.g. a line just put under Renda
         session.commit()
         session.expire_all()  # reload category/property relationships after the change
         return _row(request, session, _load_tx(session, tx_id), note)

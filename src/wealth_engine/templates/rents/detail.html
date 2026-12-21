@@ -1,0 +1,163 @@
+{% extends "base.html" %}
+
+{% block title %}{{ lease.house.name }} · {{ lease.tenant }} · {{ app_name }}{% endblock %}
+
+{% macro state_label(m) -%}
+{%- if m.state == "paid" -%}✓ {{ _("paid") }}
+{%- elif m.state == "not_owed" -%}— {{ _("not owed") }}
+{%- elif m.state == "late" -%}! {{ ngettext("%(num)s day late", "%(num)s days late", m.days_late) }}
+{%- else -%}· {{ _("due %(date)s", date=m.due | dt("%d %b")) }}
+{%- endif -%}
+{%- endmacro %}
+
+{% block content %}
+<nav aria-label="{{ _("breadcrumb") }}"><ul><li><a href="/rents">{{ _("Rents") }}</a></li><li><a href="/accounts/{{ lease.property_id }}">{{ lease.house.name }}</a></li><li>{{ lease.tenant }}</li></ul></nav>
+<h1>{{ lease.tenant }} <small class="muted">· {{ lease.house.name }}</small></h1>
+<p class="muted">
+  {{ lease.start | dt("%d %b %Y") }} – {{ lease.end | dt("%d %b %Y") if lease.end else _("running") }}
+  · {{ lease.rent_for(st.months[-1].month if st.months else '9999-12') | money }} {{ _("a month") }}
+  · {{ _("due on day %(day)s", day=lease.due_day) }}{% if lease.paid_ahead %} {{ _("of the month before") }}{% endif %}
+</p>
+{% for e in errors %}<p class="error-box" role="alert">{{ e }}</p>{% endfor %}
+{% if st.late %}<p class="error-box" role="alert">{{ ngettext("%(num)s month not paid", "%(num)s months not paid", st.late | length) }}: {% for m in st.late %}{{ m.month | month }} ({{ ngettext("%(num)s day late", "%(num)s days late", m.days_late) }}){% if not loop.last %}, {% endif %}{% endfor %}</p>{% endif %}
+
+<section id="months">
+<h2>{{ _("Months") }}</h2>
+<table class="striped rent-months">
+  <thead><tr><th>{{ _("Month") }}</th><th>{{ _("Due") }}</th><th class="num">{{ _("Rent") }}</th><th>{{ _("Status") }}</th><th>{{ _("Paid with") }}</th><th></th></tr></thead>
+  <tbody>
+  {% for m in st.months | reverse %}
+    <tr class="rent-{{ m.state }}">
+      <td class="nowrap">{{ m.month | month }}</td>
+      <td class="nowrap muted">{{ m.due | dt("%d %b %Y") }}</td>
+      <td class="num">{{ m.rent | money }}</td>
+      <td class="nowrap rent-state">{{ state_label(m) }}{% if m.difference %} <small class="muted">({{ m.difference | money }})</small>{% endif %}{% if m.note %} <small class="muted" title="{{ m.note }}">· {{ m.note }}</small>{% endif %}</td>
+      <td>
+        {% for p in m.payments %}
+        <div class="nowrap">{{ p.transaction.date | dt("%d %b %Y") }} · {{ p.amount | money }}{% if p.manual %} <small class="muted">({{ _("by hand") }})</small>{% endif %}
+          <form method="post" action="/rents/{{ lease.id }}/unlink/{{ p.id }}" class="inline"><button class="link-button" type="submit" title="{{ _("Not for this month") }}">{{ _("unlink") }}</button></form></div>
+        {% endfor %}
+        {% if m.state in ("due", "late") and st.unmatched %}
+        <form method="post" action="/rents/{{ lease.id }}/link" class="inline link-form">
+          <input type="hidden" name="slot" value="{{ m.month }}">
+          <select name="transaction_id" aria-label="{{ _("Line that paid it") }}">
+            {% for t in st.unmatched %}<option value="{{ t.id }}">{{ t.date | dt("%d %b %Y") }} · {{ t.amount | money }}</option>{% endfor %}
+          </select>
+          <button type="submit" class="small-button secondary">{{ _("Link") }}</button>
+        </form>
+        {% endif %}
+      </td>
+      <td class="nowrap">
+        {% if m.state in ("due", "late") %}
+        <details class="mark-month"><summary>{{ _("Not owed") }}</summary>
+          <form method="post" action="/rents/{{ lease.id }}/month">
+            <input type="hidden" name="month" value="{{ m.month }}"><input type="hidden" name="not_owed" value="1">
+            <input name="note" placeholder="{{ _("Why (optional)") }}" aria-label="{{ _("Note") }}">
+            <button type="submit" class="small-button">{{ _("Mark not owed") }}</button>
+          </form>
+        </details>
+        {% elif m.state == "not_owed" %}
+        <form method="post" action="/rents/{{ lease.id }}/month" class="inline"><input type="hidden" name="month" value="{{ m.month }}"><button class="link-button" type="submit">{{ _("Owed after all") }}</button></form>
+        {% endif %}
+      </td>
+    </tr>
+  {% else %}
+    <tr><td colspan="6" class="muted">{{ _("No month is due yet.") }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+
+{% if st.unmatched %}
+<h3>{{ _("Rent lines not counted for any month") }}</h3>
+<p class="muted small">{{ _("They look like this tenant's but no unpaid month was due when they came in. Link one to a month above, or take it off.") }}</p>
+<ul class="plain-list">
+  {% for t in st.unmatched %}<li>{{ t.date | dt("%d %b %Y") }} · {{ t.amount | money }} · <small class="muted">{{ t.description or "" }}</small></li>{% endfor %}
+</ul>
+{% endif %}
+{% if st.skipped %}
+<details><summary>{{ ngettext("%(num)s line taken off this contract", "%(num)s lines taken off this contract", st.skipped | length) }}</summary>
+<ul class="plain-list">
+  {% for p in st.skipped %}<li>{{ p.transaction.date | dt("%d %b %Y") }} · {{ p.transaction.amount | money }} <form method="post" action="/rents/{{ lease.id }}/again/{{ p.id }}" class="inline"><button class="link-button" type="submit">{{ _("count again") }}</button></form></li>{% endfor %}
+</ul>
+</details>
+{% endif %}
+</section>
+
+<section id="deposit">
+<h2>{{ _("Deposit") }}</h2>
+{% set d = st.deposit %}
+<p>
+  {% if d.state == "none" %}{{ _("No deposit on this contract.") }}
+  {% elif d.state == "missing" %}<span class="negative">{{ _("Deposit of %(amount)s not received yet.", amount=d.amount | money) }}</span>
+  {% elif d.state == "held" %}{{ _("Holding %(amount)s.", amount=d.received | money) }}
+  {% elif d.state == "to_return" %}<span class="negative">{{ _("Deposit to return: %(amount)s.", amount=d.to_return | money) }}</span>
+  {% elif d.state == "kept" %}{{ _("Kept %(amount)s.", amount=d.kept | money) }}
+  {% else %}{{ _("Settled.") }}{% endif %}
+  <span class="muted small">{{ _("It's left out of rent income: it's the tenant's money until the end.") }}</span>
+</p>
+<ul class="plain-list">
+  {% for p in lease.links if p.slot in (DEPOSIT, DEPOSIT_RETURN) %}
+  <li>{{ _("Received") if p.slot == DEPOSIT else _("Returned") }}: {{ p.transaction.date | dt("%d %b %Y") }} · {{ p.amount | money }}
+    <form method="post" action="/rents/{{ lease.id }}/unlink/{{ p.id }}" class="inline"><button class="link-button" type="submit">{{ _("unlink") }}</button></form></li>
+  {% endfor %}
+</ul>
+<div class="grid">
+  {% if d.amount and d.received < d.amount and st.unmatched %}
+  <form method="post" action="/rents/{{ lease.id }}/link" class="link-form">
+    <input type="hidden" name="slot" value="{{ DEPOSIT }}">
+    <label>{{ _("Line with the deposit") }}
+      <select name="transaction_id">{% for t in st.unmatched %}<option value="{{ t.id }}">{{ t.date | dt("%d %b %Y") }} · {{ t.amount | money }}</option>{% endfor %}</select>
+    </label>
+    <button type="submit" class="secondary">{{ _("Link as deposit") }}</button>
+  </form>
+  {% endif %}
+  {% if d.received and money_out %}
+  <form method="post" action="/rents/{{ lease.id }}/link" class="link-form">
+    <input type="hidden" name="slot" value="{{ DEPOSIT_RETURN }}">
+    <label>{{ _("Line that gave it back") }}
+      <select name="transaction_id">{% for t in money_out %}<option value="{{ t.id }}">{{ t.date | dt("%d %b %Y") }} · {{ t.amount | money }}</option>{% endfor %}</select>
+    </label>
+    <button type="submit" class="secondary">{{ _("Link as returned") }}</button>
+  </form>
+  {% endif %}
+</div>
+{% if lease.end and d.received %}
+<form method="post" action="/rents/{{ lease.id }}/deposit" class="account-form">
+  <div class="grid">
+    <label>{{ _("Kept (€)") }} <input name="kept" inputmode="decimal" value="{{ lease.deposit_kept | cents_input if lease.deposit_kept else '' }}" placeholder="0"></label>
+    <label>{{ _("Why") }} <input name="deposit_note" value="{{ lease.deposit_note or '' }}" placeholder="{{ _("e.g. repair of the kitchen door") }}"></label>
+  </div>
+  <small class="muted">{{ _("What you keep counts as rent income on the end date.") }}</small>
+  <button type="submit" class="secondary">{{ _("Save") }}</button>
+</form>
+{% endif %}
+</section>
+
+<section id="rent-changes">
+<h2>{{ _("Rent changes") }}</h2>
+<ul class="plain-list">
+  {% for r in lease.rents %}
+  <li>{{ _("From %(month)s", month=r.from_month | month) }}: {{ r.amount | money }}{% if not loop.first %} <form method="post" action="/rents/{{ lease.id }}/rent-change/{{ r.id }}/delete" class="inline"><button class="link-button" type="submit">{{ _("Delete") }}</button></form>{% endif %}</li>
+  {% endfor %}
+</ul>
+<form method="post" action="/rents/{{ lease.id }}/rent-change" class="inline-row">
+  <input type="month" name="from_month" required aria-label="{{ _("From month") }}">
+  <input name="amount" inputmode="decimal" required placeholder="{{ _("New rent (€)") }}" aria-label="{{ _("New rent (€)") }}">
+  <button type="submit" class="secondary">{{ _("Add") }}</button>
+</form>
+</section>
+
+<section id="edit">
+<details>
+  <summary>{{ _("Edit contract") }}</summary>
+  <form method="post" action="/rents/{{ lease.id }}" class="account-form">
+    {% include "rents/_fields.html" %}
+    <button type="submit">{{ _("Save contract") }}</button>
+  </form>
+  <form method="post" action="/rents/{{ lease.id }}/delete">
+    <button type="submit" class="secondary outline danger">{{ _("Delete contract") }}</button>
+    <small class="muted">{{ _("Its rent lines stay in Transactions; deposit lines go back to rent.") }}</small>
+  </form>
+</details>
+</section>
+{% endblock %}

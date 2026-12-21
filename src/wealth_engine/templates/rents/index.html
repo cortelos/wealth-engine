@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+
+{% block title %}{{ _("Rents") }} · {{ app_name }}{% endblock %}
+
+{% macro cell(st, month) -%}
+{%- set m = (st.months | selectattr("month", "equalto", month) | first) -%}
+{%- if not m -%}<td class="rent-cell rent-none"></td>
+{%- elif m.state == "paid" -%}<td class="rent-cell rent-paid" title="{{ month | month }}: {% for p in m.payments %}{{ p.transaction.date | dt('%d %b') }} · {{ p.amount | money }} {% endfor %}">✓{% if m.difference %}<small>{{ (m.difference / 100) | round | int }}</small>{% endif %}</td>
+{%- elif m.state == "not_owed" -%}<td class="rent-cell rent-not_owed" title="{{ month | month }}: {{ _('not owed') }}{% if m.note %} · {{ m.note }}{% endif %}">—</td>
+{%- elif m.state == "late" -%}<td class="rent-cell rent-late" title="{{ month | month }}: {{ ngettext('%(num)s day late', '%(num)s days late', m.days_late) }}">!</td>
+{%- else -%}<td class="rent-cell rent-due" title="{{ month | month }}: {{ _('due %(date)s', date=m.due | dt('%d %b')) }}">·</td>
+{%- endif -%}
+{%- endmacro %}
+
+{% block content %}
+<h1>{{ _("Rents") }}</h1>
+
+{% for st in late %}
+<p class="error-box" role="alert"><a href="/rents/{{ st.lease.id }}">{{ st.lease.house.name }}</a>: {% for m in st.late %}{{ _("%(month)s not paid, %(days)s days late", month=m.month | month, days=m.days_late) }}{% if not loop.last %}; {% endif %}{% endfor %}</p>
+{% endfor %}
+{% for st in statuses if st.deposit.to_return %}
+<p class="notice"><a href="/rents/{{ st.lease.id }}#deposit">{{ st.lease.house.name }}</a>: {{ _("Deposit to return: %(amount)s.", amount=st.deposit.to_return | money) }}</p>
+{% endfor %}
+
+<p class="muted">{{ _("Any payment counts as paid, whatever the amount; a different amount shows as a small number. Rent paid one month ahead: a month is due on the due day of the month before.") }}
+{% if held %} {{ _("Deposits you hold: %(amount)s.", amount=held | money) }}{% endif %}</p>
+
+{% if active %}
+<div class="table-scroll">
+<table class="striped rent-grid">
+  <thead><tr>
+    <th>{{ _("House") }}</th><th>{{ _("Tenant") }}</th><th class="num">{{ _("Rent") }}</th><th>{{ _("Now") }}</th>
+    {% for g in grid %}<th class="rent-cell">{{ g | month("%b") }}<br><small class="muted">{{ g[2:4] }}</small></th>{% endfor %}
+  </tr></thead>
+  <tbody>
+  {% for st in active %}
+    <tr>
+      <td><a href="/accounts/{{ st.lease.property_id }}">{{ st.lease.house.name }}</a></td>
+      <td><a href="/rents/{{ st.lease.id }}">{{ st.lease.tenant }}</a></td>
+      <td class="num">{{ st.lease.rent_for(grid[-1]) | money0 }}</td>
+      <td class="nowrap">
+        {% if st.late %}<span class="negative">! {{ ngettext("%(num)s day late", "%(num)s days late", st.days_late) }}</span>
+        {% elif st.next_due %}{{ _("due %(date)s", date=st.next_due.due | dt("%d %b")) }}
+        {% elif st.paid_until %}<span class="positive">✓ {{ _("paid until %(month)s", month=st.paid_until | month) }}</span>{% endif %}
+      </td>
+      {% for g in grid %}{{ cell(st, g) }}{% endfor %}
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}
+<p>{{ _("No contracts yet.") }}</p>
+{% endif %}
+
+<p><a href="/rents/new" role="button">{{ _("+ New contract") }}</a></p>
+
+{% if ended %}
+<h2>{{ _("Ended contracts") }}</h2>
+<ul class="plain-list">
+  {% for st in ended %}<li><a href="/rents/{{ st.lease.id }}">{{ st.lease.house.name }} · {{ st.lease.tenant }}</a> <span class="muted">{{ st.lease.start | dt("%b %Y") }} – {{ st.lease.end | dt("%b %Y") }}</span>{% if st.deposit.to_return %} · <span class="negative">{{ _("deposit to return") }}</span>{% endif %}</li>{% endfor %}
+</ul>
+{% endif %}
+{% endblock %}

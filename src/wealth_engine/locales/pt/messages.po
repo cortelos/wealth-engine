@@ -346,6 +346,49 @@ msgstr "Por atualizar"
 msgid "The 10 accounts and prices of what you hold that most need updating, with how long ago each was last updated. Green: within 35 days; yellow: 36–60 days (a month missed); red: older. Houses are left out. A Backup row appears when the last backup is more than 2 days old."
 msgstr "As 10 contas e preços do que detém que mais precisam de atualização, com há quanto tempo foi cada uma atualizada. Verde: até 35 dias; amarelo: 36–60 dias (falhou um mês); vermelho: mais antigo. Os imóveis ficam de fora. Aparece uma linha Cópia de segurança quando a última cópia tem mais de 2 dias."
 
+msgid "Rents"
+msgstr "Rendas"
+
+msgid "Your rent contracts, the most days late first. Red: a month not paid after its due day and days of grace; yellow: due now; green: paid. Any payment counts as paid, whatever the amount."
+msgstr "Os seus contratos de arrendamento, os mais atrasados primeiro. Vermelho: um mês não pago depois do dia de pagamento e dos dias de tolerância; amarelo: a pagar agora; verde: pago. Qualquer pagamento conta como pago, seja qual for o valor."
+
+msgid "Give the tenant's name."
+msgstr "Indique o nome do inquilino."
+
+msgid "Give the start date."
+msgstr "Indique a data de início."
+
+msgid "The end date is before the start date."
+msgstr "A data de fim é anterior à de início."
+
+msgid "The due day is a day of the month, 1 to 31."
+msgstr "O dia de pagamento é um dia do mês, de 1 a 31."
+
+msgid "rent"
+msgstr "renda"
+
+msgid "deposit"
+msgstr "caução"
+
+#, python-format
+msgid "Check the %(what)s amount."
+msgstr "Verifique o valor da %(what)s."
+
+msgid "Give the monthly rent."
+msgstr "Indique a renda mensal."
+
+msgid "Pick the house."
+msgstr "Escolha a casa."
+
+msgid "Give a month after the start and the new rent."
+msgstr "Indique um mês depois do início e a nova renda."
+
+msgid "Pick a line and what it paid."
+msgstr "Escolha uma linha e o que pagou."
+
+msgid "Check the amount kept."
+msgstr "Verifique o valor retido."
+
 #, python-format
 msgid "Created %(name)s."
 msgstr "Criada %(name)s."
@@ -496,6 +539,12 @@ msgstr "fatia Imobiliário no Início e em Gastos"
 msgid "income on Home and Spending"
 msgstr "rendimentos no Início e em Gastos"
 
+msgid "Rents (contract payments)"
+msgstr "Rendas (pagamentos dos contratos)"
+
+msgid "Rents (deposits)"
+msgstr "Rendas (cauções)"
+
 msgid "Give it a name."
 msgstr "Dê-lhe um nome."
 
@@ -608,6 +657,29 @@ msgstr[1] "há %(num)s dias"
 
 msgid "never"
 msgstr "nunca"
+
+msgid "Paid"
+msgstr "Pago"
+
+msgid "Late"
+msgstr "Em atraso"
+
+msgid "Deposit to return"
+msgstr "Caução a devolver"
+
+#, python-format
+msgid "%(num)s day late"
+msgid_plural "%(num)s days late"
+msgstr[0] "%(num)s dia de atraso"
+msgstr[1] "%(num)s dias de atraso"
+
+#, python-format
+msgid "due %(date)s"
+msgstr "a pagar %(date)s"
+
+#, python-format
+msgid "paid until %(month)s"
+msgstr "pago até %(month)s"
 
 msgid "last 12 months"
 msgstr "últimos 12 meses"
@@ -858,6 +930,21 @@ msgstr "Operações"
 
 msgid "Type"
 msgstr "Tipo"
+
+msgid "Contracts"
+msgstr "Contratos"
+
+msgid "running"
+msgstr "em curso"
+
+msgid "deposit to return"
+msgstr "caução a devolver"
+
+msgid "No contracts yet."
+msgstr "Ainda não há contratos."
+
+msgid "+ New contract"
+msgstr "+ Novo contrato"
 
 msgid "Purchase, mortgage and sale"
 msgstr "Compra, crédito e venda"
@@ -1881,6 +1968,233 @@ msgstr "Realizado por ano"
 msgid "P/L comes from sales of gold and crypto (oldest purchases first), the gain share of cash-outs from brokers and PPRs, and property sales."
 msgstr "As mais-valias vêm das vendas de ouro e cripto (as compras mais antigas primeiro), da parte de ganho dos levantamentos de corretoras e PPR e das vendas de imóveis."
 
+msgid "Tenant"
+msgstr "Inquilino"
+
+msgid "Start"
+msgstr "Início"
+
+msgid "End"
+msgstr "Fim"
+
+msgid "Empty while it runs."
+msgstr "Vazio enquanto está em curso."
+
+msgid "First payment on"
+msgstr "Primeiro pagamento em"
+
+msgid "The deposit and first rents, often before the start."
+msgstr "A caução e as primeiras rendas, muitas vezes antes do início."
+
+msgid "Monthly rent (€)"
+msgstr "Renda mensal (€)"
+
+msgid "Deposit (€)"
+msgstr "Caução (€)"
+
+msgid "usually one rent"
+msgstr "normalmente uma renda"
+
+msgid "Due day"
+msgstr "Dia de pagamento"
+
+msgid "Days of grace"
+msgstr "Dias de tolerância"
+
+msgid "Paid one month ahead (the payment on 1 Jan is February's rent)"
+msgstr "Paga com um mês de antecedência (o pagamento de 1 jan é a renda de fevereiro)"
+
+msgid "Payer words"
+msgstr "Palavras do pagador"
+
+msgid "e.g. the payer's name as the bank shows it"
+msgstr "p. ex. o nome do pagador como o banco o mostra"
+
+msgid "Words that are in this tenant's bank transfers. Leave empty to use every rent line of the house."
+msgstr "Palavras que aparecem nas transferências deste inquilino. Deixe vazio para usar todas as linhas de renda da casa."
+
+msgid "Recent rent lines of this house:"
+msgstr "Linhas de renda recentes desta casa:"
+
+msgid "paid"
+msgstr "pago"
+
+msgid "not owed"
+msgstr "não devido"
+
+msgid "a month"
+msgstr "por mês"
+
+#, python-format
+msgid "due on day %(day)s"
+msgstr "a pagar no dia %(day)s"
+
+msgid "of the month before"
+msgstr "do mês anterior"
+
+#, python-format
+msgid "%(num)s month not paid"
+msgid_plural "%(num)s months not paid"
+msgstr[0] "%(num)s mês por pagar"
+msgstr[1] "%(num)s meses por pagar"
+
+msgid "Months"
+msgstr "Meses"
+
+msgid "Rent"
+msgstr "Renda"
+
+msgid "Paid with"
+msgstr "Pago com"
+
+msgid "by hand"
+msgstr "à mão"
+
+msgid "Not for this month"
+msgstr "Não é deste mês"
+
+msgid "unlink"
+msgstr "desligar"
+
+msgid "Line that paid it"
+msgstr "Linha que pagou"
+
+msgid "Link"
+msgstr "Ligar"
+
+msgid "Not owed"
+msgstr "Não devido"
+
+msgid "Why (optional)"
+msgstr "Porquê (opcional)"
+
+msgid "Note"
+msgstr "Nota"
+
+msgid "Mark not owed"
+msgstr "Marcar como não devido"
+
+msgid "Owed after all"
+msgstr "Afinal é devido"
+
+msgid "No month is due yet."
+msgstr "Ainda não há meses a pagar."
+
+msgid "Rent lines not counted for any month"
+msgstr "Linhas de renda que não contam para nenhum mês"
+
+msgid "They look like this tenant's but no unpaid month was due when they came in. Link one to a month above, or take it off."
+msgstr "Parecem deste inquilino, mas nenhum mês por pagar estava a vencer quando entraram. Ligue-as a um mês acima, ou retire-as."
+
+#, python-format
+msgid "%(num)s line taken off this contract"
+msgid_plural "%(num)s lines taken off this contract"
+msgstr[0] "%(num)s linha retirada deste contrato"
+msgstr[1] "%(num)s linhas retiradas deste contrato"
+
+msgid "count again"
+msgstr "voltar a contar"
+
+msgid "Deposit"
+msgstr "Caução"
+
+msgid "No deposit on this contract."
+msgstr "Este contrato não tem caução."
+
+#, python-format
+msgid "Deposit of %(amount)s not received yet."
+msgstr "Caução de %(amount)s ainda não recebida."
+
+#, python-format
+msgid "Holding %(amount)s."
+msgstr "Em sua posse: %(amount)s."
+
+#, python-format
+msgid "Deposit to return: %(amount)s."
+msgstr "Caução a devolver: %(amount)s."
+
+#, python-format
+msgid "Kept %(amount)s."
+msgstr "Retido: %(amount)s."
+
+msgid "Settled."
+msgstr "Resolvida."
+
+msgid "It's left out of rent income: it's the tenant's money until the end."
+msgstr "Não conta como rendimento: é dinheiro do inquilino até ao fim."
+
+msgid "Returned"
+msgstr "Devolvida"
+
+msgid "Line with the deposit"
+msgstr "Linha com a caução"
+
+msgid "Link as deposit"
+msgstr "Ligar como caução"
+
+msgid "Line that gave it back"
+msgstr "Linha da devolução"
+
+msgid "Link as returned"
+msgstr "Ligar como devolvida"
+
+msgid "Kept (€)"
+msgstr "Retido (€)"
+
+msgid "Why"
+msgstr "Porquê"
+
+msgid "e.g. repair of the kitchen door"
+msgstr "p. ex. arranjo da porta da cozinha"
+
+msgid "What you keep counts as rent income on the end date."
+msgstr "O que retém conta como renda na data de fim."
+
+msgid "Rent changes"
+msgstr "Alterações de renda"
+
+#, python-format
+msgid "From %(month)s"
+msgstr "A partir de %(month)s"
+
+msgid "From month"
+msgstr "A partir do mês"
+
+msgid "New rent (€)"
+msgstr "Nova renda (€)"
+
+msgid "Edit contract"
+msgstr "Editar contrato"
+
+msgid "Save contract"
+msgstr "Guardar contrato"
+
+msgid "Delete contract"
+msgstr "Apagar contrato"
+
+msgid "Its rent lines stay in Transactions; deposit lines go back to rent."
+msgstr "As linhas de renda ficam nos Movimentos; as de caução voltam a renda."
+
+msgid "New contract"
+msgstr "Novo contrato"
+
+#, python-format
+msgid "%(month)s not paid, %(days)s days late"
+msgstr "%(month)s por pagar, %(days)s dias de atraso"
+
+msgid "Any payment counts as paid, whatever the amount; a different amount shows as a small number. Rent paid one month ahead: a month is due on the due day of the month before."
+msgstr "Qualquer pagamento conta como pago, seja qual for o valor; um valor diferente aparece em número pequeno. Renda paga com um mês de antecedência: um mês vence no dia de pagamento do mês anterior."
+
+#, python-format
+msgid "Deposits you hold: %(amount)s."
+msgstr "Cauções em sua posse: %(amount)s."
+
+msgid "Now"
+msgstr "Agora"
+
+msgid "Ended contracts"
+msgstr "Contratos terminados"
+
 msgid "Categories"
 msgstr "Categorias"
 
@@ -2039,9 +2353,6 @@ msgstr "dos rendimentos"
 
 msgid "About"
 msgstr "Cerca de"
-
-msgid "a month"
-msgstr "por mês"
 
 msgid "A year earlier"
 msgstr "Um ano antes"

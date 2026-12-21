@@ -18,6 +18,8 @@ from wealth_engine.models import (
 )
 from wealth_engine.services.loans import PREFIX as LOAN_PREFIX
 from wealth_engine.services.loans import refresh as split_installments
+from wealth_engine.services.rents import PREFIX as DEPOSIT_PREFIX
+from wealth_engine.services.rents import refresh as match_rents
 from wealth_engine.services.suggest import Suggester, contract_key, merchant_key
 from wealth_engine.services.transfers import link
 
@@ -73,8 +75,24 @@ def _transaction_matcher(session: Session, account_id: int, rows) -> dict:
         for tx in txs
         if tx.transfer_id and tx.transfer_id.startswith(LOAN_PREFIX)
     }
+    # a rent line split by the deposit (rents.py): its deposit share is a second line
+    for tx in txs:
+        own = (tx.transfer_id or "")[len(DEPOSIT_PREFIX) :]
+        if (
+            (tx.transfer_id or "").startswith(DEPOSIT_PREFIX)
+            and own.isdigit()
+            and int(own) != tx.id
+        ):
+            capital[int(own)] = capital.get(int(own), 0) + tx.amount
     for tx in txs:
         if tx.transfer_id and tx.transfer_id.startswith(LOAN_PREFIX):
+            continue
+        own = (tx.transfer_id or "")[len(DEPOSIT_PREFIX) :]
+        if (
+            (tx.transfer_id or "").startswith(DEPOSIT_PREFIX)
+            and own.isdigit()
+            and int(own) != tx.id
+        ):
             continue
         pool[(tx.date, tx.amount + capital.get(tx.id, 0))].append(tx)
     return pool
@@ -201,6 +219,7 @@ def approve(session: Session, rows: list[StagedRow]) -> int:
         row.status = RowStatus.APPROVED
         approved += 1
     split_installments(session)  # mortgage installments whose loan value is already in
+    match_rents(session)  # rent lines of your contracts
     session.commit()
     return approved
 

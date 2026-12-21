@@ -23,6 +23,19 @@
         {% endfor %}
       </tbody>
     </table>
+    {% elif card.kind == "rents" %}
+    <table class="freshness">
+      <tbody>
+        {% for st in card.rows %}
+        {% set color = 'red' if st.late else ('yellow' if st.next_due and st.next_due.due <= today_date else 'green') %}
+        <tr>
+          <td><span class="fresh-dot fresh-{{ color }}" role="img" aria-label="{{ {'green': _('Paid'), 'yellow': _('Due'), 'red': _('Late')}[color] }}"></span></td>
+          <td><a href="/rents/{{ st.lease.id }}">{{ st.lease.house.name }}</a>{% if st.deposit.to_return %} <span class="negative" title="{{ _('Deposit to return') }}">!</span>{% endif %}</td>
+          <td class="num muted">{% if st.late %}<span class="rent-late-text">{{ ngettext("%(num)s day late", "%(num)s days late", st.days_late) }}</span>{% elif st.next_due %}{{ _("due %(date)s", date=st.next_due.due | dt("%d %b")) }}{% elif st.paid_until %}{{ _("paid until %(month)s", month=st.paid_until | month) }}{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
     {% else %}
     <div class="home-value">
       {% if card.kind == "donut" %}

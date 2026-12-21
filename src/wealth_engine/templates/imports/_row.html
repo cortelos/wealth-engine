@@ -24,8 +24,9 @@
       'rule': 'Filled in by one of your saved rules (Import › Rules)',
       'history': 'Guessed from how you categorised this merchant before',
       'manual': 'You set this',
+      'contract': 'From the payer words of a rent contract',
     }.get(src, '') }}{% if 'mixed' in r.suggestion %}. You used different categories for this merchant, so check it.{% endif %}">{{ {
-      'rule': 'by rule', 'history': 'from past', 'manual': 'edited',
+      'rule': 'by rule', 'history': 'from past', 'manual': 'edited', 'contract': 'contract',
     }.get(src, r.suggestion) }}{% if 'mixed' in r.suggestion %} · {{ _("check") }}{% endif %}</small>{% endif %}
   </td>
   <td>

@@ -385,3 +385,26 @@ button.danger { color: var(--pico-del-color, #c62828); border-color: currentColo
 article .inline-form { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; }
 article .inline-form input, article .inline-form select { width: auto; flex: 1 1 14rem; margin-bottom: 0; }
 article .inline-form button { margin-bottom: 0; }
+
+/* Rents */
+.table-scroll { overflow-x: auto; }
+.rent-grid th, .rent-grid td { vertical-align: middle; }
+.rent-cell { text-align: center; min-width: 2.2rem; padding-left: 0.2rem; padding-right: 0.2rem; font-weight: 600; }
+.rent-cell small { display: block; font-size: 0.65rem; font-weight: normal; color: var(--pico-muted-color); }
+td.rent-paid { color: #15803d; }
+td.rent-late { color: #fff; background: #b91c1c !important; border-radius: 4px; }
+td.rent-due, td.rent-not_owed, td.rent-none { color: var(--pico-muted-color); }
+tr.rent-late .rent-state { color: #b91c1c; font-weight: 600; }
+tr.rent-paid .rent-state { color: #15803d; }
+.link-form { display: flex; gap: 0.4rem; align-items: end; flex-wrap: wrap; margin: 0.25rem 0; }
+.link-form select { width: auto; margin: 0; padding: 0.2rem 2rem 0.2rem 0.5rem; font-size: 0.8rem; height: auto; }
+.link-form label { margin: 0; }
+.mark-month summary { font-size: 0.8rem; color: var(--we-accent); }
+.mark-month input { font-size: 0.8rem; padding: 0.25rem 0.5rem; height: auto; }
+.plain-list { list-style: none; padding-left: 0; }
+.plain-list li { list-style: none; }
+.inline-row { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; }
+.inline-row input { width: auto; margin: 0; }
+.inline-row button { width: auto; margin: 0; }
+table.freshness .rent-late-text { color: #b91c1c; }
+button.link-button { background: none; border: none; padding: 0 0.2rem; margin: 0; color: var(--pico-muted-color); text-decoration: underline; cursor: pointer; font-size: 0.85rem; width: auto; }

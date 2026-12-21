@@ -26,6 +26,8 @@ SALARY = "salary"  # its own slice in the Spending income pie
 REAL_ESTATE = "real_estate"  # group: one "Real estate" slice on Home and Spending
 INCOME = "income"  # group: income, kept out of the expenses pie
 INHERITANCE = "inheritance"  # group: own slice in the income pie, out of the expenses pie
+RENT = "rent"  # rent received (Renda): matched to contract months on the Rents page
+DEPOSIT = "deposit"  # tenants' deposits (Caução): held money, not income
 
 GROUP_NAMES = {
     "imobiliario": REAL_ESTATE,
@@ -40,6 +42,9 @@ SUB_NAMES = {
     "manutencao": IMPROVEMENT,
     "ordenado andre": SALARY,
     "ordenado natalina": SALARY,
+    "renda": RENT,
+    "rendas": RENT,
+    "caucao": DEPOSIT,
 }
 USED_BY = {
     INSTALLMENT: L_("mortgage split, Portfolio"),
@@ -49,8 +54,11 @@ USED_BY = {
     REAL_ESTATE: L_("Real estate slice on Home and Spending"),
     INCOME: L_("income on Home and Spending"),
     INHERITANCE: L_("Spending income chart"),
+    RENT: L_("Rents (contract payments)"),
+    DEPOSIT: L_("Rents (deposits)"),
 }
 INTEREST_NAME = "Juros crédito"
+DEPOSIT_NAME = "Caução"
 
 
 class CategoryError(ValueError):

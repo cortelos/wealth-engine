@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+
+{% block title %}{{ _("New contract") }} · {{ app_name }}{% endblock %}
+
+{% block content %}
+<nav aria-label="{{ _("breadcrumb") }}"><ul><li><a href="/rents">{{ _("Rents") }}</a></li><li>{{ _("New contract") }}</li></ul></nav>
+<h1>{{ _("New contract") }}</h1>
+{% for e in errors %}<p class="error-box" role="alert">{{ e }}</p>{% endfor %}
+<form method="post" action="/rents" class="account-form">
+  {% include "rents/_fields.html" %}
+  <button type="submit">{{ _("Save contract") }}</button>
+</form>
+{% endblock %}

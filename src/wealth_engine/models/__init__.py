@@ -23,6 +23,7 @@ from wealth_engine.models.investments import (
     Side,
     Trade,
 )
+from wealth_engine.models.leases import Lease, LeaseMonth, LeasePayment, LeaseRent
 from wealth_engine.models.settings import AppSettings
 from wealth_engine.models.transactions import Category, PropertyRule, Transaction
 
@@ -46,6 +47,10 @@ __all__ = [
     "CategoryRule",
     "ImportBatch",
     "Institution",
+    "Lease",
+    "LeaseMonth",
+    "LeasePayment",
+    "LeaseRent",
     "PropertyDetails",
     "PropertyRule",
     "Purpose",

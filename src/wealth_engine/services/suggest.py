@@ -78,6 +78,7 @@ class Suggester:
         ]
         self.rules.sort(key=lambda item: -len(item[0]))  # most specific first
         self.house_rules = load_rules(session)
+        self.contracts = _contract_words(session)
         self.history: dict[str, Counter] = defaultdict(Counter)
         rows = session.execute(
             select(Transaction.description, Transaction.category_id, Transaction.property_id).where(
@@ -107,6 +108,12 @@ class Suggester:
                 )
                 break
         else:
+            for words, category_id, property_id in self.contracts:
+                if all(w in plain for w in words):
+                    result = Suggestion(
+                        category_id=category_id, property_id=property_id, source="contract"
+                    )
+                    return result  # the contract's house wins over house words too
             counts = self.history.get(contract_key(description)) or self.history.get(key)
             if counts:
                 (category_id, property_id), n = counts.most_common(1)[0]
@@ -121,6 +128,31 @@ class Suggester:
         if house:
             result.property_id = house
         return result
+
+
+def _contract_words(session: Session) -> list[tuple[list[str], int | None, int]]:
+    """(payer words, rent category, house) of each rent contract that has payer words."""
+    from wealth_engine.models import Lease
+    from wealth_engine.services import categories as cats
+
+    rent_ids = [cid for cid, r in cats.roles(session).items() if r == cats.RENT]
+    out = []
+    for lease in session.scalars(select(Lease).where(Lease.payer_words.is_not(None))):
+        words = normalise(lease.payer_words).split()
+        if not words:
+            continue
+        category_id = session.scalar(
+            select(Transaction.category_id)
+            .where(
+                Transaction.property_id == lease.property_id,
+                Transaction.category_id.in_(rent_ids),
+            )
+            .order_by(Transaction.date.desc())
+            .limit(1)
+        ) or (rent_ids[0] if rent_ids else None)
+        out.append((words, category_id, lease.property_id))
+    out.sort(key=lambda item: -len(" ".join(item[0])))
+    return out
 
 
 def refresh_suggestions(session: Session, rows: list[StagedRow]) -> None:
