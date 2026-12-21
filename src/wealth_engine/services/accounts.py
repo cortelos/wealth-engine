@@ -116,7 +116,7 @@ def account_balance(
     flows: ValueOnlyFlows | None = None,
 ) -> AccountBalance:
     snaps = account.snapshots  # newest first
-    balance_only = account.tracking_mode == TrackingMode.BALANCE_ONLY and snaps
+    balance_only = account.valued_by_hand and snaps
     if inv is not None and not balance_only:
         count, total, last_date = tx_stats or (0, 0, None)
         as_of = max((d for d in (last_date, inv.as_of) if d), default=None)

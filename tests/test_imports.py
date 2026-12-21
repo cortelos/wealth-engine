@@ -298,6 +298,9 @@ def test_direct_debit_mandate_tells_policies_apart(client):
 
     assert contract_key("COBRANCA SDD REALVSEGUROS ADC 07097815001") == "realvseguros 07097815001"
     assert contract_key("COMPRA CARTAO **** 437* ALDI CALDAS") == "aldi caldas"
+    a = contract_key("PAGAMENTO PRESTACAO CH Nº 57 PROCESSO 0233001686")
+    b = contract_key("PAGAMENTO PRESTAÇÃO CH N° 111 PROCESSO 0356000460")
+    assert a.endswith("0233001686") and b.endswith("0356000460") and a[:-10] == b[:-10]
 
     conta_id, house_id, groceries_id, rent_id = _setup(client)
     history = [

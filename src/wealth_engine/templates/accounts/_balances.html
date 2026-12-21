@@ -21,9 +21,9 @@
   {% endif %}
 </section>
 
-{% if account.tracking_mode != "balance_only" and trade_count | default(0) > 0 %}
+{% if not account.valued_by_hand and trade_count | default(0) > 0 %}
 <p class="muted small">{{ _("This value is what the account holds at the latest prices (see Holdings below") }}){% if tx_count %}{{ _(", plus its cash") }}: {{ tx_count }} {{ _("transactions and the opening balance") }} ({{ account.opening_balance | money0 }}){% endif %}{{ _(". To update it, enter new prices on") }} <a href="/investments/assets">{{ _("Assets and prices") }}</a>.</p>
-{% elif account.tracking_mode != "balance_only" and tx_count | default(0) > 0 %}
+{% elif not account.valued_by_hand and tx_count | default(0) > 0 %}
 <p class="muted small">{{ _("This balance is calculated from the account's") }} {{ tx_count }} {{ _("transactions plus its opening balance") }} ({{ account.opening_balance | money0 }}{{ _("). To correct it, change the opening balance under Edit.") }}</p>
 {% else %}
 <section>

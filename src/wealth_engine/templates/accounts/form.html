@@ -44,6 +44,11 @@
     {{ field_error("tracking_mode") }}
   </fieldset>
 
+  <label id="loan-ref-field">{{ _("Contract number") }} <small class="muted">({{ _("optional") }})</small>
+    <input name="loan_ref" value="{{ values.loan_ref }}" placeholder="{{ _("e.g. 0356000488") }}">
+    <small class="muted">{{ _("As it appears in the installment's bank text, so each installment is matched to this loan.") }}</small>
+  </label>
+
   <div class="grid">
     <label><span id="balance-label">{{ _("Starting balance (€") }})</span>
       <input name="opening_balance" value="{{ values.opening_balance }}" inputmode="decimal"
@@ -91,6 +96,7 @@
         if (radio) radio.checked = true;
       }
       trackingField.hidden = currentPurpose() !== "investment";
+      document.getElementById("loan-ref-field").hidden = type !== "loan";
       const isDebt = debtTypes.includes(type);
       balanceLabel.textContent = isDebt ? "Amount owed (€)" : "Starting balance (€)";
       balanceHelp.textContent = isDebt

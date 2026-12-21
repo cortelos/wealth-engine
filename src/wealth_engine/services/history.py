@@ -11,7 +11,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
 from wealth_engine.i18n import _
-from wealth_engine.models import Account, Category, Price, TrackingMode, Transaction
+from wealth_engine.models import Account, Category, Price, Transaction
 from wealth_engine.services.investments import load_trades
 from wealth_engine.services.portfolio import _last_before, _month_ends, _trades_at
 from wealth_engine.services.spending import DAILY_TYPES
@@ -98,7 +98,7 @@ class History:
                 value = 0
             elif acc.id in self.trade_accounts:
                 value, _ = _trades_at(acc, self.trades, self.prices, self.txs[acc.id], day, started)
-            elif dates and not (acc.tracking_mode == TrackingMode.BALANCE_ONLY and snaps):
+            elif dates and not (acc.valued_by_hand and snaps):
                 earlier = None if started else _last_before(snaps, day)
                 if earlier is not None:  # a balance noted for before the account was opened
                     value = earlier

@@ -721,6 +721,40 @@ msgstr "Restaurar"
 msgid "Archive"
 msgstr "Arquivar"
 
+msgid "Installments"
+msgstr "Prestações"
+
+#, python-format
+msgid "In %(year)s: %(interest)s interest and %(capital)s capital repaid."
+msgstr "Em %(year)s: %(interest)s de juros e %(capital)s de capital amortizado."
+
+msgid "not split yet."
+msgstr "ainda por dividir."
+
+msgid "All installments"
+msgstr "Todas as prestações"
+
+msgid "Installment"
+msgstr "Prestação"
+
+msgid "Interest"
+msgstr "Juros"
+
+msgid "Capital"
+msgstr "Capital"
+
+msgid "Waiting for this month's value"
+msgstr "À espera do valor deste mês"
+
+msgid "To split"
+msgstr "Por dividir"
+
+msgid "The loan values don't fit this installment"
+msgstr "Os valores do crédito não batem com esta prestação"
+
+msgid "No installments found for this loan yet. Add its contract number under Edit, or link it to a house."
+msgstr "Ainda não foram encontradas prestações deste crédito. Indique o número do contrato em Editar, ou associe-o a um imóvel."
+
 msgid "Holdings"
 msgstr "Posições"
 
@@ -844,6 +878,15 @@ msgstr "Detalhado: vou registar cada operação"
 
 msgid "Value only: I'll log money in and out and enter the total value from time to time"
 msgstr "Só valor: vou registar entradas e saídas de dinheiro e introduzir o valor total de vez em quando"
+
+msgid "Contract number"
+msgstr "Número do contrato"
+
+msgid "e.g. 0356000488"
+msgstr "ex. 0356000488"
+
+msgid "As it appears in the installment's bank text, so each installment is matched to this loan."
+msgstr "Como aparece no texto do banco da prestação, para cada prestação ser associada a este crédito."
 
 msgid "Starting balance (€"
 msgstr "Saldo inicial (€"
@@ -1556,6 +1599,59 @@ msgstr "Escolha a conta bancária para ligar a sua linha (mesmo valor, até 7 di
 msgid "e.g. Krugerrand, bar 50 g"
 msgstr "p. ex. Krugerrand, barra de 50 g"
 
+msgid "Mortgage installments"
+msgstr "Prestações do crédito habitação"
+
+msgid "Each installment is split into interest, an expense, and capital, money paid into the loan. Capital = how much the loan went down that month, from the values you enter on the loan."
+msgstr "Cada prestação é dividida em juros, que são uma despesa, e capital, que é dinheiro que abate ao crédito. Capital = quanto o crédito desceu nesse mês, a partir dos valores que regista no crédito."
+
+#, python-format
+msgid "%(count)s installments split. A copy of your data from before is in Backups."
+msgstr "%(count)s prestações divididas. Há uma cópia dos dados de antes em Cópias de segurança."
+
+msgid "all installments listed"
+msgstr "todas as prestações da lista"
+
+msgid "Capital repaid"
+msgstr "Capital amortizado"
+
+msgid "split"
+msgstr "divididas"
+
+msgid "to split"
+msgstr "por dividir"
+
+msgid "waiting for the loan value"
+msgstr "à espera do valor do crédito"
+
+msgid "don't fit"
+msgstr "não batem"
+
+msgid "Nothing is changed until you click the button. A backup is made first. From then on, new installments are split automatically as soon as the loan has its value for that month."
+msgstr "Nada é alterado até carregar no botão. Primeiro é feita uma cópia de segurança. A partir daí, as novas prestações são divididas automaticamente assim que o crédito tiver o valor desse mês."
+
+#, python-format
+msgid "Split %(count)s installments"
+msgstr "Dividir %(count)s prestações"
+
+msgid "Split is on: new installments are split automatically as soon as the loan has its value for that month."
+msgstr "Divisão ativa: as novas prestações são divididas automaticamente assim que o crédito tiver o valor desse mês."
+
+msgid "Loan"
+msgstr "Crédito"
+
+msgid "Status"
+msgstr "Estado"
+
+msgid "Split"
+msgstr "Dividida"
+
+msgid "Waiting for the loan value of this month"
+msgstr "À espera do valor do crédito deste mês"
+
+msgid "No mortgage installments found. They are found by the category Prestação and the loan linked to the house, or by the loan's contract number."
+msgstr "Não foram encontradas prestações. São encontradas pela categoria Prestação e pelo crédito associado ao imóvel, ou pelo número do contrato do crédito."
+
 msgid "Net rent ÷ money put in"
 msgstr "Renda líquida ÷ dinheiro investido"
 
@@ -1641,8 +1737,8 @@ msgstr "incl."
 msgid "manut."
 msgstr "manut."
 
-msgid "Net rent: rent minus IMI, condomínio, insurance and other running costs tagged to the house. Mortgage installments are left out (they show as the mortgage going down) and Manutenção counts in the cost. Yield: net rent over the last 12 months ÷ money put in (purchase price, purchase costs and Manutenção)."
-msgstr "Renda líquida: renda menos IMI, condomínio, seguro e outros custos correntes associados à casa. As prestações do crédito ficam de fora (aparecem como descida do crédito) e a Manutenção conta como custo. Rentabilidade: renda líquida dos últimos 12 meses ÷ dinheiro investido (preço de compra, custos de compra e Manutenção)."
+msgid "Net rent: rent minus IMI, condomínio, insurance and other running costs tagged to the house. Mortgage interest counts as a running cost; the capital part of each installment shows as the mortgage going down. Manutenção counts in the cost. Yield: net rent over the last 12 months ÷ money put in (purchase price, purchase costs and Manutenção)."
+msgstr "Renda líquida: renda menos IMI, condomínio, seguro e outros custos correntes associados à casa. Os juros do crédito contam como custo corrente; a parte de capital de cada prestação aparece como descida do crédito. A Manutenção conta como custo. Rentabilidade: renda líquida dos últimos 12 meses ÷ dinheiro investido (preço de compra, custos de compra e Manutenção)."
 
 msgid "Put in"
 msgstr "Investido"

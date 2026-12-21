@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+
+{% block title %}{{ _("Mortgage installments") }} · {{ app_name }}{% endblock %}
+
+{% block content %}
+<nav aria-label="{{ _("breadcrumb") }}"><ul><li><a href="/accounts">{{ _("Accounts") }}</a></li><li>{{ _("Mortgage installments") }}</li></ul></nav>
+
+<div class="page-head">
+  <div>
+    <h1>{{ _("Mortgage installments") }}</h1>
+    <p class="muted">{{ _("Each installment is split into interest, an expense, and capital, money paid into the loan. Capital = how much the loan went down that month, from the values you enter on the loan.") }}</p>
+  </div>
+</div>
+
+{% if done is not none %}
+<p class="notice">{{ _("%(count)s installments split. A copy of your data from before is in Backups.", count=done) }}</p>
+{% endif %}
+
+<section class="cards">
+  <article class="card"><header>{{ _("Interest") }}</header><p class="card-value negative">{{ (-interest) | money0 }}</p><small class="muted">{{ _("all installments listed") }}</small></article>
+  <article class="card"><header>{{ _("Capital repaid") }}</header><p class="card-value">{{ capital | money0 }}</p><small class="muted">{{ _("all installments listed") }}</small></article>
+  <article class="card"><header>{{ _("Installments") }}</header><p class="card-value">{{ rows | length }}</p>
+    <small class="muted">{{ states["done"] }} {{ _("split") }} · {{ states["new"] + states["update"] }} {{ _("to split") }} · {{ states["waiting"] }} {{ _("waiting for the loan value") }}{% if states["odd"] %} · {{ states["odd"] }} {{ _("don't fit") }}{% endif %}</small></article>
+</section>
+
+{% if todo %}
+<form method="post" action="/loans/split">
+  <p>{% if not enabled %}{{ _("Nothing is changed until you click the button. A backup is made first. From then on, new installments are split automatically as soon as the loan has its value for that month.") }}{% endif %}</p>
+  <button type="submit">{{ _("Split %(count)s installments", count=todo) }}</button>
+</form>
+{% elif enabled %}
+<p class="muted">{{ _("Split is on: new installments are split automatically as soon as the loan has its value for that month.") }}</p>
+{% endif %}
+
+{% if rows %}
+<div class="overflow-auto">
+<table class="striped">
+  <thead><tr><th>{{ _("Date") }}</th><th>{{ _("Loan") }}</th><th class="num">{{ _("Installment") }}</th><th class="num">{{ _("Interest") }}</th><th class="num">{{ _("Capital") }}</th><th>{{ _("Status") }}</th></tr></thead>
+  <tbody>
+    {% for p in rows %}
+    <tr>
+      <td>{{ p.tx.date | dt("%d %b %Y") }}</td>
+      <td><a href="/accounts/{{ p.loan.id }}">{{ p.loan.name }}</a></td>
+      <td class="num">{{ p.total | money }}</td>
+      <td class="num">{{ p.interest | money if p.interest is not none and p.state != "odd" else "" }}</td>
+      <td class="num">{{ p.capital | money if p.capital is not none and p.state != "odd" else "" }}</td>
+      <td>{% if p.state == "done" %}{{ _("Split") }}{% elif p.state in ("new", "update") %}<strong>{{ _("To split") }}</strong>{% elif p.state == "waiting" %}<span class="muted">{{ _("Waiting for the loan value of this month") }}</span>{% else %}<span class="negative">{{ _("The loan values don't fit this installment") }}</span>{% endif %}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}
+<article class="empty"><p class="muted">{{ _("No mortgage installments found. They are found by the category Prestação and the loan linked to the house, or by the loan's contract number.") }}</p></article>
+{% endif %}
+{% endblock %}

@@ -27,6 +27,8 @@ from wealth_engine.money import MoneyError, cents_to_input, parse_money
 from wealth_engine.routes.templating import base_context, templates
 from wealth_engine.services.accounts import balance_for, list_balances, totals
 from wealth_engine.services.investments import INVESTMENT_TYPES, book
+from wealth_engine.services.loans import NEW, UPDATE, WAITING, payments
+from wealth_engine.services.loans import refresh as split_installments
 from wealth_engine.services.properties import apply_rules
 
 router = APIRouter(prefix="/accounts")
@@ -130,6 +132,7 @@ def _blank_values() -> dict:
         "opened_on": date.today().isoformat(),
         "opening_balance": "0.00",
         "notes": "",
+        "loan_ref": "",
     }
 
 
@@ -171,6 +174,7 @@ def _apply(session: Session, account: Account, values: dict) -> None:
     account.opened_on = values["opened_date"]
     account.opening_balance = values["opening_cents"]
     account.notes = values["notes"] or None
+    account.loan_ref = (values["loan_ref"] or None) if values["type"] == AccountType.LOAN else None
 
 
 @router.get("/new", response_class=HTMLResponse)
@@ -216,11 +220,28 @@ def account_detail(
                 "tx_count": account.transactions.count(),
                 "details_error": details_error,
                 "details_saved": bool(details_saved),
+                "loan_payments": _loan_payments(session, account),
             }
             | _property_context(session, account)
             | _investment_context(session, account)
         )
         return templates.TemplateResponse(request, "accounts/detail.html", context)
+
+
+def _loan_payments(session: Session, account: Account) -> dict | None:
+    if account.type != AccountType.LOAN:
+        return None
+    rows = sorted(payments(session, account.id), key=lambda p: p.tx.date, reverse=True)
+    year = date.today().year
+    this_year = [p for p in rows if p.tx.date.year == year and p.split]
+    return {
+        "rows": rows[:24],
+        "count": len(rows),
+        "year": year,
+        "interest": sum(p.interest or 0 for p in this_year),
+        "capital": sum(p.capital or 0 for p in this_year),
+        "pending": sum(1 for p in rows if p.state in (NEW, UPDATE, WAITING)),
+    }
 
 
 def _investment_context(session: Session, account: Account) -> dict:
@@ -354,6 +375,7 @@ def edit_account(request: Request, account_id: int):
                 abs(account.opening_balance) if account.is_debt else account.opening_balance
             ),
             "notes": account.notes or "",
+            "loan_ref": account.loan_ref or "",
         }
         context = _form_context(request, session, account, values, {})
         return templates.TemplateResponse(request, "accounts/form.html", context)
@@ -371,6 +393,8 @@ async def update_account(request: Request, account_id: int):
                 request, "accounts/form.html", context, status_code=422
             )
         _apply(session, account, values)
+        session.flush()
+        split_installments(session)  # a new contract number can place more installments
         session.commit()
         return RedirectResponse(f"/accounts/{account.id}", status_code=303)
 
@@ -421,6 +445,8 @@ async def add_snapshot(request: Request, account_id: int):
         else:
             session.add(BalanceSnapshot(account_id=account.id, date=snap_date, value=value))
         try:
+            session.flush()
+            split_installments(session)  # that month's installment, if it was waiting
             session.commit()
         except IntegrityError:  # pragma: no cover - guarded above
             session.rollback()
@@ -436,6 +462,8 @@ def delete_snapshot(request: Request, account_id: int, snapshot_id: int):
         if snap is None or snap.account_id != account.id:
             raise HTTPException(status_code=404)
         session.delete(snap)
+        session.flush()
+        split_installments(session)
         session.commit()
         return _snapshots_response(request, session, account, None)
 

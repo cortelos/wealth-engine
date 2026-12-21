@@ -32,6 +32,33 @@
   {% include "accounts/_balances.html" %}
 </div>
 
+{% if loan_payments is not none %}
+<section>
+  <h2>{{ _("Installments") }}</h2>
+  {% if loan_payments.rows %}
+  <p class="muted">{{ _("In %(year)s: %(interest)s interest and %(capital)s capital repaid.", year=loan_payments.year, interest=loan_payments.interest | money0, capital=loan_payments.capital | money0) }}
+    {% if loan_payments.pending %}{{ loan_payments.pending }} {{ _("not split yet.") }}{% endif %}
+    <a href="/loans/split">{{ _("All installments") }}</a></p>
+  <table class="striped">
+    <thead><tr><th>{{ _("Date") }}</th><th class="num">{{ _("Installment") }}</th><th class="num">{{ _("Interest") }}</th><th class="num">{{ _("Capital") }}</th><th></th></tr></thead>
+    <tbody>
+      {% for p in loan_payments.rows %}
+      <tr>
+        <td>{{ p.tx.date | dt("%d %b %Y") }}</td>
+        <td class="num">{{ p.total | money }}</td>
+        <td class="num">{{ p.interest | money if p.split else "" }}</td>
+        <td class="num">{{ p.capital | money if p.split and p.capital is not none else "" }}</td>
+        <td class="muted">{% if p.state == "waiting" %}{{ _("Waiting for this month's value") }}{% elif p.state in ("new", "update") %}{{ _("To split") }}{% elif p.state == "odd" %}{{ _("The loan values don't fit this installment") }}{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="muted">{{ _("No installments found for this loan yet. Add its contract number under Edit, or link it to a house.") }} <a href="/loans/split">{{ _("All installments") }}</a></p>
+  {% endif %}
+</section>
+{% endif %}
+
 {% if trades %}
 <section>
   <h2>{{ _("Holdings") }}</h2>

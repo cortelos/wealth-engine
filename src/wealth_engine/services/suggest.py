@@ -20,7 +20,7 @@ _NOISE = [
     r"\bcobranca sdd\b",
     r"\bordem permanente sepa\+?",
     r"\badc\b",
-    r"\bch no \d+\b",  # installment number, changes every month
+    r"\bch n\S*\s+\d+\b",  # installment number (Nº / N°), changes every month
     r"\b\d{1,2}[/.-]\d{1,2}([/.-]\d{2,4})?\b",  # dates
     r"\b\d+[.,]\d{2} eur\b",  # "6,00 EUR"
     r"\b\d{4}-\d{3}\b",  # postcodes
@@ -41,16 +41,19 @@ def merchant_key(description: str | None) -> str:
 
 
 _MANDATE = re.compile(r"\badc\s+(\w*\d\w*)")
+_LOAN = re.compile(r"\bprocesso\s+(\d+)")  # mortgage contract number
 
 
 def contract_key(description: str | None) -> str:
-    """Merchant key plus the direct-debit mandate reference, when there is one.
+    """Merchant key plus the direct-debit mandate or loan contract number, when there is one.
 
     One insurer can collect several policies ("REALVSEGUROS ADC 07097815001" and
-    "... ADC 07097821001"); the mandate number tells them apart.
+    "... ADC 07097821001"); the mandate number tells them apart. Likewise each mortgage's
+    installment ("PAGAMENTO PRESTACAO CH Nº 57 PROCESSO 0233001686") keeps its contract number.
     """
     key = merchant_key(description)
-    match = _MANDATE.search(normalise(description))
+    plain = normalise(description)
+    match = _MANDATE.search(plain) or _LOAN.search(plain)
     if key and match:
         return f"{key} {match.group(1)}"
     return key

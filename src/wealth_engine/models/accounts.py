@@ -87,6 +87,7 @@ class Account(Base):
     opening_balance: Mapped[int] = mapped_column(Integer, default=0)  # cents
     archived: Mapped[bool] = mapped_column(Boolean, default=False)
     notes: Mapped[str | None] = mapped_column(Text)
+    loan_ref: Mapped[str | None] = mapped_column(String(40))  # contract number in the bank text
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
 
     institution: Mapped[Institution | None] = relationship(back_populates="accounts")
@@ -113,6 +114,14 @@ class Account(Base):
     @property
     def type_label(self) -> str:
         return str(ACCOUNT_TYPE_LABELS.get(AccountType(self.type), self.type))
+
+    @property
+    def valued_by_hand(self) -> bool:
+        """The value comes from the values entered (snapshots), not from its transactions.
+
+        Loans too: their capital repayments are recorded, but the statement value is the truth.
+        """
+        return self.tracking_mode == TrackingMode.BALANCE_ONLY or self.type == AccountType.LOAN
 
     @property
     def is_debt(self) -> bool:

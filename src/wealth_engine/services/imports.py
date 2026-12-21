@@ -16,6 +16,8 @@ from wealth_engine.models import (
     StagedRow,
     Transaction,
 )
+from wealth_engine.services.loans import PREFIX as LOAN_PREFIX
+from wealth_engine.services.loans import refresh as split_installments
 from wealth_engine.services.suggest import Suggester, contract_key, merchant_key
 
 
@@ -57,14 +59,23 @@ def _transaction_matcher(session: Session, account_id: int, rows) -> dict:
     if not dates:
         return {}
     pool: dict[tuple, list[Transaction]] = defaultdict(list)
-    for tx in session.scalars(
+    txs = session.scalars(
         select(Transaction).where(
             Transaction.account_id == account_id,
             Transaction.date >= min(dates),
             Transaction.date <= max(dates),
         )
-    ):
-        pool[(tx.date, tx.amount)].append(tx)
+    ).all()
+    # a split mortgage installment matches the bank's whole amount: interest + its capital line
+    capital = {
+        int(tx.transfer_id[len(LOAN_PREFIX) :]): tx.amount
+        for tx in txs
+        if tx.transfer_id and tx.transfer_id.startswith(LOAN_PREFIX)
+    }
+    for tx in txs:
+        if tx.transfer_id and tx.transfer_id.startswith(LOAN_PREFIX):
+            continue
+        pool[(tx.date, tx.amount + capital.get(tx.id, 0))].append(tx)
     return pool
 
 
@@ -185,6 +196,7 @@ def approve(session: Session, rows: list[StagedRow]) -> int:
         row.transaction_id = tx.id
         row.status = RowStatus.APPROVED
         approved += 1
+    split_installments(session)  # mortgage installments whose loan value is already in
     session.commit()
     return approved
 

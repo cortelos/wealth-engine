@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 
 from wealth_engine.i18n import gettext
 from wealth_engine.models import Account, AccountType, BalanceSnapshot, Trade, Transaction
+from wealth_engine.services import loans
 from wealth_engine.services.investments import book
 
 # (green up to, yellow up to) in days; older is red. Everything is updated monthly.
@@ -51,14 +52,25 @@ def freshness(session: Session, today: date) -> list[Freshness]:
             if holding.price:  # a price update also counts as updating the account holding it
                 d = trades.get(holding.account_id)
                 trades[holding.account_id] = max(d, holding.price.date) if d else holding.price.date
+    # loans whose installment waits for that month's value (only once the split is on)
+    waiting = (
+        {p.loan.id for p in loans.payments(session) if p.state == loans.WAITING}
+        if loans.enabled(session)
+        else set()
+    )
     rows: list[Freshness] = []
     for acc in session.scalars(select(Account).where(Account.archived.is_(False))):
         if acc.type == AccountType.REAL_ESTATE:  # houses rarely change; left out on purpose
             continue
-        dates = [tx.get(acc.id), snaps.get(acc.id), trades.get(acc.id)]
+        if acc.type == AccountType.LOAN:  # its capital lines don't count: the value entered does
+            dates = [snaps.get(acc.id)]
+        else:
+            dates = [tx.get(acc.id), snaps.get(acc.id), trades.get(acc.id)]
         known = [d for d in dates if d] or ([acc.opened_on] if acc.opened_on else [])
         last = max(known, default=None)
         status, days = _status(last, today, MONTHLY)
+        if acc.id in waiting and status == "green":
+            status = "yellow"  # an installment can't be split until this month's value is in
         rows.append(Freshness(acc.name, f"/accounts/{acc.id}", last, status, days))
     for holding in held.values():
         last = holding.price.date if holding.price else None

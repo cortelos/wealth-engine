@@ -11,6 +11,7 @@ from wealth_engine.models import Account, Category, Transaction
 from wealth_engine.money import format_money, parse_money
 from wealth_engine.routes.templating import base_context, templates
 from wealth_engine.services.investments import LINK_PREFIX, trades_by_transaction
+from wealth_engine.services.loans import refresh as split_installments
 from wealth_engine.services.properties import load_rules, match_property
 from wealth_engine.services.transfers import link, partner, partner_accounts, unlink
 
@@ -267,6 +268,7 @@ async def create_transaction(request: Request):
         session.flush()
         if target is not None:
             link(session, tx, target)
+        split_installments(session)
         session.commit()
     return RedirectResponse(f"/transactions?account={account.id}", status_code=303)
 
@@ -354,6 +356,8 @@ async def save_transaction(request: Request, tx_id: int):
             elif target is None and tx.transfer_id:
                 unlink(session, tx)
                 note = _("No longer a transfer.")
+        session.flush()
+        split_installments(session)  # e.g. a line just put under Prestação
         session.commit()
         session.expire_all()  # reload category/property relationships after the change
         return _row(request, session, _load_tx(session, tx_id), note)

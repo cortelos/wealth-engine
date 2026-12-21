@@ -33,6 +33,7 @@ from wealth_engine.models import (
     Trade,
     Transaction,
 )
+from wealth_engine.services import loans
 from wealth_engine.services.investments import LINK_PREFIX
 
 START = date(2017, 1, 1)
@@ -42,7 +43,7 @@ SEED = 2017
 CATEGORIES = {
     "Rendimento": ["Ordenado Rui", "Ordenado Ana", "Juros", "Reembolso IRS", "Outros rendimentos"],
     "Casa": [
-        "Prestação habitação",
+        "Prestação",
         "Condomínio",
         "Eletricidade",
         "Água",
@@ -347,6 +348,7 @@ class Demo:
             "Caixa Geral de Depositos",
             opened=date(2019, 3, 15),
         )
+        loan_casa.loan_ref, loan_flat.loan_ref = "0311452", "0498221"
         self.s.add_all(
             [
                 PropertyDetails(
@@ -540,7 +542,7 @@ class Demo:
                 d(1),
                 cents(-round(780.24 if y < 2023 else 912.37, 2)),
                 "PRESTACAO CREDITO HAB 0311452",
-                ("Casa", "Prestação habitação"),
+                ("Casa", "Prestação"),
             )
             self.tx(
                 conta,
@@ -878,6 +880,10 @@ def build(path: Path) -> Path:
     engine = make_engine(settings)
     with make_session_factory(engine)() as session:
         Demo(session).build()
+        loans.switch_on(session)  # installments split into interest + capital, as in the app
+        session.flush()
+        loans.apply(session, loans.payments(session))
+        session.commit()
     engine.dispose()
     return path
 
