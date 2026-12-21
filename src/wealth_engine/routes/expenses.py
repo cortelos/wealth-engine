@@ -1,4 +1,5 @@
 from datetime import date
+from urllib.parse import urlencode
 
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
@@ -46,7 +47,6 @@ def transactions_page(
     request: Request,
     account: str = "",
     group: str = "",
-    category: str = "",
     month: str = "",
     property: str = "",
     year: str = "",
@@ -55,9 +55,11 @@ def transactions_page(
 ):
     # Filters come from a form where "All" is an empty value, so parse them leniently.
     no_property = property == "none"
-    account, group, category, property, year = (
-        _int(v) for v in (account, group, category, property, year)
-    )
+    account, group, property, year = (_int(v) for v in (account, group, property, year))
+    # Sub-categories: ?category=1&category=2 shows only those, ?not=3 shows all but those.
+    params = request.query_params
+    chosen = [i for i in (_int(v) for v in params.getlist("category")) if i]
+    excluded = [i for i in (_int(v) for v in params.getlist("not")) if i]
     page = max(_int(page) or 1, 1)
     parent = aliased(Category)
     with request.app.state.session_factory() as session:
@@ -66,8 +68,12 @@ def transactions_page(
             filters.append(Transaction.account_id == account)
         if group:
             filters.append(or_(Category.id == group, Category.parent_id == group))
-        if category:
-            filters.append(Category.id == category)
+        if chosen:
+            filters.append(Category.id.in_(chosen))
+        elif excluded:
+            filters.append(
+                or_(Transaction.category_id.is_(None), Transaction.category_id.not_in(excluded))
+            )
         if no_property:
             filters.append(Transaction.property_id.is_(None))
         elif property:
@@ -139,7 +145,8 @@ def transactions_page(
             "filters": {
                 "account": account,
                 "group": group,
-                "category": category,
+                "categories": chosen,
+                "excluded": excluded,
                 "month": month,
                 "q": q,
                 "property": "none" if no_property else property,
@@ -147,6 +154,7 @@ def transactions_page(
             },
             "page": page,
             "pages": pages,
+            "qs": urlencode([(k, v) for k, v in params.multi_items() if k != "page"]),
         }
         return templates.TemplateResponse(request, "expenses/list.html", context)
 

@@ -209,3 +209,17 @@ def test_by_category_table_has_monthly_average_and_change(client, monkeypatch):
     assert "▲ +651%" in page  # food: €75 spent vs €9.99 the year before
     assert '<span class="muted small">new</span>' in page  # rent had nothing the year before
     assert "Dec<br>" not in page
+
+
+def test_spending_all_but_some_categories(client, monkeypatch):
+    import wealth_engine.routes.spending as spending_route
+
+    monkeypatch.setattr(spending_route, "date", _FixedDate)
+    conta_id, house_id, casa_id, food_id = _setup(client)
+    # all but Supermercado: rent and the uncategorised line stay
+    page = client.get(f"/spending?not={food_id}&account={conta_id}").text
+    assert "€700" in page and "−€12" in page
+    assert "Sub-category: Rendimento › Renda" in page  # one of two left ticked
+    # all but the Casa group
+    page = client.get(f"/spending?not_group={casa_id}&account={conta_id}").text
+    assert "−€12" in page and "Supermercado" not in page.split("<tbody>")[-1]

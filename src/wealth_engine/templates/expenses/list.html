@@ -22,16 +22,26 @@
         {% for g in groups %}<option value="{{ g.id }}" {% if filters.group == g.id %}selected{% endif %}>{{ g.name }}</option>{% endfor %}
       </select>
     </label>
-    <label>{{ _("Sub-category") }}
-      <select name="category" id="subcategory">
-        <option value="">{{ _("All sub-categories") }}</option>
-        {% for g in groups if g.children %}
-        <optgroup label="{{ g.name }}" data-group="{{ g.id }}">
-          {% for c in g.children | sort(attribute="name") %}<option value="{{ c.id }}" {% if filters.category == c.id %}selected{% endif %}>{{ c.name }}</option>{% endfor %}
-        </optgroup>
-        {% endfor %}
-      </select>
-    </label>
+    <div class="sub-filter">{{ _("Sub-category") }}
+      {% set subs = groups | map(attribute="children") | sum(start=[]) %}
+      {% set shown = subs | selectattr("parent_id", "equalto", filters.group) | list if filters.group else subs %}
+      {% if filters.categories %}{% set ticked = shown | selectattr("id", "in", filters.categories) | list %}
+      {% else %}{% set ticked = shown | rejectattr("id", "in", filters.excluded) | list %}{% endif %}
+      {% set unticked = shown | rejectattr("id", "in", ticked | map(attribute="id") | list) | list %}
+      <details class="dropdown multi" id="subcategory">
+        <summary>{% if not unticked or not ticked %}{{ _("All sub-categories") }}{% elif ticked | length == 1 %}{{ ticked[0].name }}{% elif unticked | length == 1 %}{{ _("All except %(name)s", name=unticked[0].name) }}{% elif unticked | length < ticked | length %}{{ _("All except %(count)s", count=unticked | length) }}{% else %}{{ ticked | length }} {{ _("selected") }}{% endif %}</summary>
+        <ul>
+          <li class="multi-actions"><button type="button" class="link-button" data-tick="all">{{ _("All") }}</button> · <button type="button" class="link-button" data-tick="none">{{ _("None") }}</button></li>
+          {% for g in groups if g.children %}
+          <li class="multi-group" data-group="{{ g.id }}"><strong>{{ g.name }}</strong></li>
+          {% for c in g.children | sort(attribute="name") %}
+          <li data-group="{{ g.id }}"><label><input type="checkbox" value="{{ c.id }}" data-name="{{ c.name }}" {% if c in ticked or c not in shown %}checked{% endif %}> {{ c.name }}</label></li>
+          {% endfor %}
+          {% endfor %}
+        </ul>
+      </details>
+      <span id="subcategory-inputs"></span>
+    </div>
     {% if properties %}
     <label>{{ _("Property") }}
       <select name="property">
@@ -71,7 +81,6 @@
 </div>
 
 {% if pages > 1 %}
-{% set qs = "account=" ~ (filters.account or "") ~ "&group=" ~ (filters.group or "") ~ "&category=" ~ (filters.category or "") ~ "&property=" ~ (filters.property or "") ~ "&year=" ~ (filters.year or "") ~ "&month=" ~ filters.month ~ "&q=" ~ (filters.q | urlencode) %}
 <nav class="pager">
   {% if page > 1 %}<a href="?{{ qs }}&page={{ page - 1 }}" role="button" class="secondary outline">{{ _("Newer") }}</a>{% endif %}
   <span class="muted">{{ _("Page") }} {{ page }} {{ _("of") }} {{ pages }}</span>
@@ -85,23 +94,59 @@
 </article>
 {% endif %}
 <script>
-  // Only show the sub-categories of the chosen category.
+  // Sub-category checkboxes: only those of the chosen category are shown. On submit the
+  // shorter list is sent: ?category= for the ticked ones or ?not= for the unticked ones.
   (function () {
+    const form = document.querySelector("form.filters");
     const group = document.getElementById("group");
-    const sub = document.getElementById("subcategory");
-    function update() {
-      for (const og of sub.querySelectorAll("optgroup")) {
-        const show = !group.value || og.dataset.group === group.value;
-        og.hidden = !show;
-        og.disabled = !show;
-      }
-      const chosen = sub.selectedOptions[0];
-      if (chosen && chosen.parentElement.tagName === "OPTGROUP" && chosen.parentElement.disabled) {
-        sub.value = "";
-      }
+    const box = document.getElementById("subcategory");
+    const inputs = document.getElementById("subcategory-inputs");
+    const summary = box.querySelector("summary");
+    const visible = () => [...box.querySelectorAll("li[data-group]")].filter((li) => !li.hidden);
+    const checks = () => visible().map((li) => li.querySelector("input")).filter(Boolean);
+    function label() {
+      const all = checks();
+      const on = all.filter((c) => c.checked);
+      const off = all.filter((c) => !c.checked);
+      if (!on.length || !off.length) summary.textContent = t("All sub-categories");
+      else if (on.length === 1) summary.textContent = on[0].dataset.name;
+      else if (off.length === 1) summary.textContent = t("All except %s").replace("%s", off[0].dataset.name);
+      else if (off.length < on.length) summary.textContent = t("All except %s").replace("%s", off.length);
+      else summary.textContent = on.length + " " + t("selected");
+      summary.title = off.length && on.length ? on.map((c) => c.dataset.name).join(", ") : "";
     }
-    group.addEventListener("change", update);
-    update();
+    function showGroup(reset) {
+      for (const li of box.querySelectorAll("li[data-group]")) {
+        li.hidden = !!group.value && li.dataset.group !== group.value;
+      }
+      if (reset) for (const c of box.querySelectorAll("input")) c.checked = true;
+      label();
+    }
+    box.addEventListener("change", label);
+    box.addEventListener("click", function (e) {
+      const which = e.target.dataset && e.target.dataset.tick;
+      if (!which) return;
+      for (const c of checks()) c.checked = which === "all";
+      label();
+    });
+    group.addEventListener("change", () => showGroup(true));
+    form.addEventListener("submit", function () {
+      inputs.replaceChildren();
+      const all = checks();
+      const on = all.filter((c) => c.checked);
+      const off = all.filter((c) => !c.checked);
+      if (!on.length || !off.length) return;
+      const [name, list] = off.length < on.length ? ["not", off] : ["category", on];
+      for (const c of list) {
+        const input = document.createElement("input");
+        input.type = "hidden";
+        input.name = name;
+        input.value = c.value;
+        inputs.appendChild(input);
+      }
+    });
+    document.addEventListener("click", (e) => { if (!box.contains(e.target)) box.open = false; });
+    showGroup(false);
   })();
 </script>
 {% endblock %}

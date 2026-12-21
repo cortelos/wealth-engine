@@ -206,6 +206,12 @@ details.multi ul { max-height: 18rem; overflow-y: auto; min-width: 14rem; z-inde
 details.multi li { padding: 0.15rem 0.6rem; }
 details.multi label { margin: 0; white-space: nowrap; cursor: pointer; }
 details.multi input[type=checkbox] { margin-right: 0.3rem; }
+.sub-filter { display: block; margin-bottom: var(--pico-spacing); }
+.sub-filter details.multi { margin-top: 0.25rem; }
+.sub-filter details.multi summary { font-size: 1rem; padding: var(--pico-form-element-spacing-vertical) 2rem var(--pico-form-element-spacing-vertical) var(--pico-form-element-spacing-horizontal); overflow: hidden; text-overflow: ellipsis; }
+details.multi li.multi-group { padding-top: 0.5rem; font-size: 0.8rem; }
+details.multi li.multi-actions button { width: auto; margin: 0; padding: 0 0.2rem; background: none; border: none; color: var(--pico-primary); font-size: 0.85rem; }
+details.multi li.multi-actions { border-bottom: 1px solid var(--pico-muted-border-color); padding-bottom: 0.3rem; }
 .inline-date { display: flex; gap: 0.3rem; align-items: center; margin: 0; white-space: nowrap; }
 .inline-date input { margin: 0; padding: 0.25rem 0.5rem; font-size: 0.85rem; height: auto; width: auto; }
 .spending-filters .form-actions button, .spending-filters .form-actions [role=button] { padding: 0.35rem 0.9rem; font-size: 0.85rem; }

@@ -53,6 +53,8 @@ templates.env.filters["merchant_key"] = contract_key
 JS_TEXTS = [
     N_("12-month average"),
     N_("12-month growth"),
+    N_("All except %s"),
+    N_("All sub-categories"),
     N_("Balance"),
     N_("Balance that month"),
     N_("Couldn't load this category."),
@@ -66,6 +68,7 @@ JS_TEXTS = [
     N_("Others"),
     N_("Received"),
     N_("Received that month"),
+    N_("selected"),
     N_("Received per month, completed months only. Last 12 months average: %s a month."),
     N_("Show as a table"),
     N_("Spent"),

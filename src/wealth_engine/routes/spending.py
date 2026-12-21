@@ -22,7 +22,7 @@ from wealth_engine.services.spending import (
 
 router = APIRouter()
 
-FILTER_KEYS = ("type", "account", "group", "category", "property")
+FILTER_KEYS = ("type", "account", "group", "category", "not_group", "not", "property")
 
 
 def _ints(values: list[str]) -> list[int]:
@@ -50,6 +50,8 @@ def _filters(request: Request) -> tuple[SpendingFilters, bool]:
         account_types=[t for t in params.getlist("type") if t],
         groups=_ints(params.getlist("group")),
         categories=_ints(params.getlist("category")),
+        not_groups=_ints(params.getlist("not_group")),
+        not_categories=_ints(params.getlist("not")),
         properties=_ints(houses),
         no_property="none" in houses,
     ), filtered
@@ -153,6 +155,8 @@ def spending_page(request: Request):
                 for g in groups
                 for c in sorted(g.children, key=lambda c: c.name.lower())
             ],
+            "group_off": f.not_groups,
+            "category_off": f.not_categories,
             "house_options": [("none", _("Not linked to a house"))]
             + [(p.id, p.name) for p in properties],
             "house_selected": (["none"] if f.no_property else []) + f.properties,

@@ -3,7 +3,7 @@
 from dataclasses import dataclass, field
 from datetime import date
 
-from sqlalchemy import case, func, or_, select
+from sqlalchemy import and_, case, func, or_, select
 from sqlalchemy.orm import Session
 
 from wealth_engine.i18n import _
@@ -21,6 +21,9 @@ class SpendingFilters:
     months: list[int] = field(default_factory=list)  # 1..12, any year
     groups: list[int] = field(default_factory=list)
     categories: list[int] = field(default_factory=list)
+    # "all but these": uncategorised lines stay in
+    not_groups: list[int] = field(default_factory=list)
+    not_categories: list[int] = field(default_factory=list)
     properties: list[int] = field(default_factory=list)
     no_property: bool = False
     date_from: date | None = None
@@ -72,6 +75,17 @@ def _conditions(f: SpendingFilters) -> list:
     if f.groups or f.categories:
         wanted = f.groups + f.categories
         conds.append(or_(Category.id.in_(wanted), Category.parent_id.in_(f.groups or [-1])))
+    if f.not_groups or f.not_categories:
+        out = f.not_groups + f.not_categories
+        conds.append(
+            or_(
+                Transaction.category_id.is_(None),
+                and_(
+                    Category.id.not_in(out),
+                    or_(Category.parent_id.is_(None), Category.parent_id.not_in(f.not_groups)),
+                ),
+            )
+        )
     if f.properties or f.no_property:
         house = []
         if f.properties:

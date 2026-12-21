@@ -352,6 +352,13 @@ msgstr "Média de 12 meses"
 msgid "12-month growth"
 msgstr "Crescimento em 12 meses"
 
+#, python-format
+msgid "All except %s"
+msgstr "Todas exceto %s"
+
+msgid "All sub-categories"
+msgstr "Todas as subcategorias"
+
 msgid "Balance that month"
 msgstr "Saldo nesse mês"
 
@@ -381,6 +388,9 @@ msgstr "Recebido"
 
 msgid "Received that month"
 msgstr "Recebido nesse mês"
+
+msgid "selected"
+msgstr "selecionadas"
 
 #, python-format
 msgid "Received per month, completed months only. Last 12 months average: %s a month."
@@ -1023,14 +1033,22 @@ msgstr "Todas as categorias"
 msgid "Sub-category"
 msgstr "Subcategoria"
 
-msgid "All sub-categories"
-msgstr "Todas as subcategorias"
+#, python-format
+msgid "All except %(name)s"
+msgstr "Todas exceto %(name)s"
 
-msgid "Property"
-msgstr "Imóvel"
+#, python-format
+msgid "All except %(count)s"
+msgstr "Todas exceto %(count)s"
 
 msgid "All"
 msgstr "Todos"
+
+msgid "None"
+msgstr "Nenhuma"
+
+msgid "Property"
+msgstr "Imóvel"
 
 msgid "Search"
 msgstr "Pesquisar"
@@ -1640,9 +1658,6 @@ msgstr "Realizado por ano"
 
 msgid "P/L comes from sales of gold and crypto (oldest purchases first), the gain share of cash-outs from brokers and PPRs, and property sales."
 msgstr "As mais-valias vêm das vendas de ouro e cripto (as compras mais antigas primeiro), da parte de ganho dos levantamentos de corretoras e PPR e das vendas de imóveis."
-
-msgid "selected"
-msgstr "selecionado"
 
 msgid "What does this show?"
 msgstr "O que mostra isto?"

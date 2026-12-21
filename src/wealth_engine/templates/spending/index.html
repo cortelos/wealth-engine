@@ -2,14 +2,19 @@
 
 {% block title %}{{ _("Spending") }} · {{ app_name }}{% endblock %}
 
-{% macro multi(name, label, options, selected, all_label) -%}
-{# options: list of (value, text); selected: list of values #}
-{% set chosen = options | selectattr(0, "in", selected) | list %}
-<details class="dropdown multi">
-  <summary>{{ label }}: {% if not chosen %}{{ all_label }}{% elif chosen | length == 1 %}{{ chosen[0][1] }}{% else %}{{ chosen | length }} {{ _("selected") }}{% endif %}</summary>
+{% macro multi(name, label, options, selected, all_label, off=[], exclude="") -%}
+{# options: list of (value, text). Ticked: the selected values, else all but `off`, else all.
+   On submit, script below sends the ticked values as `name`, or the unticked ones as
+   `exclude` when that list is shorter; nothing when all are ticked. #}
+{% if selected %}{% set ticked = options | selectattr(0, "in", selected) | list %}
+{% else %}{% set ticked = options | rejectattr(0, "in", off) | list %}{% endif %}
+{% set unticked = options | reject("in", ticked) | list %}
+<details class="dropdown multi" data-name="{{ name }}" data-exclude="{{ exclude }}" data-label="{{ label }}" data-all="{{ all_label }}">
+  <summary>{{ label }}: {% if not unticked or not ticked %}{{ all_label }}{% elif ticked | length == 1 %}{{ ticked[0][1] }}{% elif exclude and unticked | length == 1 %}{{ _("All except %(name)s", name=unticked[0][1]) }}{% elif exclude and unticked | length < ticked | length %}{{ _("All except %(count)s", count=unticked | length) }}{% else %}{{ ticked | length }} {{ _("selected") }}{% endif %}</summary>
   <ul>
+    <li class="multi-actions"><button type="button" class="link-button" data-tick="all">{{ _("All") }}</button> · <button type="button" class="link-button" data-tick="none">{{ _("None") }}</button></li>
     {% for value, text in options %}
-    <li><label><input type="checkbox" name="{{ name }}" value="{{ value }}" {% if value in selected %}checked{% endif %}> {{ text }}</label></li>
+    <li><label><input type="checkbox" value="{{ value }}" data-name="{{ text }}" {% if (value, text) in ticked %}checked{% endif %}> {{ text }}</label></li>
     {% endfor %}
   </ul>
 </details>
@@ -34,8 +39,9 @@
   <input type="hidden" name="applied" value="1">
   <div class="filter-row">
     {{ multi("account", _("Account"), account_options, f.accounts, _("All")) }}
-    {{ multi("group", _("Category"), group_options, f.groups, _("All")) }}
-    {{ multi("category", _("Sub-category"), category_options, f.categories, _("All")) }}
+    {{ multi("group", _("Category"), group_options, f.groups, _("All"), group_off, "not_group") }}
+    {{ multi("category", _("Sub-category"), category_options, f.categories, _("All"), category_off, "not") }}
+    <span id="multi-inputs"></span>
     <div class="form-actions">
       <button type="submit">{{ _("Apply") }}</button>
       <a href="/spending" role="button" class="secondary outline">{{ _("Reset") }}</a>
@@ -268,6 +274,52 @@
         panel.hidden = !open;
       });
     }
+    // checkbox dropdowns: All/None, a live label and, on submit, the shorter list
+    const multis = [...document.querySelectorAll("details.multi[data-name]")];
+    function label(d) {
+      const all = [...d.querySelectorAll("input")];
+      const on = all.filter((c) => c.checked);
+      const off = all.filter((c) => !c.checked);
+      let text;
+      if (!on.length || !off.length) text = d.dataset.all;
+      else if (on.length === 1) text = on[0].dataset.name;
+      else if (d.dataset.exclude && off.length === 1) text = t("All except %s").replace("%s", off[0].dataset.name);
+      else if (d.dataset.exclude && off.length < on.length) text = t("All except %s").replace("%s", off.length);
+      else text = on.length + " " + t("selected");
+      d.querySelector("summary").textContent = d.dataset.label + ": " + text;
+    }
+    for (const d of multis) {
+      d.addEventListener("change", () => label(d));
+      d.addEventListener("click", function (e) {
+        const which = e.target.dataset && e.target.dataset.tick;
+        if (!which) return;
+        for (const c of d.querySelectorAll("input")) c.checked = which === "all";
+        label(d);
+      });
+    }
+    const form = document.querySelector("form.spending-filters");
+    form.addEventListener("submit", function () {
+      const holder = document.getElementById("multi-inputs");
+      holder.replaceChildren();
+      for (const d of multis) {
+        const all = [...d.querySelectorAll("input")];
+        const on = all.filter((c) => c.checked);
+        const off = all.filter((c) => !c.checked);
+        if (!on.length || !off.length) continue;
+        const [name, list] = d.dataset.exclude && off.length < on.length
+          ? [d.dataset.exclude, off] : [d.dataset.name, on];
+        for (const c of list) {
+          const input = document.createElement("input");
+          input.type = "hidden";
+          input.name = name;
+          input.value = c.value;
+          holder.appendChild(input);
+        }
+      }
+    });
+    document.addEventListener("click", function (e) {
+      for (const d of multis) if (d.open && !d.contains(e.target)) d.open = false;
+    });
     // close other dropdowns when one opens
     for (const d of document.querySelectorAll("details.multi")) {
       d.addEventListener("toggle", function () {

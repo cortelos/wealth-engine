@@ -226,7 +226,24 @@ def test_filter_by_subcategory(client, tmp_path):
         sub_id = sub.id
     page = client.get(f"/transactions?category={sub_id}").text
     assert "2 transactions" in page
-    assert f'value="{sub_id}" selected' in page
+    assert ">Supermercado</summary>" in page
+
+
+def test_filter_all_subcategories_but_one(client, tmp_path):
+    with client.app.state.session_factory() as session:
+        account = _account(session)
+        import_rows(session, account, parse_file(_write(tmp_path)), commit=True)
+        sub_id = session.scalar(select(Category.id).where(Category.name == "Supermercado"))
+        other_ids = session.scalars(
+            select(Category.id).where(Category.parent_id.is_not(None), Category.id != sub_id)
+        ).all()
+    page = client.get(f"/transactions?not={sub_id}").text
+    assert "3 transactions" in page  # uncategorised lines stay in
+    assert "All except Supermercado" in page
+    both = "&".join(f"category={i}" for i in [sub_id, *other_ids])
+    assert "5 transactions" in client.get(f"/transactions?{both}").text
+    paged = client.get(f"/transactions?not={sub_id}&q=x").text
+    assert "No transactions found" in paged
 
 
 def test_old_expenses_url_redirects(client):
