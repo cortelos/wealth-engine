@@ -143,3 +143,77 @@ def test_kept_deposit_becomes_rent_on_the_end_date(client):
         txs = session.scalars(select(Transaction).where(Transaction.account_id == conta_id)).all()
         assert not any((t.transfer_id or "").startswith(rents.PREFIX) for t in txs)
         assert sum(t.amount for t in txs) == 210000 + 35000 + 70000 + 57000 + 70000
+
+
+def test_a_second_contract_without_words_leaves_the_others_lines(client):
+    conta_id, house_id, _ = _setup(client)
+    _new_lease(client, house_id)
+    garage = _new_lease(
+        client,
+        house_id,
+        tenant="Garagem",
+        rent="36",
+        deposit_amount="",
+        payer_words="",
+        first_payment="",
+        start="2026-05-01",
+    )
+    with client.app.state.session_factory() as session:
+        links = session.scalars(select(LeasePayment).where(LeasePayment.lease_id == garage)).all()
+        texts = {link.transaction.description for link in links}
+        assert not any("JOAO SILVA" in (t or "") for t in texts)
+
+
+def test_months_paid_without_a_bank_line(client):
+    conta_id, house_id, _ = _setup(client)
+    garage = _new_lease(
+        client,
+        house_id,
+        tenant="Garagem",
+        rent="36",
+        deposit_amount="",
+        payer_words="filipa",
+        first_payment="",
+        start="2026-01-01",
+    )
+    client.post(f"/rents/{garage}/paid-until", data={"month": "2026-12", "note": "dinheiro"})
+    with client.app.state.session_factory() as session:
+        st = rents.status(session, session.get(Lease, garage), today=date(2026, 12, 21))
+        by_month = {m.month: m for m in st.months}
+        assert all(by_month[f"2026-{n:02d}"].state == rents.PAID for n in range(1, 13))
+        assert by_month["2026-03"].by_hand and by_month["2026-03"].difference == 0
+        assert by_month["2027-01"].state != rents.PAID
+    client.post(f"/rents/{garage}/month", data={"month": "2026-12"})  # undo one
+    with client.app.state.session_factory() as session:
+        st = rents.status(session, session.get(Lease, garage), today=date(2026, 12, 21))
+        assert {m.month: m.state for m in st.months}["2026-12"] == rents.LATE
+
+
+def test_cash_lines_go_by_their_notes(client):
+    conta_id, house_id, renda_id = _setup(client)
+    _new_lease(client, house_id)
+    garage = _new_lease(
+        client,
+        house_id,
+        tenant="Garagem",
+        rent="36",
+        deposit_amount="",
+        payer_words="filipa",
+        first_payment="",
+        start="2026-09-01",
+    )
+    for month in ("09", "10"):
+        client.post(
+            "/transactions/new",
+            data={
+                "account_id": conta_id,
+                "date": f"2026-{month}-01",
+                "amount": "36",
+                "category_id": renda_id,
+                "property_id": house_id,
+                "notes": "Garagem Filipa (dinheiro)",
+            },
+        )
+    with client.app.state.session_factory() as session:
+        links = session.scalars(select(LeasePayment).where(LeasePayment.lease_id == garage)).all()
+        assert sorted(p.slot for p in links) == ["2026-09", "2026-10"]

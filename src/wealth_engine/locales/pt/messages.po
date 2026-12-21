@@ -386,6 +386,9 @@ msgstr "Indique um mês depois do início e a nova renda."
 msgid "Pick a line and what it paid."
 msgstr "Escolha uma linha e o que pagou."
 
+msgid "Pick a month."
+msgstr "Escolha um mês."
+
 msgid "Check the amount kept."
 msgstr "Verifique o valor retido."
 
@@ -2016,6 +2019,9 @@ msgstr "Palavras que aparecem nas transferências deste inquilino. Deixe vazio p
 msgid "Recent rent lines of this house:"
 msgstr "Linhas de renda recentes desta casa:"
 
+msgid "paid, no bank line"
+msgstr "pago, sem linha do banco"
+
 msgid "paid"
 msgstr "pago"
 
@@ -2074,11 +2080,32 @@ msgstr "Nota"
 msgid "Mark not owed"
 msgstr "Marcar como não devido"
 
+msgid "Paid, no bank line"
+msgstr "Pago, sem linha do banco"
+
+msgid "e.g. cash"
+msgstr "p. ex. dinheiro"
+
+msgid "Mark paid"
+msgstr "Marcar como pago"
+
+msgid "Not paid after all"
+msgstr "Afinal não está pago"
+
 msgid "Owed after all"
 msgstr "Afinal é devido"
 
 msgid "No month is due yet."
 msgstr "Ainda não há meses a pagar."
+
+msgid "Mark every unpaid month up to"
+msgstr "Marcar todos os meses por pagar até"
+
+msgid "as paid without a bank line"
+msgstr "como pagos sem linha do banco"
+
+msgid "For months paid in cash or before you used the app. They count as paid here, but add no money to your accounts or income."
+msgstr "Para meses pagos em dinheiro ou antes de usar a app. Contam como pagos aqui, mas não somam dinheiro às contas nem aos rendimentos."
 
 msgid "Rent lines not counted for any month"
 msgstr "Linhas de renda que não contam para nenhum mês"

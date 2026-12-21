@@ -3,7 +3,8 @@
 {% block title %}{{ lease.house.name }} · {{ lease.tenant }} · {{ app_name }}{% endblock %}
 
 {% macro state_label(m) -%}
-{%- if m.state == "paid" -%}✓ {{ _("paid") }}
+{%- if m.state == "paid" and m.by_hand -%}✓ {{ _("paid, no bank line") }}
+{%- elif m.state == "paid" -%}✓ {{ _("paid") }}
 {%- elif m.state == "not_owed" -%}— {{ _("not owed") }}
 {%- elif m.state == "late" -%}! {{ ngettext("%(num)s day late", "%(num)s days late", m.days_late) }}
 {%- else -%}· {{ _("due %(date)s", date=m.due | dt("%d %b")) }}
@@ -56,6 +57,15 @@
             <button type="submit" class="small-button">{{ _("Mark not owed") }}</button>
           </form>
         </details>
+        <details class="mark-month"><summary>{{ _("Paid, no bank line") }}</summary>
+          <form method="post" action="/rents/{{ lease.id }}/month">
+            <input type="hidden" name="month" value="{{ m.month }}"><input type="hidden" name="mark" value="paid">
+            <input name="note" placeholder="{{ _("e.g. cash") }}" aria-label="{{ _("Note") }}">
+            <button type="submit" class="small-button">{{ _("Mark paid") }}</button>
+          </form>
+        </details>
+        {% elif m.by_hand %}
+        <form method="post" action="/rents/{{ lease.id }}/month" class="inline"><input type="hidden" name="month" value="{{ m.month }}"><button class="link-button" type="submit">{{ _("Not paid after all") }}</button></form>
         {% elif m.state == "not_owed" %}
         <form method="post" action="/rents/{{ lease.id }}/month" class="inline"><input type="hidden" name="month" value="{{ m.month }}"><button class="link-button" type="submit">{{ _("Owed after all") }}</button></form>
         {% endif %}
@@ -66,6 +76,17 @@
   {% endfor %}
   </tbody>
 </table>
+
+{% if st.late or st.next_due %}
+<form method="post" action="/rents/{{ lease.id }}/paid-until" class="inline-row paid-until">
+  <span>{{ _("Mark every unpaid month up to") }}</span>
+  <input type="month" name="month" required aria-label="{{ _("Month") }}">
+  <span>{{ _("as paid without a bank line") }}</span>
+  <input name="note" placeholder="{{ _("e.g. cash") }}" aria-label="{{ _("Note") }}">
+  <button type="submit" class="secondary">{{ _("Mark paid") }}</button>
+</form>
+<p class="muted small">{{ _("For months paid in cash or before you used the app. They count as paid here, but add no money to your accounts or income.") }}</p>
+{% endif %}
 
 {% if st.unmatched %}
 <h3>{{ _("Rent lines not counted for any month") }}</h3>

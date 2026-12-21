@@ -68,7 +68,8 @@ class LeaseRent(Base):
 
 
 class LeaseMonth(Base):
-    """A month you marked: not owed (free month, agreed vacancy), with a note."""
+    """A month you marked: not owed (free month, agreed vacancy), or paid without a bank
+    line (cash, before you used the app), with a note."""
 
     __tablename__ = "lease_months"
 
@@ -76,6 +77,7 @@ class LeaseMonth(Base):
     lease_id: Mapped[int] = mapped_column(ForeignKey("leases.id", ondelete="CASCADE"))
     month: Mapped[str] = mapped_column(String(7))
     not_owed: Mapped[bool] = mapped_column(Boolean, default=True)
+    paid_by_hand: Mapped[bool] = mapped_column(Boolean, default=False)  # paid, no bank line
     note: Mapped[str | None] = mapped_column(Text)
 
     lease: Mapped[Lease] = relationship(back_populates="months")

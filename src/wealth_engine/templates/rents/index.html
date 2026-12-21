@@ -5,6 +5,7 @@
 {% macro cell(st, month) -%}
 {%- set m = (st.months | selectattr("month", "equalto", month) | first) -%}
 {%- if not m -%}<td class="rent-cell rent-none"></td>
+{%- elif m.state == "paid" and m.by_hand -%}<td class="rent-cell rent-paid" title="{{ month | month }}: {{ _('paid, no bank line') }}{% if m.note %} · {{ m.note }}{% endif %}">✓</td>
 {%- elif m.state == "paid" -%}<td class="rent-cell rent-paid" title="{{ month | month }}: {% for p in m.payments %}{{ p.transaction.date | dt('%d %b') }} · {{ p.amount | money }} {% endfor %}">✓{% if m.difference %}<small>{{ (m.difference / 100) | round | int }}</small>{% endif %}</td>
 {%- elif m.state == "not_owed" -%}<td class="rent-cell rent-not_owed" title="{{ month | month }}: {{ _('not owed') }}{% if m.note %} · {{ m.note }}{% endif %}">—</td>
 {%- elif m.state == "late" -%}<td class="rent-cell rent-late" title="{{ month | month }}: {{ ngettext('%(num)s day late', '%(num)s days late', m.days_late) }}">!</td>

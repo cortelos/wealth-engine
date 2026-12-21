@@ -107,11 +107,17 @@ def _words(lease: Lease) -> list[str]:
     return normalise(lease.payer_words or "").split()
 
 
-def _is_mine(lease: Lease, tx: Transaction) -> bool:
+def _is_mine(lease: Lease, tx: Transaction, others: list[list[str]] = ()) -> bool:
+    """A line is this contract's when it has its payer words; a line without bank text (or
+    a contract without words) goes by the house, unless another contract's words are in it."""
     words = _words(lease)
-    if words and tx.description:  # old lines without bank text: by house only
-        text = normalise(tx.description)
+    # lines you typed in have no bank text: their notes count instead
+    raw = tx.description or (tx.notes if tx.source == "manual" else None)
+    text = normalise(raw or "")
+    if words and raw:  # old lines without bank text: by house only
         return all(w in text for w in words)
+    if text and any(o and all(w in text for w in o) for o in others):
+        return False  # another contract of the house names this payer
     return tx.property_id == lease.property_id
 
 
@@ -132,7 +138,13 @@ def candidates(session: Session, lease: Lease, money_in: bool = True) -> list[Tr
     if lease.end:
         stmt = stmt.where(Transaction.date <= lease.end + AFTER_END)
     lines = session.scalars(stmt.order_by(Transaction.date, Transaction.id)).all()
-    return [t for t in lines if _is_mine(lease, t) and not (t.notes or "").startswith(KEPT)]
+    others = [
+        normalise(o.payer_words or "").split()
+        for o in session.scalars(
+            select(Lease).where(Lease.property_id == lease.property_id, Lease.id != lease.id)
+        )
+    ]
+    return [t for t in lines if _is_mine(lease, t, others) and not (t.notes or "").startswith(KEPT)]
 
 
 def _taken_elsewhere(session: Session, lease: Lease) -> set[int]:
@@ -227,7 +239,7 @@ def match(session: Session, lease: Lease, today: date | None = None) -> None:
     _fill_deposit(session, lease, lines)
     _match_return(session, lease, taken)
     linked = {p.transaction_id for p in lease.links}
-    not_owed = {m.month for m in lease.months if m.not_owed}
+    not_owed = {m.month for m in lease.months if m.not_owed or m.paid_by_hand}
     paid = {p.slot for p in lease.links}
     months = owed_months(lease, max(today, *(t.date for t in lines)) if lines else today)
     open_months = [m for m in months if m not in not_owed and m not in paid]
@@ -323,16 +335,37 @@ def count_again(session: Session, lease: Lease, payment: LeasePayment) -> None:
         session.expire(lease, ["links"])
 
 
-def set_not_owed(session: Session, lease: Lease, month: str, on: bool, note: str | None) -> None:
+NOT_OWED_MARK, PAID_MARK = "not_owed", "paid"
+
+
+def set_mark(session: Session, lease: Lease, month: str, kind: str | None, note: str | None):
+    """Mark a month not owed, or paid without a bank line; kind None clears the mark."""
     row = next((m for m in lease.months if m.month == month), None)
-    if on:
+    if kind in (NOT_OWED_MARK, PAID_MARK):
         if row is None:
             row = LeaseMonth(month=month)
             lease.months.append(row)
-        row.not_owed, row.note = True, note or None
+        row.not_owed = kind == NOT_OWED_MARK
+        row.paid_by_hand = kind == PAID_MARK
+        row.note = note or None
     elif row is not None:
         lease.months.remove(row)
     session.flush()
+
+
+def set_not_owed(session: Session, lease: Lease, month: str, on: bool, note: str | None) -> None:
+    set_mark(session, lease, month, NOT_OWED_MARK if on else None, note)
+
+
+def paid_until(session: Session, lease: Lease, last: str, note: str | None) -> int:
+    """Mark every unpaid month up to `last` as paid without a bank line. Returns how many."""
+    st = status(session, lease)
+    count = 0
+    for m in st.months:
+        if m.month <= last and m.state in (DUE, LATE):
+            set_mark(session, lease, m.month, PAID_MARK, note)
+            count += 1
+    return count
 
 
 # ---- what the pages show ---------------------------------------------------------------
@@ -348,6 +381,7 @@ class MonthStatus:
     paid: int = 0  # money linked to it
     payments: list[LeasePayment] = field(default_factory=list)
     note: str | None = None
+    by_hand: bool = False  # paid without a bank line
 
     @property
     def difference(self) -> int:
@@ -420,7 +454,7 @@ def status(session: Session, lease: Lease, today: date | None = None) -> Status:
         due = due_date(lease, key)
         pays = by_slot.get(key, [])
         mark = marks.get(key)
-        if pays:
+        if pays or (mark and mark.paid_by_hand):
             state, late = PAID, 0
         elif mark and mark.not_owed:
             state, late = NOT_OWED, 0
@@ -437,9 +471,10 @@ def status(session: Session, lease: Lease, today: date | None = None) -> Status:
                 lease.rent_for(key),
                 state,
                 late,
-                sum(p.amount for p in pays),
+                sum(p.amount for p in pays) if pays else lease.rent_for(key),
                 pays,
                 mark.note if mark else None,
+                bool(mark and mark.paid_by_hand and not pays),
             )
         )
     deposit = Deposit(

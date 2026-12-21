@@ -318,9 +318,22 @@ async def mark_month(request: Request, lease_id: int):
     with request.app.state.session_factory() as session:
         lease = _load(session, lease_id)
         month = str(form.get("month", ""))[:7]
-        rents.set_not_owed(
-            session, lease, month, form.get("not_owed") == "1", str(form.get("note", "")).strip()
-        )
+        kind = str(form.get("mark") or ("not_owed" if form.get("not_owed") == "1" else ""))
+        rents.set_mark(session, lease, month, kind or None, str(form.get("note", "")).strip())
+        rents.match(session, lease)
+        session.commit()
+        return RedirectResponse(f"/rents/{lease.id}#months", status_code=303)
+
+
+@router.post("/{lease_id}/paid-until")
+async def mark_paid_until(request: Request, lease_id: int):
+    form = await request.form()
+    with request.app.state.session_factory() as session:
+        lease = _load(session, lease_id)
+        last = str(form.get("month", ""))[:7]
+        if len(last) != 7:
+            return _detail(request, session, lease, [_("Pick a month.")], 400)
+        rents.paid_until(session, lease, last, str(form.get("note", "")).strip() or None)
         rents.match(session, lease)
         session.commit()
         return RedirectResponse(f"/rents/{lease.id}#months", status_code=303)
