@@ -25,6 +25,7 @@ from wealth_engine.services.accounts import (
     value_only_flows,
 )
 from wealth_engine.services.investments import book, build_book, cents, load_trades
+from wealth_engine.services.smooth import between, house_points
 
 CLASSES = [
     ("real_estate", L_("Real estate")),
@@ -608,7 +609,7 @@ def _house_at(acc, snaps, lines, m: date, started: bool) -> tuple[int, int]:
     d = acc.property_details
     if d and d.sold_on and d.sold_on <= m:
         return 0, 0
-    v = _last_before(snaps, m)
+    v = between(house_points(acc, snaps), m)  # chart: a straight line between the values entered
     if v is None:
         v = acc.opening_balance if started else 0
     if d is None or d.purchase_price is None:

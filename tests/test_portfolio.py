@@ -215,3 +215,13 @@ def test_break_even_uses_own_money():
     assert row.recovered_pct == 100 and row.to_recover == 0 and row.years_to_recover is None
     row.income = {2025: 1500000}
     assert row.to_recover == 1500000 and row.years_to_recover == 1
+
+
+def test_house_values_read_as_a_straight_line_in_charts():
+    from wealth_engine.services.smooth import between
+
+    pts = [(date(2025, 1, 1), 100), (date(2026, 1, 1), 200)]
+    assert between(pts, date(2024, 12, 31)) is None
+    assert between(pts, date(2025, 1, 1)) == 100
+    assert between(pts, date(2025, 7, 2)) == 150
+    assert between(pts, date(2027, 1, 1)) == 200

@@ -15,6 +15,7 @@ from wealth_engine.services.categories import INCOME as INCOME_ROLE
 from wealth_engine.services.categories import REAL_ESTATE, role_of
 from wealth_engine.services.investments import load_trades
 from wealth_engine.services.portfolio import _last_before, _month_ends, _trades_at
+from wealth_engine.services.smooth import between, house_points
 from wealth_engine.services.spending import DAILY_TYPES
 
 
@@ -79,7 +80,9 @@ class History:
         days += list(self.first_trade.values())
         return min(days, default=None)
 
-    def position(self, day: date) -> Position:
+    def position(self, day: date, smooth: bool = False) -> Position:
+        """smooth: houses read on a straight line between their entered values (charts only;
+        card values keep the latest value entered)."""
         net = debts = 0
         missing: list[Account] = []
         values: dict[int, int] = {}
@@ -106,7 +109,10 @@ class History:
                 else:
                     value = (acc.opening_balance if started else 0) + self._tx_total(acc.id, day)
             else:
-                value = _last_before(snaps, day)
+                if smooth and acc.type == "real_estate":
+                    value = between(house_points(acc, snaps), day)
+                else:
+                    value = _last_before(snaps, day)
                 if value is None:
                     value = acc.opening_balance if started else 0
             net += value
@@ -141,7 +147,7 @@ def monthly_positions(history: History, today: date) -> dict:
         return {"months": [], "net_worth": [], "debts": []}
     months = _month_ends(first, today)
     months[-1] = today  # this month: as of today
-    points = [history.position(m) for m in months]
+    points = [history.position(m, smooth=True) for m in months]
     return {
         "months": [m.strftime("%Y-%m") for m in months],
         "net_worth": [p.net_worth for p in points],
