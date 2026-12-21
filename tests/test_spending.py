@@ -154,10 +154,10 @@ def test_income_and_expense_pies():
 
     inc = {s["label"]: s["value"] for s in income_slices(summary)}
     assert inc == {
-        "Ordenado André": 500000,
+        "Ordenado Andre": 500000,
         "Ordenado Natalina": 200000,
-        "Imobiliário": 120000,
-        "Heranças": 40000,
+        "Imobiliario": 120000,
+        "Herenças": 40000,
         "Others": 1000,
     }
     exp = expense_slices(summary)

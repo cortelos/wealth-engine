@@ -1,0 +1,5 @@
+<h1>{{ _("Settings") }}</h1>
+<nav class="tabs" aria-label="{{ _("Settings") }}">
+  <a href="/settings/categories"{% if tab == "categories" %} aria-current="page"{% endif %}>{{ _("Categories") }}</a>
+  <a href="/backups"{% if tab == "backups" %} aria-current="page"{% endif %}>{{ _("Backups") }}</a>
+</nav>

@@ -10,6 +10,7 @@ from wealth_engine.i18n import _
 from wealth_engine.models import Account, Category
 from wealth_engine.models.accounts import ACCOUNT_TYPE_LABELS
 from wealth_engine.routes.templating import base_context, templates
+from wealth_engine.services.categories import roles as category_roles
 from wealth_engine.services.spending import (
     DAILY_TYPES,
     SpendingFilters,
@@ -93,6 +94,7 @@ def spending_page(request: Request):
             select(Account).where(Account.type != "real_estate").order_by(Account.name)
         ).all()
         summary = spending_summary(session, f)
+        roles = category_roles(session)
         # the same 12 months a year earlier, for the trend on the cards
         prev = SpendingFilters(**f.__dict__)
         prev.date_from = _add_months(period_start, -12)
@@ -137,7 +139,10 @@ def spending_page(request: Request):
         context = base_context(request, "spending") | {
             "summary": summary,
             "series": series,
-            "pies": {"income": income_slices(summary), "expenses": expense_slices(summary)},
+            "pies": {
+                "income": income_slices(summary, roles),
+                "expenses": expense_slices(summary, roles=roles),
+            },
             "current_month": date.today().strftime("%Y-%m"),
             "latest": series[-1] if series else None,
             "period_from": f.date_from,

@@ -3,7 +3,7 @@
 {% block title %}{{ _("Restore a backup") }} · {{ app_name }}{% endblock %}
 
 {% block content %}
-<nav aria-label="{{ _("breadcrumb") }}"><ul><li><a href="/backups">{{ _("Backups") }}</a></li><li>{{ _("Restore") }}</li></ul></nav>
+<nav aria-label="{{ _("breadcrumb") }}"><ul><li><a href="/settings">{{ _("Settings") }}</a></li><li><a href="/backups">{{ _("Backups") }}</a></li><li>{{ _("Restore") }}</li></ul></nav>
 <h1>{{ _("Restore a backup") }}</h1>
 <p>{{ _("Copy") }}: <strong>{{ name }}</strong>{% if created %} ({{ created | dt("%d %b %Y") }} {{ created.strftime("%H:%M") }}){% endif %}</p>
 

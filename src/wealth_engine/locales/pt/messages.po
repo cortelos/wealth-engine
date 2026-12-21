@@ -133,6 +133,9 @@ msgstr "Antes de uma atualização"
 msgid "Before a restore"
 msgstr "Antes de um restauro"
 
+msgid "Before a category change"
+msgstr "Antes de uma alteração de categorias"
+
 msgid "Backup made and checked."
 msgstr "Cópia feita e verificada."
 
@@ -343,6 +346,26 @@ msgstr "Por atualizar"
 msgid "The 10 accounts and prices of what you hold that most need updating, with how long ago each was last updated. Green: within 35 days; yellow: 36–60 days (a month missed); red: older. Houses are left out. A Backup row appears when the last backup is more than 2 days old."
 msgstr "As 10 contas e preços do que detém que mais precisam de atualização, com há quanto tempo foi cada uma atualizada. Verde: até 35 dias; amarelo: 36–60 dias (falhou um mês); vermelho: mais antigo. Os imóveis ficam de fora. Aparece uma linha Cópia de segurança quando a última cópia tem mais de 2 dias."
 
+#, python-format
+msgid "Created %(name)s."
+msgstr "Criada %(name)s."
+
+#, python-format
+msgid "Renamed to %(name)s."
+msgstr "Renomeada para %(name)s."
+
+#, python-format
+msgid "Moved %(name)s."
+msgstr "Movida %(name)s."
+
+#, python-format
+msgid "Deleted %(name)s."
+msgstr "Apagada %(name)s."
+
+#, python-format
+msgid "%(group)s already has %(name)s. To join them, use Delete below and move its transactions to %(target)s."
+msgstr "%(group)s já tem %(name)s. Para as juntar, use Apagar abaixo e mova os movimentos para %(target)s."
+
 msgid "Not linked to a house"
 msgstr "Sem imóvel associado"
 
@@ -437,6 +460,9 @@ msgstr "Gastos"
 msgid "Import"
 msgstr "Importar"
 
+msgid "Settings"
+msgstr "Definições"
+
 msgid "There is no database to back up yet."
 msgstr "Ainda não há base de dados para copiar."
 
@@ -451,6 +477,54 @@ msgstr "Este ficheiro não é uma base de dados do Wealth Engine."
 
 msgid "This copy comes from a newer version of the app. Update the app first."
 msgstr "Esta cópia vem de uma versão mais recente da app. Atualize primeiro a app."
+
+msgid "mortgage split, Portfolio"
+msgstr "divisão do crédito, Portefólio"
+
+msgid "mortgage split, Portfolio net rent"
+msgstr "divisão do crédito, renda líquida no Portefólio"
+
+msgid "Portfolio (money put into a house)"
+msgstr "Portefólio (dinheiro investido numa casa)"
+
+msgid "Spending income chart"
+msgstr "gráfico de rendimentos em Gastos"
+
+msgid "Real estate slice on Home and Spending"
+msgstr "fatia Imobiliário no Início e em Gastos"
+
+msgid "income on Home and Spending"
+msgstr "rendimentos no Início e em Gastos"
+
+msgid "Give it a name."
+msgstr "Dê-lhe um nome."
+
+msgid "That name is too long."
+msgstr "Esse nome é demasiado longo."
+
+msgid "Pick a main category."
+msgstr "Escolha uma categoria principal."
+
+msgid "There is already a category with that name there."
+msgstr "Já existe uma categoria com esse nome aí."
+
+msgid "Only sub-categories can be moved."
+msgstr "Só as subcategorias podem ser movidas."
+
+msgid "The app relies on this category, so it can't be deleted."
+msgstr "A app depende desta categoria, por isso não pode ser apagada."
+
+msgid "Pick where its transactions should go."
+msgstr "Escolha para onde vão os movimentos."
+
+msgid "Pick a sub-category to move them to."
+msgstr "Escolha uma subcategoria para onde os mover."
+
+msgid "Pick a main category to move them to."
+msgstr "Escolha uma categoria principal para onde os mover."
+
+msgid "Move its sub-categories to another main category first."
+msgstr "Mova primeiro as subcategorias para outra categoria principal."
 
 #, python-format
 msgid "%(asset)s price"
@@ -1806,6 +1880,102 @@ msgstr "Realizado por ano"
 
 msgid "P/L comes from sales of gold and crypto (oldest purchases first), the gain share of cash-outs from brokers and PPRs, and property sales."
 msgstr "As mais-valias vêm das vendas de ouro e cripto (as compras mais antigas primeiro), da parte de ganho dos levantamentos de corretoras e PPR e das vendas de imóveis."
+
+msgid "Categories"
+msgstr "Categorias"
+
+msgid "New category name"
+msgstr "Nome da nova categoria"
+
+msgid "Where"
+msgstr "Onde"
+
+msgid "As a main category"
+msgstr "Como categoria principal"
+
+#, python-format
+msgid "Under %(group)s"
+msgstr "Em %(group)s"
+
+msgid "Find a category…"
+msgstr "Procurar categoria…"
+
+msgid "Find a category"
+msgstr "Procurar categoria"
+
+msgid "Latest"
+msgstr "Último"
+
+#, python-format
+msgid "used by: %(what)s"
+msgstr "usada em: %(what)s"
+
+#, python-format
+msgid "%(num)s row waiting in an import"
+msgid_plural "%(num)s rows waiting in an import"
+msgstr[0] "%(num)s linha por importar"
+msgstr[1] "%(num)s linhas por importar"
+
+msgid "🔒 The app relies on these categories. You can rename them safely. The last one of each kind can't be deleted."
+msgstr "🔒 A app depende destas categorias. Pode mudar-lhes o nome sem problema. A última de cada tipo não pode ser apagada."
+
+msgid "Renaming it is safe: the app finds it by what it's for, not by its name."
+msgstr "Mudar o nome é seguro: a app encontra-a pela função, não pelo nome."
+
+#, python-format
+msgid "%(num)s transaction"
+msgid_plural "%(num)s transactions"
+msgstr[0] "%(num)s movimento"
+msgstr[1] "%(num)s movimentos"
+
+#, python-format
+msgid "%(num)s import rule"
+msgid_plural "%(num)s import rules"
+msgstr[0] "%(num)s regra de importação"
+msgstr[1] "%(num)s regras de importação"
+
+#, python-format
+msgid "%(num)s sub-category"
+msgid_plural "%(num)s sub-categories"
+msgstr[0] "%(num)s subcategoria"
+msgstr[1] "%(num)s subcategorias"
+
+msgid "Rename"
+msgstr "Mudar o nome"
+
+msgid "Old transactions, rules and charts follow the new name."
+msgstr "Os movimentos antigos, as regras e os gráficos passam a usar o novo nome."
+
+msgid "Move to another main category"
+msgstr "Mover para outra categoria principal"
+
+msgid "Main category"
+msgstr "Categoria principal"
+
+msgid "Its transactions go with it."
+msgstr "Os movimentos vão com ela."
+
+msgid "Move its transactions, rules and waiting import rows to"
+msgstr "Mover os movimentos, regras e linhas por importar para"
+
+msgid "Picking another category joins the two. A backup is made first."
+msgstr "Escolher outra categoria junta as duas. É feita uma cópia de segurança antes."
+
+msgid "Nothing uses it."
+msgstr "Nada a usa."
+
+msgid "Move its sub-categories and transactions to"
+msgstr "Mover as subcategorias e os movimentos para"
+
+msgid "Pick a main category"
+msgstr "Escolha uma categoria principal"
+
+msgid "A sub-category with the same name there is joined with this one's. A backup is made first."
+msgstr "Uma subcategoria com o mesmo nome lá é juntada com esta. É feita uma cópia de segurança antes."
+
+#, python-format
+msgid "Delete %(name)s"
+msgstr "Apagar %(name)s"
 
 msgid "What does this show?"
 msgstr "O que mostra isto?"

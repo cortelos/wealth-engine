@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 
 from wealth_engine.i18n import _
 from wealth_engine.models import Account, Category, Transaction
-from wealth_engine.services.properties import normalise
+from wealth_engine.services import categories as cats
 
 DAILY_TYPES = ["current", "cash", "credit_card"]
 
@@ -198,52 +198,55 @@ def rolling_twelve_months(session: Session, f: SpendingFilters) -> list[dict]:
     return out
 
 
-INCOME_SLICES = [  # (label, match on group name, match on sub-category name)
-    ("Ordenado André", None, "ordenado andre"),
-    ("Ordenado Natalina", None, "ordenado natalina"),
-    ("Imobiliário", ("imobiliario",), None),
-    ("Heranças", ("herancas", "herencas"), None),  # your category is spelled "Herenças"
-]
+def _role(line: Line, is_group: bool, roles: dict[int, str] | None) -> str | None:
+    found = (roles or {}).get(line.category_id) if line.category_id is not None else None
+    return found or cats.role_by_name(line.name, is_group)
 
 
-def income_slices(summary: Summary) -> list[dict]:
+def income_slices(summary: Summary, roles: dict[int, str] | None = None) -> list[dict]:
     """Income of the period for the pie: named slices plus "Others".
 
-    Only sub-categories whose money in/out nets positive count (that is what the table
-    shows as income).
+    Each salary sub-category is a slice, and so are the real estate and inheritance groups
+    (labelled with their own names). Only sub-categories whose money in/out nets positive
+    count (that is what the table shows as income).
     """
-    totals = {label: 0 for label, _, _ in INCOME_SLICES}
+    salaries: dict[str, int] = {}
+    groups: dict[str, dict[str, int]] = {cats.REAL_ESTATE: {}, cats.INHERITANCE: {}}
     others = 0
     for group in summary.groups:
+        group_role = _role(group, True, roles)
         for leaf in group.children or [group]:
             if leaf.income <= 0:
                 continue
-            for label, group_name, sub_name in INCOME_SLICES:
-                if (group_name and normalise(group.name) in group_name) or (
-                    sub_name and normalise(leaf.name) == sub_name
-                ):
-                    totals[label] += leaf.income
-                    break
+            if leaf is not group and _role(leaf, False, roles) == cats.SALARY:
+                salaries[leaf.name] = salaries.get(leaf.name, 0) + leaf.income
+            elif group_role in groups:
+                bucket = groups[group_role]
+                bucket[group.name] = bucket.get(group.name, 0) + leaf.income
             else:
                 others += leaf.income
-    slices = [{"label": k, "value": v} for k, v in totals.items() if v > 0]
+    slices = [{"label": k, "value": v} for k, v in salaries.items()]
+    for bucket in groups.values():
+        slices += [{"label": k, "value": v} for k, v in bucket.items()]
     if others > 0:
         slices.append({"label": "Others", "value": others, "other": True})
     return slices
 
 
 # Whole groups that belong to the income chart, so they stay out of the expenses chart.
-# Imobiliario stays in: its costs (condomínio, mortgages, IMI…) are real expenses.
-INCOME_GROUPS = {"herancas", "herencas", "rendimento", "rendimentos"}
+# Real estate stays in: its costs (condomínio, mortgages, IMI…) are real expenses.
+INCOME_ROLES = {cats.INCOME, cats.INHERITANCE}
 
 
-def expense_slices(summary: Summary, top: int = 7) -> list[dict]:
+def expense_slices(
+    summary: Summary, top: int = 7, roles: dict[int, str] | None = None
+) -> list[dict]:
     """Expenses of the period per category group (biggest first), the rest as "Others"."""
     groups = sorted(
         (
             {"label": g.name, "value": -g.expenses}
             for g in summary.groups
-            if g.expenses < 0 and normalise(g.name) not in INCOME_GROUPS
+            if g.expenses < 0 and _role(g, True, roles) not in INCOME_ROLES
         ),
         key=lambda s: -s["value"],
     )

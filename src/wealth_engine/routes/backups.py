@@ -22,6 +22,7 @@ KIND_LABELS = {
     backup.REGULAR: N_("Regular"),
     backup.BEFORE_UPGRADE: N_("Before an upgrade"),
     backup.BEFORE_RESTORE: N_("Before a restore"),
+    backup.BEFORE_CHANGE: N_("Before a category change"),
 }
 
 
@@ -43,7 +44,7 @@ def _page(request: Request, message: str | None = None, error: str | None = None
     settings = _settings(request)
     drive = backup.drive_dir(settings)
     context = {
-        **base_context(request, "backups"),
+        **base_context(request, "settings"),
         "backups": backup.list_backups(settings),
         "last_ok": backup.last_ok(settings),
         "problem": backup.problem(settings),
@@ -88,7 +89,7 @@ def _confirm(request: Request, path: Path, name: str, action: str, created=None)
     except backup.BackupError as exc:
         return _page(request, error=gettext(str(exc)), status=422)
     context = {
-        **base_context(request, "backups"),
+        **base_context(request, "settings"),
         "name": name,
         "created": created,
         "action": action,

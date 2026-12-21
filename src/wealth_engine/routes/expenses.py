@@ -69,7 +69,9 @@ def transactions_page(
             filters.append(Transaction.account_id == account)
         if group:
             filters.append(or_(Category.id == group, Category.parent_id == group))
-        if chosen:
+        if "none" in params.getlist("category"):  # lines with no category (Settings links here)
+            filters.append(Transaction.category_id.is_(None))
+        elif chosen:
             filters.append(Category.id.in_(chosen))
         elif excluded:
             filters.append(

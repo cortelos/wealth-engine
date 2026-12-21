@@ -123,6 +123,7 @@ NAV_ITEMS = [
     ("transactions", N_("Transactions"), "/transactions"),
     ("spending", N_("Spending"), "/spending"),
     ("imports", N_("Import"), "/imports"),
+    ("settings", N_("Settings"), "/settings"),
 ]
 
 

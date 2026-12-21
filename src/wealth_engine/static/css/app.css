@@ -373,3 +373,15 @@ table.freshness td:nth-child(2) { white-space: normal; width: 100%; }
 .balance-check table.compact { width: auto; margin: 0 0 0.3rem; }
 .balance-check table.compact td { padding: 0.1rem 1.5rem 0.1rem 0; border: 0; background: none; }
 .balance-check ul { margin: 0; }
+
+/* Settings › Categories */
+.new-category { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; }
+.new-category input, .new-category select { width: auto; margin-bottom: 0; }
+#cat-filter { max-width: 20rem; }
+.categories-table .group-row th, .categories-table .group-row td { font-weight: 600; border-top: 2px solid var(--pico-muted-border-color); }
+.categories-table .sub-name { padding-left: 1.75rem; }
+.used-by { color: var(--pico-muted-color); font-weight: normal; font-size: 0.8em; }
+button.danger { color: var(--pico-del-color, #c62828); border-color: currentColor; }
+article .inline-form { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; }
+article .inline-form input, article .inline-form select { width: auto; flex: 1 1 14rem; margin-bottom: 0; }
+article .inline-form button { margin-bottom: 0; }

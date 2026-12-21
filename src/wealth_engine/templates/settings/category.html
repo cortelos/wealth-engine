@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+
+{% block title %}{{ cat.full_name }} · {{ app_name }}{% endblock %}
+
+{% block content %}
+<nav aria-label="{{ _("breadcrumb") }}"><ul><li><a href="/settings/categories">{{ _("Categories") }}</a></li><li>{{ cat.full_name }}</li></ul></nav>
+<h1>{{ cat.full_name }}</h1>
+{% if used_by %}<p class="used-by">🔒 {{ _("used by: %(what)s", what=used_by) }}. {{ _("Renaming it is safe: the app finds it by what it's for, not by its name.") }}</p>{% endif %}
+{% if error %}<p class="error-box" role="alert">{{ error }}</p>{% endif %}
+
+<p class="muted">
+  {{ ngettext("%(num)s transaction", "%(num)s transactions", impact.transactions) }}
+  · {{ ngettext("%(num)s import rule", "%(num)s import rules", impact.rules) }}
+  {% if impact.pending %}· {{ ngettext("%(num)s row waiting in an import", "%(num)s rows waiting in an import", impact.pending) }}{% endif %}
+  {% if cat.parent_id is none %}· {{ ngettext("%(num)s sub-category", "%(num)s sub-categories", impact.children) }}{% endif %}
+</p>
+
+<article>
+  <header>{{ _("Rename") }}</header>
+  <form method="post" action="/settings/categories/{{ cat.id }}/rename">
+    <fieldset role="group">
+      <input name="name" value="{{ cat.name }}" required aria-label="{{ _("Name") }}">
+      <button type="submit">{{ _("Save") }}</button>
+    </fieldset>
+  </form>
+  <p class="muted small">{{ _("Old transactions, rules and charts follow the new name.") }}</p>
+</article>
+
+{% if cat.parent_id is not none %}
+<article>
+  <header>{{ _("Move to another main category") }}</header>
+  <form method="post" action="/settings/categories/{{ cat.id }}/move">
+    <fieldset role="group">
+    <select name="parent_id" required aria-label="{{ _("Main category") }}">
+      {% for g in groups %}<option value="{{ g.id }}" {% if g.id == cat.parent_id %}selected{% endif %}>{{ g.name }}</option>{% endfor %}
+    </select>
+    <button type="submit" class="secondary">{{ _("Move") }}</button>
+    </fieldset>
+  </form>
+  <p class="muted small">{{ _("Its transactions go with it.") }}</p>
+</article>
+{% endif %}
+
+<article>
+  <header>{{ _("Delete") }}</header>
+  {% if locked %}
+  <p>{{ _("The app relies on this category, so it can't be deleted.") }}</p>
+  {% else %}
+  <form method="post" action="/settings/categories/{{ cat.id }}/delete">
+    {% if cat.parent_id is not none %}
+      {% if impact.transactions or impact.rules or impact.pending %}
+      <label>{{ _("Move its transactions, rules and waiting import rows to") }}
+        <select name="target_id">
+          <option value="">{{ _("No category") }}</option>
+          {% for s in subs %}<option value="{{ s.id }}">{{ s.full_name }}</option>{% endfor %}
+        </select>
+      </label>
+      <p class="muted small">{{ _("Picking another category joins the two. A backup is made first.") }}</p>
+      {% else %}
+      <p class="muted">{{ _("Nothing uses it.") }}</p>
+      {% endif %}
+    {% else %}
+      {% if impact.children or impact.transactions or impact.rules %}
+      <label>{{ _("Move its sub-categories and transactions to") }}
+        <select name="target_id" required>
+          <option value="" disabled selected>{{ _("Pick a main category") }}</option>
+          {% for g in groups %}<option value="{{ g.id }}">{{ g.name }}</option>{% endfor %}
+        </select>
+      </label>
+      <p class="muted small">{{ _("A sub-category with the same name there is joined with this one's. A backup is made first.") }}</p>
+      {% else %}
+      <p class="muted">{{ _("Nothing uses it.") }}</p>
+      {% endif %}
+    {% endif %}
+    <button type="submit" class="secondary outline danger">{{ _("Delete %(name)s", name=cat.name) }}</button>
+  </form>
+  {% endif %}
+</article>
+{% endblock %}

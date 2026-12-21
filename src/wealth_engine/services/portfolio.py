@@ -16,7 +16,8 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
 from wealth_engine.i18n import L_, _, format_date
-from wealth_engine.models import Account, Category, Price, Side, TrackingMode, Transaction
+from wealth_engine.models import Account, Price, Side, TrackingMode, Transaction
+from wealth_engine.services import categories as cats
 from wealth_engine.services.accounts import (
     AccountBalance,
     _value_only_txs,
@@ -24,7 +25,6 @@ from wealth_engine.services.accounts import (
     value_only_flows,
 )
 from wealth_engine.services.investments import book, build_book, cents, load_trades
-from wealth_engine.services.properties import normalise
 
 CLASSES = [
     ("real_estate", L_("Real estate")),
@@ -41,8 +41,6 @@ CLASS_OF_TYPE = {
     "crypto_wallet": "crypto",
     "metals": "metals",
 }
-IMPROVEMENT_WORDS = {"manutencao"}  # category names counted as money put into a house
-LOAN_WORDS = {"prestacao"}  # mortgage installments: shown through equity, not income
 
 
 def in_portfolio(account: Account) -> bool:
@@ -121,16 +119,17 @@ def _house_lines(session: Session, ids: list[int]) -> dict[int, list[tuple[date,
     if not ids:
         return out
     rows = session.execute(
-        select(Transaction.property_id, Transaction.date, Transaction.amount, Category.name)
-        .outerjoin(Category, Transaction.category_id == Category.id)
-        .where(Transaction.property_id.in_(ids), Transaction.transfer_id.is_(None))
+        select(
+            Transaction.property_id, Transaction.date, Transaction.amount, Transaction.category_id
+        ).where(Transaction.property_id.in_(ids), Transaction.transfer_id.is_(None))
     ).all()
-    for pid, day, amount, cat in rows:
-        name = normalise(cat)
+    roles = cats.roles(session)
+    for pid, day, amount, cid in rows:
+        role = roles.get(cid)
         kind = (
             "improvement"
-            if name in IMPROVEMENT_WORDS
-            else ("loan" if name in LOAN_WORDS else "income")
+            if role == cats.IMPROVEMENT
+            else ("loan" if role == cats.INSTALLMENT else "income")
         )
         out[pid].append((day, amount, kind))
     return out

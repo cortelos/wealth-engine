@@ -28,11 +28,11 @@ from wealth_engine.models import (
     PropertyDetails,
     Transaction,
 )
-from wealth_engine.services.properties import normalise
+from wealth_engine.services import categories as cats
+from wealth_engine.services.categories import role_of
 
 PREFIX = "loan-"
-INSTALLMENT = "prestacao"
-INTEREST = "Juros crédito"
+INTEREST = cats.INTEREST_NAME
 CAPITAL_NOTE = "Capital"
 
 NEW, UPDATE, DONE, WAITING, ODD = "new", "update", "done", "waiting", "odd"
@@ -103,7 +103,7 @@ def payments(session: Session, loan_id: int | None = None) -> list[Payment]:
     wanted = {
         cid
         for cid, c in categories.items()
-        if normalise(c.name) in (INSTALLMENT, normalise(INTEREST)) and c.parent_id is not None
+        if role_of(c) in (cats.INSTALLMENT, cats.LOAN_INTEREST) and c.parent_id is not None
     }
     if not wanted:
         return []
@@ -171,14 +171,21 @@ def payments(session: Session, loan_id: int | None = None) -> list[Payment]:
 
 
 def _interest_category(session: Session, category: Category) -> Category:
-    """'Juros crédito' next to the installment's category (same parent), made if missing."""
-    if normalise(category.name) == normalise(INTEREST):
+    """The interest category next to the installment's (same parent), made if missing."""
+    if role_of(category) == cats.LOAN_INTEREST:
         return category
-    found = session.scalar(
-        select(Category).where(Category.parent_id == category.parent_id, Category.name == INTEREST)
+    found = next(
+        (
+            c
+            for c in session.scalars(
+                select(Category).where(Category.parent_id == category.parent_id)
+            )
+            if role_of(c) == cats.LOAN_INTEREST
+        ),
+        None,
     )
     if found is None:
-        found = Category(name=INTEREST, parent_id=category.parent_id)
+        found = Category(name=INTEREST, parent_id=category.parent_id, role=cats.LOAN_INTEREST)
         session.add(found)
         session.flush()
     return found

@@ -28,8 +28,11 @@ log = logging.getLogger("wealth_engine.backup")
 REGULAR = "wealth"  # automatic and "Back up now"
 BEFORE_UPGRADE = "before-upgrade"  # the last KEEP_UPGRADE are kept
 BEFORE_RESTORE = "before-restore"  # never deleted automatically
-PREFIXES = (REGULAR, BEFORE_UPGRADE, BEFORE_RESTORE)
-NAME = re.compile(r"^(wealth|before-upgrade|before-restore)-(\d{4}-\d{2}-\d{2}_\d{6})\.db$")
+BEFORE_CHANGE = "before-change"  # before deleting or merging categories; last KEEP_UPGRADE kept
+PREFIXES = (REGULAR, BEFORE_UPGRADE, BEFORE_RESTORE, BEFORE_CHANGE)
+NAME = re.compile(
+    r"^(wealth|before-upgrade|before-restore|before-change)-(\d{4}-\d{2}-\d{2}_\d{6})\.db$"
+)
 STAMP = "%Y-%m-%d_%H%M%S"
 
 KEEP_DAILY, KEEP_WEEKLY, KEEP_MONTHLY = 7, 4, 12
@@ -265,8 +268,9 @@ def to_keep(backups: list[Backup]) -> set[Path]:
             newest[key(b.created)] = b
         for period in sorted(newest, reverse=True)[:count]:
             keep.add(newest[period].path)
-    upgrades = sorted((b for b in backups if b.kind == BEFORE_UPGRADE), key=lambda b: b.created)
-    keep.update(b.path for b in upgrades[-KEEP_UPGRADE:])
+    for kind in (BEFORE_UPGRADE, BEFORE_CHANGE):
+        copies = sorted((b for b in backups if b.kind == kind), key=lambda b: b.created)
+        keep.update(b.path for b in copies[-KEEP_UPGRADE:])
     keep.update(b.path for b in backups if b.kind == BEFORE_RESTORE)
     return keep
 

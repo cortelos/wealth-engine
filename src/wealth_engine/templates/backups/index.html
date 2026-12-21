@@ -3,7 +3,7 @@
 {% block title %}{{ _("Backups") }} · {{ app_name }}{% endblock %}
 
 {% block content %}
-<h1>{{ _("Backups") }}</h1>
+{% set tab = "backups" %}{% include "settings/_tabs.html" %}
 <p class="muted">{{ _("A full copy of your data is made every day, checked, and saved to Google Drive. The last 7 daily, 4 weekly and 12 monthly copies are kept.") }}</p>
 
 {% if message %}<p class="notice" role="status">{{ message }}</p>{% endif %}

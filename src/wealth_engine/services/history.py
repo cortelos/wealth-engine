@@ -1,7 +1,6 @@
 """Balances on past dates, for "vs a year ago" comparisons and the trend charts on Home."""
 
 import bisect
-import unicodedata
 from collections import defaultdict
 from dataclasses import dataclass, field
 from datetime import date, timedelta
@@ -12,6 +11,8 @@ from sqlalchemy.orm import Session, selectinload
 
 from wealth_engine.i18n import _
 from wealth_engine.models import Account, Category, Price, Transaction
+from wealth_engine.services.categories import INCOME as INCOME_ROLE
+from wealth_engine.services.categories import REAL_ESTATE, role_of
 from wealth_engine.services.investments import load_trades
 from wealth_engine.services.portfolio import _last_before, _month_ends, _trades_at
 from wealth_engine.services.spending import DAILY_TYPES
@@ -207,14 +208,6 @@ def monthly_expenses(session: Session, today: date) -> dict:
     }
 
 
-REAL_ESTATE_GROUPS = {"imobiliario"}  # parent categories shown as one "Real estate" source
-INCOME_PARENTS = {"rendimento"}  # left out of the label: "Ordenado Andre", not "Rendimento › …"
-
-
-def _plain(text: str) -> str:
-    return unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode().lower().strip()
-
-
 def income_sources(
     session: Session,
     start: date,
@@ -251,13 +244,11 @@ def income_sources(
         cat = cats.get(cid)
         if cat is None:
             label = _("No category")
-        elif cat.parent and _plain(cat.parent.name) in REAL_ESTATE_GROUPS:
-            label = _("Real estate")
-        elif _plain(cat.name) in REAL_ESTATE_GROUPS:
+        elif role_of(cat.parent) == REAL_ESTATE or role_of(cat) == REAL_ESTATE:
             label = _("Real estate")
         elif by_group:  # main category level (e.g. "Casa", "Lazer")
             label = cat.parent.name if cat.parent else cat.name
-        elif cat.parent and _plain(cat.parent.name) not in INCOME_PARENTS:
+        elif cat.parent and role_of(cat.parent) != INCOME_ROLE:
             label = cat.full_name
         else:
             label = cat.name
