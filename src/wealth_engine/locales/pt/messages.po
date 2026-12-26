@@ -418,6 +418,33 @@ msgstr "Apagada %(name)s."
 msgid "%(group)s already has %(name)s. To join them, use Delete below and move its transactions to %(target)s."
 msgstr "%(group)s já tem %(name)s. Para as juntar, use Apagar abaixo e mova os movimentos para %(target)s."
 
+msgid "Solar panels"
+msgstr "Painéis solares"
+
+msgid "Enter the start date."
+msgstr "Indique a data de início."
+
+msgid "Enter the investment as an amount, e.g. 5.400,00."
+msgstr "Indique o investimento como um valor, p. ex. 5.400,00."
+
+msgid "Enter the month."
+msgstr "Indique o mês."
+
+msgid "Enter numbers, e.g. 466 or 0,154."
+msgstr "Indique números, p. ex. 466 ou 0,154."
+
+msgid "Set up the system first."
+msgstr "Configure primeiro o sistema."
+
+msgid "Enter the date the tariff starts."
+msgstr "Indique a data de início da tarifa."
+
+msgid "Enter numbers, e.g. 0,0945 or 55."
+msgstr "Indique números, p. ex. 0,0945 ou 55."
+
+msgid "Fill in every tariff field."
+msgstr "Preencha todos os campos da tarifa."
+
 msgid "Not linked to a house"
 msgstr "Sem imóvel associado"
 
@@ -448,6 +475,18 @@ msgstr "Esconder a tabela"
 
 msgid "Money put in"
 msgstr "Dinheiro investido"
+
+msgid "Saved so far"
+msgstr "Poupado até agora"
+
+msgid "Investment"
+msgstr "Investimento"
+
+msgid "Used yourself"
+msgstr "Autoconsumo"
+
+msgid "Sold"
+msgstr "Venda"
 
 msgid "Month"
 msgstr "Mês"
@@ -499,6 +538,9 @@ msgstr "Contas"
 
 msgid "Portfolio"
 msgstr "Portefólio"
+
+msgid "Solar"
+msgstr "Solar"
 
 msgid "Investments"
 msgstr "Investimentos"
@@ -866,9 +908,6 @@ msgstr "navegação"
 
 msgid "Archived"
 msgstr "Arquivada"
-
-msgid "Investment"
-msgstr "Investimento"
 
 msgid "Daily"
 msgstr "Dia a dia"
@@ -2421,6 +2460,140 @@ msgstr "Gráfico do Portefólio começa em"
 msgid "Applies to the value over time chart on Portfolio. Leave empty to show all history."
 msgstr "Aplica-se ao gráfico do valor ao longo do tempo no Portefólio. Deixe vazio para mostrar todo o histórico."
 
+msgid "What the panels save: energy you use yourself is worth the grid price you didn't pay, and energy you sell is worth the sale price. Only tracks the break even: no account or balance changes."
+msgstr "O que os painéis poupam: a energia que consome vale o preço da rede que não pagou, e a energia que vende vale o preço de venda. Só acompanha o ponto de equilíbrio: nenhuma conta ou saldo muda."
+
+#, python-format
+msgid "Since %(date)s"
+msgstr "Desde %(date)s"
+
+#, python-format
+msgid "%(num)s day"
+msgid_plural "%(num)s days"
+msgstr[0] "%(num)s dia"
+msgstr[1] "%(num)s dias"
+
+msgid "sold"
+msgstr "venda"
+
+msgid "Saving per year"
+msgstr "Poupança anual"
+
+msgid "per month"
+msgstr "por mês"
+
+msgid "years"
+msgstr "anos"
+
+#, python-format
+msgid "%(years)s years to go"
+msgstr "faltam %(years)s anos"
+
+msgid "Savings over time"
+msgstr "Poupança ao longo do tempo"
+
+msgid "The total saved so far against the investment (dashed). Where the line crosses the dashed one, the panels have paid for themselves."
+msgstr "O total poupado até agora face ao investimento (tracejado). Quando a linha cruza o tracejado, os painéis estão pagos."
+
+msgid "Saving per month"
+msgstr "Poupança por mês"
+
+msgid "Monthly readings"
+msgstr "Leituras mensais"
+
+msgid "kWh used"
+msgstr "kWh autoconsumo"
+
+msgid "kWh sold"
+msgstr "kWh vendidos"
+
+msgid "Price used (€/kWh)"
+msgstr "Preço autoconsumo (€/kWh)"
+
+msgid "from the tariff"
+msgstr "da tarifa"
+
+msgid "Sale price (€/kWh)"
+msgstr "Preço de venda (€/kWh)"
+
+msgid "Save month"
+msgstr "Guardar mês"
+
+msgid "Saving a month that's already there updates it. Leave the prices empty to use the tariff in force that month."
+msgstr "Guardar um mês que já existe atualiza-o. Deixe os preços vazios para usar a tarifa em vigor nesse mês."
+
+msgid "Saved"
+msgstr "Poupado"
+
+msgid "Earned"
+msgstr "Recebido"
+
+msgid "partial"
+msgstr "parcial"
+
+msgid "typed on this month"
+msgstr "escrito neste mês"
+
+msgid "price typed on that month instead of the tariff."
+msgstr "preço escrito nesse mês em vez da tarifa."
+
+msgid "Tariffs"
+msgstr "Tarifas"
+
+msgid "Price of energy you use yourself = (off-peak × off-peak share + peak × the rest) × (1 + VAT). Summer is April to October, winter November to March. Each month uses the latest tariff that started on or before it."
+msgstr "Preço da energia em autoconsumo = (vazio × rácio vazio + cheias × o resto) × (1 + IVA). Verão é de abril a outubro, inverno de novembro a março. Cada mês usa a tarifa mais recente que começou até esse mês."
+
+msgid "Off-peak"
+msgstr "Vazio"
+
+msgid "Peak"
+msgstr "Cheias"
+
+msgid "VAT"
+msgstr "IVA"
+
+msgid "Off-peak share, summer"
+msgstr "Rácio vazio, verão"
+
+msgid "Off-peak share, winter"
+msgstr "Rácio vazio, inverno"
+
+msgid "Summer price"
+msgstr "Preço verão"
+
+msgid "Winter price"
+msgstr "Preço inverno"
+
+msgid "Sale price"
+msgstr "Preço de venda"
+
+msgid "Off-peak (€/kWh)"
+msgstr "Vazio (€/kWh)"
+
+msgid "Peak (€/kWh)"
+msgstr "Cheias (€/kWh)"
+
+msgid "VAT %"
+msgstr "IVA %"
+
+msgid "Off-peak share, summer %"
+msgstr "Rácio vazio, verão %"
+
+msgid "Off-peak share, winter %"
+msgstr "Rácio vazio, inverno %"
+
+msgid "Save tariff"
+msgstr "Guardar tarifa"
+
+msgid "+ Add tariff"
+msgstr "+ Adicionar tarifa"
+
+msgid "System"
+msgstr "Sistema"
+
+msgid "Investment (€)"
+msgstr "Investimento (€)"
+
 msgid "What does this show?"
 msgstr "O que mostra isto?"
 
@@ -2653,3 +2826,9 @@ msgstr "Categoria ao longo do tempo"
 msgid "See these transactions ↗"
 msgstr "Ver estes movimentos ↗"
 
+
+msgid "Orange line, right scale: the average monthly saving of the last 12 complete months."
+msgstr "Linha laranja, escala à direita: a poupança mensal média dos últimos 12 meses completos."
+
+msgid "Monthly saving, 12-month average"
+msgstr "Poupança mensal, média 12 meses"

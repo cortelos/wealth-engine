@@ -26,6 +26,7 @@ from wealth_engine.models.investments import (
 )
 from wealth_engine.models.leases import Lease, LeaseMonth, LeasePayment, LeaseRent
 from wealth_engine.models.settings import AppSettings
+from wealth_engine.models.solar import SolarReading, SolarSystem, SolarTariff
 from wealth_engine.models.transactions import Category, PropertyRule, Transaction
 
 __all__ = [
@@ -46,6 +47,9 @@ __all__ = [
     "AppSettings",
     "BalanceSnapshot",
     "Category",
+    "SolarReading",
+    "SolarSystem",
+    "SolarTariff",
     "CategoryRule",
     "ImportBatch",
     "Institution",

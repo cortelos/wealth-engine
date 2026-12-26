@@ -408,3 +408,9 @@ tr.rent-paid .rent-state { color: #15803d; }
 .inline-row button { width: auto; margin: 0; }
 table.freshness .rent-late-text { color: #b91c1c; }
 button.link-button { background: none; border: none; padding: 0 0.2rem; margin: 0; color: var(--pico-muted-color); text-decoration: underline; cursor: pointer; font-size: 0.85rem; width: auto; }
+
+/* Solar page: compact forms in one wrapping row */
+.solar-form { display: flex; flex-wrap: wrap; gap: 0.5rem 0.75rem; align-items: flex-end; }
+.solar-form label { flex: 1 1 9rem; margin: 0; font-size: 0.85rem; }
+.solar-form input { margin: 0.2rem 0 0; }
+.solar-form button { flex: 0 0 auto; width: auto; margin: 0; }

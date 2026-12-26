@@ -1,0 +1,158 @@
+{% extends "base.html" %}
+
+{% block title %}{{ _("Solar panels") }} · {{ app_name }}{% endblock %}
+
+{% macro eur(x) -%}{{ ((x or 0) * 100) | round | int | money }}{%- endmacro %}
+{% macro eur0(x) -%}{{ ((x or 0) * 100) | round | int | money0 }}{%- endmacro %}
+{% macro price(x) -%}{% if x is not none %}{{ x | num("%.3f") }} €{% else %}<span class="muted">—</span>{% endif %}{%- endmacro %}
+{% macro inp(x, fmt="%.4f") -%}{% if x is not none %}{{ (fmt % x).rstrip("0").rstrip(".") | replace(".", ",") }}{% endif %}{%- endmacro %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>{{ system.name if system else _("Solar panels") }}</h1>
+    <p class="muted">{{ _("What the panels save: energy you use yourself is worth the grid price you didn't pay, and energy you sell is worth the sale price. Only tracks the break even: no account or balance changes.") }}</p>
+  </div>
+</div>
+
+{% if error %}<p class="error-box" role="alert">{{ error }}</p>{% endif %}
+
+{% if s %}
+<section class="cards investment-cards">
+  <article class="card">
+    <header>{{ _("Investment") }}</header>
+    <p class="card-value">{{ eur0(s.investment) }}</p>
+    <small class="muted">{{ _("Since %(date)s", date=system.start | dt) }} · {{ ngettext("%(num)s day", "%(num)s days", s.days) }}</small>
+  </article>
+  <article class="card">
+    <header>{{ _("Saved so far") }}</header>
+    <p class="card-value">{{ eur0(s.total) }}{% if s.recovered_pct is not none %} <small class="muted">({{ (s.recovered_pct) | num("%.1f") }}%)</small>{% endif %}</p>
+    <small class="muted">{{ _("Used yourself") }} {{ eur0(s.saved) }} · {{ _("sold") }} {{ eur0(s.earned) }}</small>
+  </article>
+  <article class="card">
+    <header>{{ _("Saving per year") }}</header>
+    <p class="card-value">{{ eur0(s.per_year) if s.per_year is not none else "—" }}</p>
+    <small class="muted">{% if s.per_month is not none %}{{ eur0(s.per_month) }} {{ _("per month") }}{% endif %}</small>
+  </article>
+  <article class="card">
+    <header>{{ _("Break even") }}</header>
+    <p class="card-value">{% if s.break_even_years is not none %}{{ (s.break_even_years) | num("%.2f") }} {{ _("years") }}{% else %}—{% endif %}</p>
+    <small class="muted">{% if s.break_even_date %}≈ {{ s.break_even_date | dt("%b %Y") }}{% if s.years_to_go %} · {{ _("%(years)s years to go", years=(s.years_to_go | num("%.1f"))) }}{% elif s.years_to_go == 0 %} · ✓ {{ _("paid back") }}{% endif %}{% endif %}</small>
+  </article>
+</section>
+
+{% if chart.months %}
+<section>
+  <h2>{{ _("Savings over time") }}</h2>
+  <p class="muted small">{{ _("The total saved so far against the investment (dashed). Where the line crosses the dashed one, the panels have paid for themselves.") }} {{ _("Orange line, right scale: the average monthly saving of the last 12 complete months.") }}</p>
+  <div class="chart-box"><canvas id="solar-total" aria-label="{{ _("Saved so far") }}"></canvas></div>
+  <h3>{{ _("Saving per month") }}</h3>
+  <div class="chart-box"><canvas id="solar-monthly" aria-label="{{ _("Saving per month") }}"></canvas></div>
+</section>
+<script id="solar-data" type="application/json">{{ chart | tojson }}</script>
+{% endif %}
+
+<section id="readings">
+  <h2>{{ _("Monthly readings") }}</h2>
+  <form method="post" action="/solar/readings" class="inline-form solar-form">
+    <label>{{ _("Month") }} <input type="month" name="month" value="{{ editing.month if editing else '' }}" required></label>
+    <label>{{ _("kWh used") }} <input name="used_kwh" inputmode="decimal" value="{{ inp(editing.used_kwh, '%.2f') if editing and editing.used_kwh is not none }}" required></label>
+    <label>{{ _("kWh sold") }} <input name="sold_kwh" inputmode="decimal" value="{{ inp(editing.sold_kwh, '%.2f') if editing and editing.sold_kwh is not none }}"></label>
+    <label>{{ _("Price used (€/kWh)") }} <input name="used_price" inputmode="decimal" value="{{ inp(editing.used_price) if editing }}" placeholder="{{ _("from the tariff") }}"></label>
+    <label>{{ _("Sale price (€/kWh)") }} <input name="sale_price" inputmode="decimal" value="{{ inp(editing.sale_price) if editing }}" placeholder="{{ _("from the tariff") }}"></label>
+    <button type="submit">{{ _("Save month") }}</button>
+  </form>
+  <p class="muted small">{{ _("Saving a month that's already there updates it. Leave the prices empty to use the tariff in force that month.") }}</p>
+  {% if s.rows %}
+  <div class="table-scroll">
+  <table class="striped">
+    <thead><tr>
+      <th>{{ _("Month") }}</th>
+      <th class="num">{{ _("kWh used") }}</th><th class="num">{{ _("Price") }}</th><th class="num">{{ _("Saved") }}</th>
+      <th class="num">{{ _("kWh sold") }}</th><th class="num">{{ _("Price") }}</th><th class="num">{{ _("Earned") }}</th>
+      <th class="num">{{ _("Total") }}</th><th></th>
+    </tr></thead>
+    <tbody>
+    {% for m in s.rows | reverse %}
+      <tr>
+        <td>{{ m.month | month }}{% if m.partial %} <small class="muted">({{ _("partial") }})</small>{% endif %}</td>
+        <td class="num">{{ m.reading.used_kwh | num("{:,.0f}") }}</td>
+        <td class="num">{{ price(m.used_price) }}{% if m.used_typed %} <small class="muted" title="{{ _("typed on this month") }}">*</small>{% endif %}</td>
+        <td class="num">{{ eur(m.saved) }}</td>
+        <td class="num">{{ m.reading.sold_kwh | num("{:,.0f}") }}</td>
+        <td class="num">{{ price(m.sale_price) }}{% if m.sale_typed %} <small class="muted" title="{{ _("typed on this month") }}">*</small>{% endif %}</td>
+        <td class="num">{{ eur(m.earned) }}</td>
+        <td class="num"><strong>{{ eur(m.total) }}</strong></td>
+        <td class="nowrap"><a href="/solar?edit={{ m.month }}#readings" class="small">{{ _("Edit") }}</a>
+          <form method="post" action="/solar/readings/{{ m.reading.id }}/delete" class="inline"><button type="submit" class="link-button small">{{ _("Delete") }}</button></form></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+    <tfoot><tr>
+      <th>{{ _("Total") }}</th>
+      <th class="num">{{ s.rows | sum(attribute="reading.used_kwh") | num("{:,.0f}") }}</th><th></th><th class="num">{{ eur(s.saved) }}</th>
+      <th class="num">{{ s.rows | sum(attribute="reading.sold_kwh") | num("{:,.0f}") }}</th><th></th><th class="num">{{ eur(s.earned) }}</th>
+      <th class="num">{{ eur(s.total) }}</th><th></th>
+    </tr></tfoot>
+  </table>
+  </div>
+  <p class="muted small">* {{ _("price typed on that month instead of the tariff.") }}</p>
+  {% endif %}
+</section>
+
+<section id="tariffs">
+  <h2>{{ _("Tariffs") }}</h2>
+  <p class="muted small">{{ _("Price of energy you use yourself = (off-peak × off-peak share + peak × the rest) × (1 + VAT). Summer is April to October, winter November to March. Each month uses the latest tariff that started on or before it.") }}</p>
+  {% if system.tariffs %}
+  <table class="striped">
+    <thead><tr>
+      <th>{{ _("From") }}</th><th class="num">{{ _("Off-peak") }}</th><th class="num">{{ _("Peak") }}</th><th class="num">{{ _("VAT") }}</th>
+      <th class="num">{{ _("Off-peak share, summer") }}</th><th class="num">{{ _("Off-peak share, winter") }}</th>
+      <th class="num">{{ _("Summer price") }}</th><th class="num">{{ _("Winter price") }}</th><th class="num">{{ _("Sale price") }}</th><th></th>
+    </tr></thead>
+    <tbody>
+    {% for t in system.tariffs %}
+      <tr>
+        <td>{{ t.valid_from | dt }}</td>
+        <td class="num">{{ t.offpeak | num("%.4f") }}</td><td class="num">{{ t.peak | num("%.4f") }}</td><td class="num">{{ t.vat_pct | num("%.0f") }}%</td>
+        <td class="num">{{ (t.summer_offpeak * 100) | num("%.0f") }}%</td><td class="num">{{ (t.winter_offpeak * 100) | num("%.0f") }}%</td>
+        <td class="num">{{ price(grid_price(t, "2000-07")) }}</td><td class="num">{{ price(grid_price(t, "2000-01")) }}</td>
+        <td class="num">{{ price(t.sale_price) }}</td>
+        <td class="nowrap"><a href="/solar?tariff={{ t.id }}#tariffs" class="small">{{ _("Edit") }}</a>
+          <form method="post" action="/solar/tariffs/{{ t.id }}/delete" class="inline"><button type="submit" class="link-button small">{{ _("Delete") }}</button></form></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+  {% set t = tariff_edit %}
+  <form method="post" action="/solar/tariffs" class="inline-form solar-form">
+    {% if t %}<input type="hidden" name="id" value="{{ t.id }}">{% endif %}
+    <label>{{ _("From") }} <input type="date" name="valid_from" value="{{ t.valid_from.isoformat() if t else '' }}" required></label>
+    <label>{{ _("Off-peak (€/kWh)") }} <input name="offpeak" inputmode="decimal" value="{{ inp(t.offpeak) if t }}" required></label>
+    <label>{{ _("Peak (€/kWh)") }} <input name="peak" inputmode="decimal" value="{{ inp(t.peak) if t }}" required></label>
+    <label>{{ _("VAT %") }} <input name="vat_pct" inputmode="decimal" value="{{ inp(t.vat_pct) if t else '23' }}" required></label>
+    <label>{{ _("Off-peak share, summer %") }} <input name="summer_offpeak" inputmode="decimal" value="{{ inp(t.summer_offpeak * 100) if t }}" required></label>
+    <label>{{ _("Off-peak share, winter %") }} <input name="winter_offpeak" inputmode="decimal" value="{{ inp(t.winter_offpeak * 100) if t }}" required></label>
+    <label>{{ _("Sale price (€/kWh)") }} <input name="sale_price" inputmode="decimal" value="{{ inp(t.sale_price) if t }}" required></label>
+    <button type="submit">{{ _("Save tariff") if t else _("+ Add tariff") }}</button>
+  </form>
+</section>
+{% endif %}
+
+<section id="system">
+  <h2>{{ _("System") }}</h2>
+  <form method="post" action="/solar/system" class="inline-form solar-form">
+    <label>{{ _("Name") }} <input name="name" value="{{ system.name if system else _('Solar panels') }}"></label>
+    <label>{{ _("Start") }} <input type="date" name="start" value="{{ system.start.isoformat() if system else '' }}" required></label>
+    <label>{{ _("Investment (€)") }} <input name="investment" inputmode="decimal" value="{{ system.investment | cents_input if system else '' }}" required></label>
+    <label>{{ _("Notes") }} <input name="notes" value="{{ system.notes or '' if system else '' }}"></label>
+    <button type="submit">{{ _("Save") }}</button>
+  </form>
+</section>
+
+{% if chart and chart.months %}
+<script src="{{ url_for('static', path='vendor/chart.umd.min.js') }}"></script>
+<script src="{{ url_for('static', path='js/solar-chart.js') }}?v={{ asset_version('js/solar-chart.js') }}"></script>
+{% endif %}
+{% endblock %}
