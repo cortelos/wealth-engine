@@ -137,19 +137,27 @@ class Summary:
         for m in self.rows:
             running += m.total
             cumulative.append(round(running, 2))
-        # trailing 12-month average of the monthly saving, complete months only
-        avg: list[float | None] = []
-        for i, m in enumerate(self.rows):
-            window = [r.total for r in self.rows[max(0, i - 11) : i + 1]]
-            avg.append(round(sum(window) / 12, 2) if i >= 11 and not m.partial else None)
+        avg = _avg12([m.total for m in self.rows], self.rows)
         return {
             "avg12": avg,
+            "kwh": [round(m.reading.used_kwh + m.reading.sold_kwh, 1) for m in self.rows],
+            "kwh_avg12": _avg12(
+                [m.reading.used_kwh + m.reading.sold_kwh for m in self.rows], self.rows
+            ),
             "months": [m.month for m in self.rows],
             "saved": [round(m.saved, 2) for m in self.rows],
             "earned": [round(m.earned, 2) for m in self.rows],
             "cumulative": cumulative,
             "investment": round(self.investment, 2),
         }
+
+
+def _avg12(values: list[float], rows: list[Month]) -> list[float | None]:
+    """Trailing 12-month average, complete months only (None before 12 months)."""
+    return [
+        round(sum(values[i - 11 : i + 1]) / 12, 2) if i >= 11 and not rows[i].partial else None
+        for i in range(len(values))
+    ]
 
 
 def summary(system: SolarSystem, today: date | None = None) -> Summary:

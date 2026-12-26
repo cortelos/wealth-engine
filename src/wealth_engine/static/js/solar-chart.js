@@ -49,11 +49,20 @@
       data: {
         labels,
         datasets: [
-          { label: t("Used yourself"), data: d.saved, backgroundColor: "#f2a600", borderRadius: 4 },
-          { label: t("Sold"), data: d.earned, backgroundColor: "#00b894", borderRadius: 4 },
+          { label: t("Used yourself"), data: d.saved, backgroundColor: "#f2a600", borderRadius: 4, order: 2 },
+          { label: t("Sold"), data: d.earned, backgroundColor: "#00b894", borderRadius: 4, order: 2 },
+          { type: "line", label: t("kWh produced"), data: d.kwh, borderColor: "#257de0", backgroundColor: "#257de0", borderWidth: 2, pointRadius: 2, tension: 0.2, yAxisID: "kwh", stack: "kwh", order: 0 },
+          { type: "line", label: t("kWh produced, 12-month average"), data: d.kwh_avg12, borderColor: "#7c3aed", backgroundColor: "#7c3aed", borderDash: [4, 3], borderWidth: 2, pointRadius: 0, tension: 0.2, yAxisID: "kwh", stack: "kwh_avg", order: 1 },
         ],
       },
-      options: base(true),
+      options: (() => {
+        const o = base(true);
+        const kwh = new Intl.NumberFormat(window.I18N_LOCALE || "en-IE", { maximumFractionDigits: 0 });
+        o.scales.kwh = { position: "right", beginAtZero: true, grid: { display: false }, title: { display: true, text: "kWh", color: text }, ticks: { callback: (v) => kwh.format(v), color: text } };
+        o.plugins.tooltip.callbacks.label = (c) =>
+          c.dataset.yAxisID === "kwh" ? `${c.dataset.label}: ${kwh.format(c.parsed.y)} kWh` : `${c.dataset.label}: ${euro.format(c.parsed.y)}`;
+        return o;
+      })(),
     });
   }
 })();

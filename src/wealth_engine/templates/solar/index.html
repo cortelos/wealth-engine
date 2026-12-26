@@ -47,6 +47,7 @@
   <p class="muted small">{{ _("The total saved so far against the investment (dashed). Where the line crosses the dashed one, the panels have paid for themselves.") }} {{ _("Orange line, right scale: the average monthly saving of the last 12 complete months.") }}</p>
   <div class="chart-box"><canvas id="solar-total" aria-label="{{ _("Saved so far") }}"></canvas></div>
   <h3>{{ _("Saving per month") }}</h3>
+  <p class="muted small">{{ _("Bars: what each month saved. Lines, right scale: kWh produced (used yourself + sold) and its 12-month average.") }}</p>
   <div class="chart-box"><canvas id="solar-monthly" aria-label="{{ _("Saving per month") }}"></canvas></div>
 </section>
 <script id="solar-data" type="application/json">{{ chart | tojson }}</script>

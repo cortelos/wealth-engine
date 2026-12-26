@@ -2832,3 +2832,12 @@ msgstr "Linha laranja, escala à direita: a poupança mensal média dos últimos
 
 msgid "Monthly saving, 12-month average"
 msgstr "Poupança mensal, média 12 meses"
+
+msgid "Bars: what each month saved. Lines, right scale: kWh produced (used yourself + sold) and its 12-month average."
+msgstr "Barras: o que cada mês poupou. Linhas, escala à direita: kWh produzidos (autoconsumo + venda) e a sua média de 12 meses."
+
+msgid "kWh produced"
+msgstr "kWh produzidos"
+
+msgid "kWh produced, 12-month average"
+msgstr "kWh produzidos, média 12 meses"

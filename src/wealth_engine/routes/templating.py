@@ -74,6 +74,8 @@ JS_TEXTS = [
     N_("Income"),
     N_("Money put in"),
     N_("Saved so far"),
+    N_("kWh produced"),
+    N_("kWh produced, 12-month average"),
     N_("Monthly saving, 12-month average"),
     N_("per month"),
     N_("Investment"),
