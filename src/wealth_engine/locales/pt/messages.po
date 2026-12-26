@@ -539,6 +539,9 @@ msgstr "divisão do crédito, renda líquida no Portefólio"
 msgid "Portfolio (money put into a house)"
 msgstr "Portefólio (dinheiro investido numa casa)"
 
+msgid "Portfolio (money put into a house, not an expense)"
+msgstr "Portfólio (dinheiro investido numa casa, não é despesa)"
+
 msgid "Spending income chart"
 msgstr "gráfico de rendimentos em Gastos"
 
@@ -970,11 +973,38 @@ msgstr "Ainda não há contratos."
 msgid "+ New contract"
 msgstr "+ Novo contrato"
 
+msgid "Investments and maintenance"
+msgstr "Investimentos e manutenção"
+
+msgid "Category"
+msgstr "Categoria"
+
+msgid "Notes"
+msgstr "Notas"
+
+msgid "Amount"
+msgstr "Valor"
+
+msgid "Total invested and maintenance"
+msgstr "Total investido e manutenção"
+
+msgid "Purchase price and costs"
+msgstr "Preço e custos de compra"
+
+msgid "Cost (used on Portfolio)"
+msgstr "Custo (usado no Portfólio)"
+
+msgid "No Investimento or Manutenção lines tagged to this house yet."
+msgstr "Ainda não há linhas de Investimento ou Manutenção nesta casa."
+
+msgid "To add or change a line, use Transactions with category Investimento (not an expense) or Manutenção."
+msgstr "Para adicionar ou alterar uma linha, use Movimentos com a categoria Investimento (não é despesa) ou Manutenção."
+
 msgid "Purchase, mortgage and sale"
 msgstr "Compra, crédito e venda"
 
-msgid "Used on the Portfolio page: the gain is the value minus the purchase price, purchase costs and the Manutenção tagged to this house. The equity is the value minus the linked mortgage."
-msgstr "Usado na página Portefólio: o ganho é o valor menos o preço de compra, os custos de compra e a Manutenção associada a este imóvel. O capital próprio é o valor menos o crédito associado."
+msgid "Used on the Portfolio page: the gain is the value minus the purchase price, purchase costs and the Investimento and Manutenção tagged to this house. The equity is the value minus the linked mortgage."
+msgstr "Usado na página Portfólio: o ganho é o valor menos o preço de compra, os custos de compra e o Investimento e Manutenção desta casa. O capital próprio é o valor menos o crédito associado."
 
 msgid "Saved."
 msgstr "Guardado."
@@ -1085,9 +1115,6 @@ msgstr "O saldo na data de início abaixo."
 msgid "Start date"
 msgstr "Data de início"
 
-msgid "Notes"
-msgstr "Notas"
-
 msgid "e.g. interest rate, account number ending, property it belongs to"
 msgstr "p. ex. taxa de juro, fim do número de conta, imóvel a que pertence"
 
@@ -1187,9 +1214,6 @@ msgstr "Ficheiro da cópia"
 
 msgid "Check this file"
 msgstr "Verificar este ficheiro"
-
-msgid "Category"
-msgstr "Categoria"
 
 msgid "House"
 msgstr "Imóvel"
@@ -1304,9 +1328,6 @@ msgstr "movimentos"
 
 msgid "Notes / description"
 msgstr "Notas / descrição"
-
-msgid "Amount"
-msgstr "Valor"
 
 msgid "Newer"
 msgstr "Mais recentes"
@@ -1990,8 +2011,8 @@ msgstr "Adicionar preço de compra"
 msgid "incl."
 msgstr "incl."
 
-msgid "manut."
-msgstr "manut."
+msgid "maintenance and investments"
+msgstr "manutenção e investimentos"
 
 msgid "own home"
 msgstr "habitação própria"

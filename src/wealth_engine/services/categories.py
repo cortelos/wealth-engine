@@ -12,7 +12,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from datetime import date
 
-from sqlalchemy import func, select, update
+from sqlalchemy import func, or_, select, update
 from sqlalchemy.orm import Session
 
 from wealth_engine.i18n import L_
@@ -22,6 +22,7 @@ from wealth_engine.services.properties import normalise
 INSTALLMENT = "installment"  # mortgage installment (Prestação)
 LOAN_INTEREST = "loan_interest"  # mortgage interest (Juros crédito), made by the split
 IMPROVEMENT = "improvement"  # money put into a house (Manutenção)
+INVESTMENT = "investment"  # money invested in a house (Investimento): its cost, never an expense
 SALARY = "salary"  # its own slice in the Spending income pie
 REAL_ESTATE = "real_estate"  # group: one "Real estate" slice on Home and Spending
 INCOME = "income"  # group: income, kept out of the expenses pie
@@ -40,6 +41,7 @@ SUB_NAMES = {
     "prestacao": INSTALLMENT,
     "juros credito": LOAN_INTEREST,
     "manutencao": IMPROVEMENT,
+    "investimento": INVESTMENT,
     "ordenado andre": SALARY,
     "ordenado natalina": SALARY,
     "renda": RENT,
@@ -50,6 +52,7 @@ USED_BY = {
     INSTALLMENT: L_("mortgage split, Portfolio"),
     LOAN_INTEREST: L_("mortgage split, Portfolio net rent"),
     IMPROVEMENT: L_("Portfolio (money put into a house)"),
+    INVESTMENT: L_("Portfolio (money put into a house, not an expense)"),
     SALARY: L_("Spending income chart"),
     REAL_ESTATE: L_("Real estate slice on Home and Spending"),
     INCOME: L_("income on Home and Spending"),
@@ -87,6 +90,15 @@ def roles(session: Session) -> dict[int, str]:
 
 def with_role(session: Session, role: str) -> set[int]:
     return {cid for cid, r in roles(session).items() if r == role}
+
+
+def not_investment():
+    """SQL condition: the line isn't an investment in a house. Investments turn cash into part
+    of an asset, so they are left out of income, expenses and Spending, like transfers."""
+    return or_(
+        Transaction.category_id.is_(None),
+        Transaction.category_id.not_in(select(Category.id).where(Category.role == INVESTMENT)),
+    )
 
 
 def locked(session: Session, cat: Category) -> bool:

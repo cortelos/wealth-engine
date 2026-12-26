@@ -225,3 +225,58 @@ def test_house_values_read_as_a_straight_line_in_charts():
     assert between(pts, date(2025, 1, 1)) == 100
     assert between(pts, date(2025, 7, 2)) == 150
     assert between(pts, date(2027, 1, 1)) == 200
+
+
+def test_investment_counts_in_house_cost_but_is_not_an_expense(client):
+    from wealth_engine.services.history import monthly_flows
+    from wealth_engine.services.spending import SpendingFilters, spending_summary
+
+    with client.app.state.session_factory() as session:
+        bank = Account(name="Conta", type="current", purpose="daily", opening_balance=5000000)
+        house = Account(
+            name="Casa",
+            type="real_estate",
+            purpose="investment",
+            tracking_mode="balance_only",
+            opening_balance=20000000,
+            opened_on=date(2020, 1, 1),
+        )
+        session.add_all([bank, house])
+        session.flush()
+        session.add(
+            PropertyDetails(
+                account_id=house.id, purchase_date=date(2020, 1, 1), purchase_price=14000000
+            )
+        )
+        casa = Category(name="Casa")
+        session.add(casa)
+        session.flush()
+        inv = Category(name="Obras", parent_id=casa.id, role="investment")  # found by role
+        food = Category(name="Comida", parent_id=casa.id)
+        session.add_all([inv, food])
+        session.flush()
+        session.add_all(
+            [
+                Transaction(
+                    account_id=bank.id,
+                    date=date(2025, 3, 1),
+                    amount=-4500000,
+                    category_id=inv.id,
+                    property_id=house.id,
+                    notes="Piscina",
+                ),
+                Transaction(
+                    account_id=bank.id, date=date(2025, 3, 2), amount=-10000, category_id=food.id
+                ),
+            ]
+        )
+        session.commit()
+        flows = monthly_flows(session, date(2025, 5, 1))
+        spent = spending_summary(session, SpendingFilters())
+        row = next(r for r in summary(session).rows if r.account.id == house.id)
+        hid = house.id
+    assert flows["expenses"][flows["months"].index("2025-03")] == 10000
+    assert spent.expenses == -10000
+    assert row.put_in == 18500000 and row.improvements == 4500000
+    body = client.get(f"/accounts/{hid}").text
+    assert "Piscina" in body and "Investments and maintenance" in body

@@ -14,6 +14,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
 from wealth_engine.models import Account, Purpose, TrackingMode, Transaction
+from wealth_engine.services.categories import not_investment
 from wealth_engine.services.investments import AccountInvestments, account_values
 
 
@@ -206,6 +207,7 @@ def month_spending(session: Session, day: date) -> int:
             Transaction.date >= start,
             Transaction.date < end,
             Transaction.transfer_id.is_(None),
+            not_investment(),
             Transaction.amount < 0,
         )
     )

@@ -15,6 +15,7 @@ from wealth_engine.models import (
     Account,
     AccountType,
     BalanceSnapshot,
+    Category,
     Institution,
     PropertyDetails,
     PropertyRule,
@@ -25,6 +26,7 @@ from wealth_engine.models import (
 )
 from wealth_engine.money import MoneyError, cents_to_input, parse_money
 from wealth_engine.routes.templating import base_context, templates
+from wealth_engine.services import categories as cats
 from wealth_engine.services.accounts import balance_for, list_balances, totals
 from wealth_engine.services.investments import INVESTMENT_TYPES, book
 from wealth_engine.services.loans import NEW, UPDATE, WAITING, payments
@@ -310,7 +312,30 @@ def _property_context(session: Session, account: Account, message: str | None = 
         "details": account.property_details,
         "loans": loans,
         "contracts": [st for st in rent_status(session) if st.lease.property_id == account.id],
+        **_money_put_in(session, account),
     }
+
+
+def _money_put_in(session: Session, account: Account) -> dict:
+    """Investimento and Manutenção lines tagged to the house, newest first, for the house page.
+    Display only: Portfolio counts the same lines in the house's cost."""
+    ids = cats.with_role(session, cats.INVESTMENT) | cats.with_role(session, cats.IMPROVEMENT)
+    lines = session.scalars(
+        select(Transaction)
+        .where(
+            Transaction.property_id == account.id,
+            Transaction.category_id.in_(ids or {-1}),
+            Transaction.transfer_id.is_(None),
+        )
+        .options(selectinload(Transaction.category).selectinload(Category.parent))
+        .order_by(Transaction.date.desc(), Transaction.id.desc())
+    ).all()
+    d = account.property_details
+    put_in = -sum(t.amount for t in lines)
+    cost = None
+    if d and d.purchase_price is not None:
+        cost = d.purchase_price + (d.purchase_costs or 0) + put_in
+    return {"put_in_lines": lines, "put_in_total": put_in, "house_cost": cost}
 
 
 def _rules_response(request: Request, session: Session, account: Account, message=None):

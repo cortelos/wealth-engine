@@ -13,7 +13,7 @@ from wealth_engine.i18n import _
 from wealth_engine.models import Account, Category, Price, Transaction
 from wealth_engine.models.accounts import ACCOUNT_TYPE_LABELS
 from wealth_engine.services.categories import INCOME as INCOME_ROLE
-from wealth_engine.services.categories import REAL_ESTATE, role_of
+from wealth_engine.services.categories import REAL_ESTATE, not_investment, role_of
 from wealth_engine.services.investments import load_trades
 from wealth_engine.services.portfolio import _last_before, _month_ends, _trades_at
 from wealth_engine.services.smooth import between, house_points
@@ -181,7 +181,7 @@ def monthly_flows(session: Session, today: date) -> dict:
     rows = session.execute(
         select(month, Transaction.category_id, func.sum(Transaction.amount))
         .join(Account, Transaction.account_id == Account.id)
-        .where(Account.type.in_(DAILY_TYPES), Transaction.transfer_id.is_(None))
+        .where(Account.type.in_(DAILY_TYPES), Transaction.transfer_id.is_(None), not_investment())
         .group_by(month, Transaction.category_id)
     ).all()
     income: dict[str, int] = defaultdict(int)
@@ -243,6 +243,7 @@ def income_sources(
         .where(
             Account.type.in_(DAILY_TYPES),
             Transaction.transfer_id.is_(None),
+            not_investment(),
             Transaction.date >= start,
             Transaction.date <= end,
         )
@@ -288,6 +289,7 @@ def expenses_between(session: Session, start: date, end: date) -> int:
         .where(
             Account.type.in_(DAILY_TYPES),
             Transaction.transfer_id.is_(None),
+            not_investment(),
             Transaction.date >= start,
             Transaction.date <= end,
         )

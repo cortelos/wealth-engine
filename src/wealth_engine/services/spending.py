@@ -57,7 +57,8 @@ class Summary:
 
 
 def _conditions(f: SpendingFilters) -> list:
-    conds = [Transaction.transfer_id.is_(None)]  # moves between your own accounts aren't spending
+    # Moves between your own accounts aren't spending, nor is money invested in a house.
+    conds = [Transaction.transfer_id.is_(None), cats.not_investment()]
     if f.accounts:
         conds.append(Transaction.account_id.in_(f.accounts))
     if f.account_types:

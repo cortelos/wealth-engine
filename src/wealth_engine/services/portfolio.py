@@ -202,7 +202,8 @@ class Row:
 def _house_lines(session: Session, ids: list[int]) -> dict[int, list[tuple[date, int, str]]]:
     """Property id -> (date, amount, kind) for transactions tagged to it.
 
-    kind: 'improvement' (Manutenção), 'loan' (Prestação) or 'income' (rent and running costs).
+    kind: 'improvement' (Manutenção or Investimento), 'loan' (Prestação) or 'income'
+    (rent and running costs).
     """
     out: dict[int, list] = defaultdict(list)
     if not ids:
@@ -217,7 +218,7 @@ def _house_lines(session: Session, ids: list[int]) -> dict[int, list[tuple[date,
         role = roles.get(cid)
         kind = (
             "improvement"
-            if role == cats.IMPROVEMENT
+            if role in (cats.IMPROVEMENT, cats.INVESTMENT)
             else ("loan" if role == cats.INSTALLMENT else "income")
         )
         out[pid].append((day, amount, kind))

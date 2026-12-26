@@ -117,7 +117,7 @@
         <td class="num">{{ r.value | money0 }}{% if r.as_of %}<br><small class="muted">{{ r.as_of | dt("%b %Y") }}</small>{% endif %}</td>
         <td class="num">{{ r.mortgage.balance | money0 if r.mortgage else "" }}</td>
         <td class="num">{{ r.equity | money0 if r.equity is not none else r.value | money0 }}</td>
-        <td class="num">{% if r.improvements %}<span title="{{ _("incl.") }} {{ r.improvements | money0 }} {{ _("manut.") }}">{% endif %}{{ r.put_in | money0 if r.put_in is not none else "" }}{% if r.improvements %}</span>{% endif %}</td>
+        <td class="num">{% if r.improvements %}<span title="{{ _("incl.") }} {{ r.improvements | money0 }} {{ _("maintenance and investments") }}">{% endif %}{{ r.put_in | money0 if r.put_in is not none else "" }}{% if r.improvements %}</span>{% endif %}</td>
         <td class="num">{{ pl2(r.unrealised, r.unrealised_pct) if r.unrealised is not none else "" }}</td>
         <td class="num">{% if r.own_home %}<span class="muted">{{ _("own home") }}</span>{% elif r.income_12m %}{{ yld(r.income_12m, r.yield_12m, r.value_yield_12m) }}{% endif %}</td>
         <td class="num">{% if r.own_home %}<span class="muted">{{ _("own home") }}</span>{% elif r.invested_cash is not none %}{{ be(r.income_total, r.invested_cash, r.recovered_pct, r.to_recover, r.years_to_recover) }}{% if r.rent_missing %}<sup title="{{ _("Rent in the app only since %(date)s", date=(r.rent_since | dt("%b %Y")) if r.rent_since else "—") }}">*</sup>{% endif %}{% endif %}</td>
