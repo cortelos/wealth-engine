@@ -57,6 +57,7 @@ class StagedRow(Base):
     transfer_account_id: Mapped[int | None] = mapped_column(
         ForeignKey("accounts.id", ondelete="SET NULL")
     )
+    car_id: Mapped[int | None] = mapped_column(ForeignKey("cars.id", ondelete="SET NULL"))
     notes: Mapped[str | None] = mapped_column(Text)
     suggestion: Mapped[str | None] = mapped_column(String(50))  # where the category came from
     duplicate_of_id: Mapped[int | None] = mapped_column(ForeignKey("transactions.id"))
@@ -66,6 +67,7 @@ class StagedRow(Base):
     category = relationship("Category")
     property = relationship("Account", foreign_keys=[property_id])
     transfer_account = relationship("Account", foreign_keys=[transfer_account_id])
+    car = relationship("Car")
     duplicate_of = relationship("Transaction", foreign_keys=[duplicate_of_id])
 
 

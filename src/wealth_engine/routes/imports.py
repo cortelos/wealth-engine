@@ -9,6 +9,7 @@ from wealth_engine.i18n import L_, _
 from wealth_engine.importers import REGISTRY, ImportFormatError, detect_importer
 from wealth_engine.models import (
     Account,
+    Car,
     Category,
     CategoryRule,
     ImportBatch,
@@ -59,6 +60,7 @@ def _choices(session: Session) -> dict:
         "properties": session.scalars(
             select(Account).where(Account.type == "real_estate").order_by(Account.name)
         ).all(),
+        "cars": session.scalars(select(Car).order_by(Car.name)).all(),
         "transfer_accounts": session.scalars(
             select(Account)
             .where(Account.type != "real_estate", Account.archived.is_(False))
@@ -254,6 +256,7 @@ def batch_page(
             .options(
                 selectinload(StagedRow.category).selectinload(Category.parent),
                 selectinload(StagedRow.property),
+                selectinload(StagedRow.car),
                 selectinload(StagedRow.duplicate_of),
             )
             .order_by(StagedRow.date.desc(), StagedRow.id)
@@ -306,6 +309,9 @@ async def update_row(request: Request, row_id: int):
             if "property_id" in form:
                 prop = session.get(Account, _int(form.get("property_id")) or 0)
                 row.property_id = prop.id if prop and prop.type == "real_estate" else None
+            if "car_id" in form:
+                car_id = _int(form.get("car_id"))
+                row.car_id = car_id if car_id and session.get(Car, car_id) else None
             if "notes" in form:
                 row.notes = (form.get("notes") or "").strip() or None
             if "transfer_account_id" in form:
@@ -387,6 +393,9 @@ async def bulk(request: Request, batch_id: int):
                     r.category_id = _int(category_id) if category_id != "none" else None
                 if property_choice:
                     r.property_id = _int(property_choice) if property_choice != "none" else None
+                car_choice = form.get("bulk_car_id") or ""
+                if car_choice:
+                    r.car_id = _int(car_choice) if car_choice != "none" else None
                 if form.get("bulk_notes"):
                     r.notes = form.get("bulk_notes").strip()
                 if form.get("bulk_transfer_account_id"):

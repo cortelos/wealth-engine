@@ -35,7 +35,13 @@
       <option value="">—</option>
       {% for p in properties %}<option value="{{ p.id }}" {% if r.property_id == p.id %}selected{% endif %}>{{ p.name }}</option>{% endfor %}
     </select>
-    {% else %}{{ r.property.name if r.property else "" }}{% endif %}
+    {% if cars %}
+    <select name="car_id" class="car-pick" hx-post="/imports/rows/{{ r.id }}" hx-trigger="change" hx-target="#row-{{ r.id }}" hx-swap="outerHTML" aria-label="{{ _("Car") }}">
+      <option value="">🚗 —</option>
+      {% for c in cars %}<option value="{{ c.id }}" {% if r.car_id == c.id %}selected{% endif %}>🚗 {{ c.name }}</option>{% endfor %}
+    </select>
+    {% endif %}
+    {% else %}{{ r.property.name if r.property else "" }}{% if r.car %} 🚗 {{ r.car.name }}{% endif %}{% endif %}
   </td>
   <td>
     {% if editable %}

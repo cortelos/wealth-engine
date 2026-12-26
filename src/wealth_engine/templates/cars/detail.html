@@ -1,0 +1,206 @@
+{% extends "base.html" %}
+
+{% block title %}{{ car.name }} · {{ app_name }}{% endblock %}
+
+{% macro eur(cents) -%}{% if cents is none %}—{% else %}{{ (cents | round | int) | money0 }}{% endif %}{%- endmacro %}
+
+{% block content %}
+<p><a href="/cars">← {{ _("Cars") }}</a></p>
+<div class="page-head">
+  <div>
+    <h1>{{ car.name }}</h1>
+    <p class="muted">{% if car.bought_on %}{{ _("Bought on %(date)s", date=car.bought_on | dt) }}{% endif %}{% if car.sold_on %} · {{ _("sold on %(date)s", date=car.sold_on | dt) }}{% endif %}{% if s.months %} · {{ (s.months) | num("%.0f") }} {{ _("months") }}{% endif %}</p>
+  </div>
+</div>
+
+{% if error %}<p class="error-box" role="alert">{{ error }}</p>{% endif %}
+
+<section class="cards investment-cards">
+  <article class="card">
+    <header>{{ _("Purchase") }}</header>
+    <p class="card-value">{{ car.purchase_price | money0 }}</p>
+    <small class="muted">{{ _("Value today") }}: {{ eur(s.value) }}</small>
+  </article>
+  <article class="card">
+    <header>{{ _("Running costs") }}</header>
+    <p class="card-value">{{ s.running | money0 }}</p>
+    <small class="muted">{{ _("of which energy") }} {{ s.energy | money0 }}</small>
+  </article>
+  <article class="card">
+    <header>{{ _("Real cost") }}</header>
+    <p class="card-value">{{ eur(s.real_cost()) }}</p>
+    <small class="muted">{{ _("Without energy") }}: {{ eur(s.real_cost(false)) }}</small>
+  </article>
+  <article class="card">
+    <header>{{ _("Per month") }}</header>
+    <p class="card-value">{{ eur(s.per_month()) }}</p>
+    <small class="muted">{{ _("Without energy") }}: {{ eur(s.per_month(false)) }}</small>
+  </article>
+  <article class="card">
+    <header>{{ _("Per km") }}</header>
+    <p class="card-value">{% if s.per_km() is not none %}{{ (s.per_km() / 100) | num("%.2f") }} €{% else %}—{% endif %}</p>
+    <small class="muted">{{ _("Without energy") }}: {% if s.per_km(false) is not none %}{{ (s.per_km(false) / 100) | num("%.2f") }} €{% else %}—{% endif %}</small>
+  </article>
+</section>
+<p class="muted small">{{ _("Real cost = purchase − value today + running costs. Per month and per km divide it by the months owned and the km driven.") }}</p>
+
+{% if types %}
+<section id="by-type">
+  <h2>{{ _("Costs by type") }}</h2>
+  <div class="table-scroll">
+  <table class="striped">
+    <thead><tr><th>{{ _("Type") }}</th>{% for y in years %}<th class="num">{{ y }}</th>{% endfor %}<th class="num">{{ _("Total") }}</th></tr></thead>
+    <tbody>
+    {% for r in types %}
+      <tr><td>{{ r.type }}{% if r.energy %} <small class="muted">({{ _("energy") }})</small>{% endif %}</td>
+        {% for y in years %}<td class="num">{{ r.years[y] | money0 if r.years.get(y) else "" }}</td>{% endfor %}
+        <td class="num"><strong>{{ r.total | money0 }}</strong></td></tr>
+    {% endfor %}
+    </tbody>
+    <tfoot><tr><th>{{ _("Total") }}</th>{% for y in years %}<th class="num">{{ year_totals[y] | money0 }}</th>{% endfor %}<th class="num">{{ s.running | money0 }}</th></tr></tfoot>
+  </table>
+  </div>
+</section>
+{% endif %}
+
+<section id="km">
+  <h2>{{ _("Kilometres") }}</h2>
+  {% set k = s.km_stats() %}
+  {% if k %}
+  <p><strong>{{ (s.km_driven) | num("{:,}") }} km</strong> {{ _("driven") }} ·
+    {{ (k.day) | num("%.0f") }} {{ _("km/day") }} · {{ (k.week) | num("{:,.0f}") }} {{ _("km/week") }} ·
+    {{ (k.month) | num("{:,.0f}") }} {{ _("km/month") }} · {{ (k.year) | num("{:,.0f}") }} {{ _("km/year") }}</p>
+  {% endif %}
+  <div id="odometer">
+  {% if car.odometer %}
+  <table class="striped compact">
+    <thead><tr><th>{{ _("Date") }}</th><th class="num">{{ _("Km") }}</th><th></th></tr></thead>
+    <tbody>{% for o in car.odometer | reverse %}
+      <tr><td>{{ o.date | dt }}</td><td class="num">{{ o.km | num("{:,}") }}</td>
+        <td><form method="post" action="/cars/{{ car.id }}/odometer/{{ o.id }}/delete" class="inline"><button type="submit" class="link-button small">{{ _("Delete") }}</button></form></td></tr>
+    {% endfor %}</tbody>
+  </table>
+  {% endif %}
+  <form method="post" action="/cars/{{ car.id }}/odometer" class="inline-form solar-form">
+    <label>{{ _("Date") }} <input type="date" name="date" required></label>
+    <label>{{ _("Km") }} <input name="km" inputmode="numeric" required></label>
+    <button type="submit">{{ _("+ Add reading") }}</button>
+  </form>
+  </div>
+</section>
+
+{% if car.electric %}
+<section id="ranges">
+  <h2>{{ _("Battery range") }}</h2>
+  <p class="muted small">{{ _("Range at 100% (e.g. EPA km) over time: the change from the first reading shows battery degradation.") }}</p>
+  {% set rr = s.range_rows() %}
+  {% if rr %}
+  <div class="chart-box short"><canvas id="range-chart" aria-label="{{ _("Battery range") }}"></canvas></div>
+  <script id="range-data" type="application/json">{{ range_chart | tojson }}</script>
+  <table class="striped compact">
+    <thead><tr><th>{{ _("Date") }}</th><th class="num">{{ _("Km") }}</th><th class="num">{{ _("Change") }}</th><th class="num">%</th><th></th></tr></thead>
+    <tbody>{% for x in rr | reverse %}
+      <tr><td>{{ x.r.date | dt }}</td><td class="num">{{ x.r.km | num("%.0f") }}</td>
+        <td class="num">{{ x.delta | num("%+.0f") }}</td><td class="num">{{ x.pct | num("%+.2f") }}%</td>
+        <td><form method="post" action="/cars/{{ car.id }}/ranges/{{ x.r.id }}/delete" class="inline"><button type="submit" class="link-button small">{{ _("Delete") }}</button></form></td></tr>
+    {% endfor %}</tbody>
+  </table>
+  {% endif %}
+  <form method="post" action="/cars/{{ car.id }}/ranges" class="inline-form solar-form">
+    <label>{{ _("Date") }} <input type="date" name="date" required></label>
+    <label>{{ _("Range (km)") }} <input name="km" inputmode="decimal" required></label>
+    <button type="submit">{{ _("+ Add reading") }}</button>
+  </form>
+</section>
+{% endif %}
+
+<section id="values">
+  <h2>{{ _("Value") }}</h2>
+  {% if car.values %}
+  <table class="striped compact">
+    <thead><tr><th>{{ _("Date") }}</th><th class="num">{{ _("Value") }}</th><th></th></tr></thead>
+    <tbody>{% for v in car.values | reverse %}
+      <tr><td>{{ v.date | dt }}</td><td class="num">{{ v.value | money0 }}</td>
+        <td><form method="post" action="/cars/{{ car.id }}/values/{{ v.id }}/delete" class="inline"><button type="submit" class="link-button small">{{ _("Delete") }}</button></form></td></tr>
+    {% endfor %}</tbody>
+  </table>
+  {% endif %}
+  <form method="post" action="/cars/{{ car.id }}/values" class="inline-form solar-form">
+    <label>{{ _("Date") }} <input type="date" name="date" required></label>
+    <label>{{ _("Value (€)") }} <input name="value" inputmode="decimal" required></label>
+    <button type="submit">{{ _("+ Add value") }}</button>
+  </form>
+</section>
+
+<section id="costs-list">
+  <h2>{{ _("Running costs") }}</h2>
+  {% if s.costs %}
+  <div class="table-scroll">
+  <table class="striped compact">
+    <thead><tr><th>{{ _("Date") }}</th><th>{{ _("Type") }}</th><th>{{ _("Notes") }}</th><th class="num">{{ _("Amount") }}</th><th></th></tr></thead>
+    <tbody>{% for c in s.costs | reverse %}
+      <tr><td class="nowrap">{{ c.date | dt }}</td><td>{{ c.type }}</td>
+        <td>{{ c.notes }}{% if not c.tx %} <small class="muted">({{ _("outside the bank") }})</small>{% endif %}</td>
+        <td class="num">{{ c.amount | money }}</td>
+        <td class="nowrap">{% if c.tx %}<form method="post" action="/cars/{{ car.id }}/untag/{{ c.tx.id }}" class="inline"><button type="submit" class="link-button small" title="{{ _("Remove this line from the car (the transaction stays)") }}">{{ _("Remove") }}</button></form>{% endif %}</td></tr>
+    {% endfor %}</tbody>
+  </table>
+  </div>
+  {% else %}<p class="muted">{{ _("No costs yet. Tag transactions with this car (below, or in Transactions), or add costs paid outside the bank.") }}</p>{% endif %}
+
+  {% if matches %}
+  <details open>
+    <summary>{{ ngettext("%(num)s line matches this car's keywords", "%(num)s lines match this car's keywords", matches | length) }}</summary>
+    <form method="post" action="/cars/{{ car.id }}/tag">
+      <table class="striped compact">
+        <tbody>{% for t in matches %}
+          <tr><td><input type="checkbox" name="tx" value="{{ t.id }}" checked></td><td class="nowrap">{{ t.date | dt }}</td>
+            <td>{{ t.category.full_name if t.category else "" }}</td><td>{{ t.notes or t.description or "" }}</td><td class="num">{{ t.amount | money }}</td></tr>
+        {% endfor %}</tbody>
+      </table>
+      <button type="submit">{{ _("Tag the ticked lines with this car") }}</button>
+    </form>
+  </details>
+  {% endif %}
+
+  <h3 id="costs">{{ _("Cost paid outside the bank") }}</h3>
+  <p class="muted small">{{ _("For costs that aren't in any account (e.g. before your bank history). Shown here only: no account or expense changes.") }}</p>
+  <form method="post" action="/cars/{{ car.id }}/costs" class="inline-form solar-form">
+    <label>{{ _("Date") }} <input type="date" name="date" required></label>
+    <label>{{ _("Type") }} <select name="category_id">{% for c in categories %}<option value="{{ c.id }}">{{ c.full_name }}</option>{% endfor %}</select></label>
+    <label>{{ _("Amount (€)") }} <input name="amount" inputmode="decimal" required></label>
+    <label>{{ _("Notes") }} <input name="notes"></label>
+    <button type="submit">{{ _("+ Add cost") }}</button>
+  </form>
+  {% if car.costs %}
+  <table class="striped compact">
+    <tbody>{% for c in car.costs | reverse %}
+      <tr><td>{{ c.date | dt }}</td><td>{{ c.category.full_name if c.category else "" }}</td><td>{{ c.notes or "" }}</td><td class="num">{{ c.amount | money }}</td>
+        <td><form method="post" action="/cars/{{ car.id }}/costs/{{ c.id }}/delete" class="inline"><button type="submit" class="link-button small">{{ _("Delete") }}</button></form></td></tr>
+    {% endfor %}</tbody>
+  </table>
+  {% endif %}
+</section>
+
+<section id="details">
+  <h2>{{ _("Car details") }}</h2>
+  {% if saved %}<p class="notice" role="status">{{ _("Saved.") }}</p>{% endif %}
+  <form method="post" action="/cars/{{ car.id }}" class="inline-form solar-form">
+    <label>{{ _("Name") }} <input name="name" value="{{ car.name }}" required></label>
+    <label>{{ _("Keywords") }} <input name="keywords" value="{{ car.keywords or '' }}" placeholder="Tesla, Model 3"></label>
+    <label>{{ _("Bought on") }} <input type="date" name="bought_on" value="{{ car.bought_on.isoformat() if car.bought_on else '' }}"></label>
+    <label>{{ _("Purchase price (€)") }} <input name="purchase_price" inputmode="decimal" value="{{ car.purchase_price | cents_input }}"></label>
+    <label>{{ _("Sold on") }} <input type="date" name="sold_on" value="{{ car.sold_on.isoformat() if car.sold_on else '' }}"></label>
+    <label>{{ _("Notes") }} <input name="notes" value="{{ car.notes or '' }}"></label>
+    <label class="check"><input type="checkbox" name="electric" value="1" {% if car.electric %}checked{% endif %}> {{ _("Electric (track battery range)") }}</label>
+    <button type="submit">{{ _("Save") }}</button>
+  </form>
+  {% if purchase %}<p class="muted small">{{ _("Purchase line") }}: {{ purchase.date | dt }} · {{ purchase.account.name }} · {{ purchase.amount | money }} ({{ purchase.category.full_name if purchase.category else "" }})</p>{% endif %}
+  <p class="muted small">{{ _("Keywords: words in a transaction's notes or bank text that mean this car, separated by commas.") }}</p>
+</section>
+
+{% if car.electric and s.range_rows() %}
+<script src="{{ url_for('static', path='vendor/chart.umd.min.js') }}"></script>
+<script src="{{ url_for('static', path='js/car-chart.js') }}?v={{ asset_version('js/car-chart.js') }}"></script>
+{% endif %}
+{% endblock %}

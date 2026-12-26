@@ -73,6 +73,13 @@
       <option value="none">({{ _("none") }})</option>
       {% for p in properties %}<option value="{{ p.id }}">{{ p.name }}</option>{% endfor %}
     </select>
+    {% if cars %}
+    <select name="bulk_car_id" aria-label="{{ _("Car for selected rows") }}">
+      <option value="">{{ _("Car: keep") }}</option>
+      <option value="none">({{ _("none") }})</option>
+      {% for c in cars %}<option value="{{ c.id }}">🚗 {{ c.name }}</option>{% endfor %}
+    </select>
+    {% endif %}
     <select name="bulk_transfer_account_id" aria-label="{{ _("Transfer for selected rows") }}">
       <option value="">{{ _("Transfer: keep") }}</option>
       <option value="none">({{ _("Not a transfer") }})</option>

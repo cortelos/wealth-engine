@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+
+{% block title %}{{ _("Cars") }} · {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>{{ _("Cars") }}</h1>
+    <p class="muted">{{ _("What each car costs you: purchase minus its value today, plus running costs (the transactions tagged to it). Shown with and without energy (fuel or charging). Cars are not part of your net worth.") }}</p>
+  </div>
+</div>
+
+{% if error %}<p class="error-box" role="alert">{{ error }}</p>{% endif %}
+
+{% if rows %}
+<div class="table-scroll">
+<table class="striped">
+  <thead><tr>
+    <th>{{ _("Car") }}</th><th>{{ _("Bought") }}</th>
+    <th class="num">{{ _("Purchase") }}</th><th class="num">{{ _("Value") }}</th><th class="num">{{ _("Running costs") }}</th>
+    <th class="num">{{ _("Real cost") }}</th><th class="num">{{ _("Per month") }}</th><th class="num">{{ _("Per month, no energy") }}</th><th class="num">{{ _("Km") }}</th>
+  </tr></thead>
+  <tbody>
+  {% for s in rows %}
+    <tr>
+      <td><a href="/cars/{{ s.car.id }}">{{ s.car.name }}</a>{% if s.car.sold_on %} <small class="muted">({{ _("sold") }})</small>{% endif %}</td>
+      <td>{{ s.car.bought_on | dt if s.car.bought_on else "" }}</td>
+      <td class="num">{{ s.car.purchase_price | money0 }}</td>
+      <td class="num">{{ s.value | money0 if s.value is not none else "—" }}</td>
+      <td class="num">{{ s.running | money0 }}</td>
+      <td class="num">{{ s.real_cost() | money0 if s.real_cost() is not none else "—" }}</td>
+      <td class="num"><strong>{{ (s.per_month() | round | int) | money0 if s.per_month() is not none else "—" }}</strong></td>
+      <td class="num">{{ (s.per_month(false) | round | int) | money0 if s.per_month(false) is not none else "—" }}</td>
+      <td class="num">{{ s.car.odometer[-1].km | num("{:,}") if s.car.odometer else "—" }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}
+<p>{{ _("No cars yet.") }}</p>
+{% endif %}
+
+<details>
+  <summary>{{ _("+ New car") }}</summary>
+  <form method="post" action="/cars/new" class="inline-form solar-form">
+    <label>{{ _("Name") }} <input name="name" required></label>
+    <label>{{ _("Keywords") }} <input name="keywords" placeholder="Tesla, Model 3"></label>
+    <label>{{ _("Bought on") }} <input type="date" name="bought_on"></label>
+    <label>{{ _("Purchase price (€)") }} <input name="purchase_price" inputmode="decimal"></label>
+    <label class="check"><input type="checkbox" name="electric" value="1"> {{ _("Electric") }}</label>
+    <button type="submit">{{ _("Add car") }}</button>
+  </form>
+</details>
+{% endblock %}

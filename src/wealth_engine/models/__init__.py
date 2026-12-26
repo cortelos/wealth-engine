@@ -13,6 +13,7 @@ from wealth_engine.models.accounts import (
     Purpose,
     TrackingMode,
 )
+from wealth_engine.models.cars import Car, CarCost, CarOdometer, CarRange, CarValue
 from wealth_engine.models.imports import CategoryRule, ImportBatch, RowStatus, StagedRow
 from wealth_engine.models.investments import (
     ASSET_KIND_LABELS,
@@ -46,6 +47,11 @@ __all__ = [
     "AccountType",
     "AppSettings",
     "BalanceSnapshot",
+    "Car",
+    "CarCost",
+    "CarOdometer",
+    "CarRange",
+    "CarValue",
     "Category",
     "SolarReading",
     "SolarSystem",

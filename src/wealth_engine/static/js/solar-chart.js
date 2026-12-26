@@ -59,8 +59,13 @@
         const o = base(true);
         const kwh = new Intl.NumberFormat(window.I18N_LOCALE || "en-IE", { maximumFractionDigits: 0 });
         o.scales.kwh = { position: "right", beginAtZero: true, grid: { display: false }, title: { display: true, text: "kWh", color: text }, ticks: { callback: (v) => kwh.format(v), color: text } };
+        const euro2 = new Intl.NumberFormat(window.I18N_LOCALE || "en-IE", { style: "currency", currency: "EUR", minimumFractionDigits: 2 });
         o.plugins.tooltip.callbacks.label = (c) =>
-          c.dataset.yAxisID === "kwh" ? `${c.dataset.label}: ${kwh.format(c.parsed.y)} kWh` : `${c.dataset.label}: ${euro.format(c.parsed.y)}`;
+          c.dataset.yAxisID === "kwh" ? `${c.dataset.label}: ${kwh.format(c.parsed.y)} kWh` : `${c.dataset.label}: ${euro2.format(c.parsed.y)}`;
+        o.plugins.tooltip.callbacks.footer = (items) => {
+          const i = items[0].dataIndex;
+          return `${t("Total")}: ${euro2.format(d.saved[i] + d.earned[i])}`;
+        };
         return o;
       })(),
     });

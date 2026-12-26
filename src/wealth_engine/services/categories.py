@@ -22,6 +22,7 @@ from wealth_engine.services.properties import normalise
 INSTALLMENT = "installment"  # mortgage installment (Prestação)
 LOAN_INTEREST = "loan_interest"  # mortgage interest (Juros crédito), made by the split
 IMPROVEMENT = "improvement"  # money put into a house (Manutenção)
+CAR_ENERGY = "car_energy"  # fuel or charging: a car's running cost, shown apart on Cars
 INVESTMENT = "investment"  # money invested in a house (Investimento): its cost, never an expense
 SALARY = "salary"  # its own slice in the Spending income pie
 REAL_ESTATE = "real_estate"  # group: one "Real estate" slice on Home and Spending
@@ -42,6 +43,9 @@ SUB_NAMES = {
     "juros credito": LOAN_INTEREST,
     "manutencao": IMPROVEMENT,
     "investimento": INVESTMENT,
+    "compra de carro": INVESTMENT,
+    "combustivel": CAR_ENERGY,
+    "eletricidade": CAR_ENERGY,
     "ordenado andre": SALARY,
     "ordenado natalina": SALARY,
     "renda": RENT,
@@ -52,7 +56,8 @@ USED_BY = {
     INSTALLMENT: L_("mortgage split, Portfolio"),
     LOAN_INTEREST: L_("mortgage split, Portfolio net rent"),
     IMPROVEMENT: L_("Portfolio (money put into a house)"),
-    INVESTMENT: L_("Portfolio (money put into a house, not an expense)"),
+    INVESTMENT: L_("not an expense (house investment, car purchase)"),
+    CAR_ENERGY: L_("Cars (energy: fuel or charging)"),
     SALARY: L_("Spending income chart"),
     REAL_ESTATE: L_("Real estate slice on Home and Spending"),
     INCOME: L_("income on Home and Spending"),

@@ -158,6 +158,18 @@ msgstr "O ficheiro está vazio."
 msgid "The file is too large."
 msgstr "O ficheiro é demasiado grande."
 
+msgid "Enter the car's name."
+msgstr "Indique o nome do carro."
+
+msgid "Enter the purchase price as an amount, e.g. 9.065,00."
+msgstr "Indique o preço de compra como um valor, p. ex. 9.065,00."
+
+msgid "Enter the date."
+msgstr "Indique a data."
+
+msgid "Enter a number, e.g. 74.420 or 9.065,00."
+msgstr "Indique um número, p. ex. 74.420 ou 9.065,00."
+
 msgid "Type a date and an amount, e.g. -12,50 for money out."
 msgstr "Escreva uma data e um valor, p. ex. -12,50 para dinheiro que sai."
 
@@ -479,6 +491,25 @@ msgstr "Dinheiro investido"
 msgid "Saved so far"
 msgstr "Poupado até agora"
 
+msgid "Battery range"
+msgstr "Autonomia da bateria"
+
+#, python-format
+msgid "% of first reading"
+msgstr "% da primeira leitura"
+
+msgid "kWh produced"
+msgstr "kWh produzidos"
+
+msgid "kWh produced, 12-month average"
+msgstr "kWh produzidos, média 12 meses"
+
+msgid "Monthly saving, 12-month average"
+msgstr "Poupança mensal, média 12 meses"
+
+msgid "per month"
+msgstr "por mês"
+
 msgid "Investment"
 msgstr "Investimento"
 
@@ -542,6 +573,9 @@ msgstr "Portefólio"
 msgid "Solar"
 msgstr "Solar"
 
+msgid "Cars"
+msgstr "Carros"
+
 msgid "Investments"
 msgstr "Investimentos"
 
@@ -581,8 +615,11 @@ msgstr "divisão do crédito, renda líquida no Portefólio"
 msgid "Portfolio (money put into a house)"
 msgstr "Portefólio (dinheiro investido numa casa)"
 
-msgid "Portfolio (money put into a house, not an expense)"
-msgstr "Portfólio (dinheiro investido numa casa, não é despesa)"
+msgid "not an expense (house investment, car purchase)"
+msgstr "não é despesa (investimento em casa, compra de carro)"
+
+msgid "Cars (energy: fuel or charging)"
+msgstr "Carros (energia: combustível ou carregamento)"
 
 msgid "Spending income chart"
 msgstr "gráfico de rendimentos em Gastos"
@@ -1254,6 +1291,158 @@ msgstr "Ficheiro da cópia"
 msgid "Check this file"
 msgstr "Verificar este ficheiro"
 
+#, python-format
+msgid "Bought on %(date)s"
+msgstr "Comprado a %(date)s"
+
+#, python-format
+msgid "sold on %(date)s"
+msgstr "vendido a %(date)s"
+
+msgid "months"
+msgstr "meses"
+
+msgid "Purchase"
+msgstr "Compra"
+
+msgid "Value today"
+msgstr "Valor hoje"
+
+msgid "Running costs"
+msgstr "Custos de utilização"
+
+msgid "of which energy"
+msgstr "dos quais energia"
+
+msgid "Real cost"
+msgstr "Custo real"
+
+msgid "Without energy"
+msgstr "Sem energia"
+
+msgid "Per month"
+msgstr "Por mês"
+
+msgid "Per km"
+msgstr "Por km"
+
+msgid "Real cost = purchase − value today + running costs. Per month and per km divide it by the months owned and the km driven."
+msgstr "Custo real = compra − valor hoje + custos de utilização. Por mês e por km dividem-no pelos meses de posse e pelos km feitos."
+
+msgid "Costs by type"
+msgstr "Custos por tipo"
+
+msgid "energy"
+msgstr "energia"
+
+msgid "Kilometres"
+msgstr "Quilómetros"
+
+msgid "driven"
+msgstr "feitos"
+
+msgid "km/day"
+msgstr "km/dia"
+
+msgid "km/week"
+msgstr "km/semana"
+
+msgid "km/month"
+msgstr "km/mês"
+
+msgid "km/year"
+msgstr "km/ano"
+
+msgid "Km"
+msgstr "Km"
+
+msgid "+ Add reading"
+msgstr "+ Adicionar leitura"
+
+msgid "Range at 100% (e.g. EPA km) over time: the change from the first reading shows battery degradation."
+msgstr "Autonomia a 100% (p. ex. km EPA) ao longo do tempo: a diferença face à primeira leitura mostra a degradação da bateria."
+
+msgid "Range (km)"
+msgstr "Autonomia (km)"
+
+msgid "+ Add value"
+msgstr "+ Adicionar valor"
+
+msgid "outside the bank"
+msgstr "fora do banco"
+
+msgid "Remove this line from the car (the transaction stays)"
+msgstr "Tirar esta linha do carro (o movimento fica)"
+
+msgid "No costs yet. Tag transactions with this car (below, or in Transactions), or add costs paid outside the bank."
+msgstr "Ainda sem custos. Associe movimentos a este carro (abaixo ou em Movimentos), ou adicione custos pagos fora do banco."
+
+#, python-format
+msgid "%(num)s line matches this car's keywords"
+msgid_plural "%(num)s lines match this car's keywords"
+msgstr[0] "%(num)s linha corresponde às palavras-chave"
+msgstr[1] "%(num)s linhas correspondem às palavras-chave"
+
+msgid "Tag the ticked lines with this car"
+msgstr "Associar as linhas marcadas a este carro"
+
+msgid "Cost paid outside the bank"
+msgstr "Custo pago fora do banco"
+
+msgid "For costs that aren't in any account (e.g. before your bank history). Shown here only: no account or expense changes."
+msgstr "Para custos que não estão em nenhuma conta (p. ex. antes do histórico do banco). Só aparecem aqui: nenhuma conta ou despesa muda."
+
+msgid "Amount (€)"
+msgstr "Valor (€)"
+
+msgid "+ Add cost"
+msgstr "+ Adicionar custo"
+
+msgid "Car details"
+msgstr "Dados do carro"
+
+msgid "Keywords"
+msgstr "Palavras-chave"
+
+msgid "Purchase price (€)"
+msgstr "Preço de compra (€)"
+
+msgid "Electric (track battery range)"
+msgstr "Elétrico (acompanhar autonomia da bateria)"
+
+msgid "Purchase line"
+msgstr "Linha da compra"
+
+msgid "Keywords: words in a transaction's notes or bank text that mean this car, separated by commas."
+msgstr "Palavras-chave: palavras nas notas ou no texto do banco que indicam este carro, separadas por vírgulas."
+
+msgid "What each car costs you: purchase minus its value today, plus running costs (the transactions tagged to it). Shown with and without energy (fuel or charging). Cars are not part of your net worth."
+msgstr "Quanto custa cada carro: compra menos o valor de hoje, mais os custos de utilização (os movimentos associados). Com e sem energia (combustível ou carregamento). Os carros não entram no património."
+
+msgid "Car"
+msgstr "Carro"
+
+msgid "Bought"
+msgstr "Comprado"
+
+msgid "Per month, no energy"
+msgstr "Por mês, sem energia"
+
+msgid "sold"
+msgstr "venda"
+
+msgid "No cars yet."
+msgstr "Ainda sem carros."
+
+msgid "+ New car"
+msgstr "+ Novo carro"
+
+msgid "Electric"
+msgstr "Elétrico"
+
+msgid "Add car"
+msgstr "Adicionar carro"
+
 msgid "House"
 msgstr "Imóvel"
 
@@ -1501,6 +1690,12 @@ msgstr "Imóvel para as linhas selecionadas"
 msgid "House: keep"
 msgstr "Imóvel: manter"
 
+msgid "Car for selected rows"
+msgstr "Carro das linhas selecionadas"
+
+msgid "Car: keep"
+msgstr "Carro: manter"
+
 msgid "Transfer for selected rows"
 msgstr "Transferência para as linhas selecionadas"
 
@@ -1691,9 +1886,6 @@ msgstr "Compras ainda detidas (FIFO"
 
 msgid "A sale uses up the oldest of these first."
 msgstr "Uma venda consome primeiro as mais antigas."
-
-msgid "Bought"
-msgstr "Comprado"
 
 msgid "Quantity left"
 msgstr "Quantidade restante"
@@ -2473,14 +2665,8 @@ msgid_plural "%(num)s days"
 msgstr[0] "%(num)s dia"
 msgstr[1] "%(num)s dias"
 
-msgid "sold"
-msgstr "venda"
-
 msgid "Saving per year"
 msgstr "Poupança anual"
-
-msgid "per month"
-msgstr "por mês"
 
 msgid "years"
 msgstr "anos"
@@ -2495,8 +2681,14 @@ msgstr "Poupança ao longo do tempo"
 msgid "The total saved so far against the investment (dashed). Where the line crosses the dashed one, the panels have paid for themselves."
 msgstr "O total poupado até agora face ao investimento (tracejado). Quando a linha cruza o tracejado, os painéis estão pagos."
 
+msgid "Orange line, right scale: the average monthly saving of the last 12 complete months."
+msgstr "Linha laranja, escala à direita: a poupança mensal média dos últimos 12 meses completos."
+
 msgid "Saving per month"
 msgstr "Poupança por mês"
+
+msgid "Bars: what each month saved. Lines, right scale: kWh produced (used yourself + sold) and its 12-month average."
+msgstr "Barras: o que cada mês poupou. Linhas, escala à direita: kWh produzidos (autoconsumo + venda) e a sua média de 12 meses."
 
 msgid "Monthly readings"
 msgstr "Leituras mensais"
@@ -2826,18 +3018,3 @@ msgstr "Categoria ao longo do tempo"
 msgid "See these transactions ↗"
 msgstr "Ver estes movimentos ↗"
 
-
-msgid "Orange line, right scale: the average monthly saving of the last 12 complete months."
-msgstr "Linha laranja, escala à direita: a poupança mensal média dos últimos 12 meses completos."
-
-msgid "Monthly saving, 12-month average"
-msgstr "Poupança mensal, média 12 meses"
-
-msgid "Bars: what each month saved. Lines, right scale: kWh produced (used yourself + sold) and its 12-month average."
-msgstr "Barras: o que cada mês poupou. Linhas, escala à direita: kWh produzidos (autoconsumo + venda) e a sua média de 12 meses."
-
-msgid "kWh produced"
-msgstr "kWh produzidos"
-
-msgid "kWh produced, 12-month average"
-msgstr "kWh produzidos, média 12 meses"

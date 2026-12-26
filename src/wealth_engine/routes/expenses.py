@@ -7,7 +7,7 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.orm import aliased, selectinload
 
 from wealth_engine.i18n import _, format_date
-from wealth_engine.models import Account, Category, Transaction
+from wealth_engine.models import Account, Car, Category, Transaction
 from wealth_engine.money import format_money, parse_money
 from wealth_engine.routes.templating import base_context, templates
 from wealth_engine.services.investments import LINK_PREFIX, trades_by_transaction
@@ -121,6 +121,7 @@ def transactions_page(
                 selectinload(Transaction.category).selectinload(Category.parent),
                 selectinload(Transaction.account),
                 selectinload(Transaction.property),
+                selectinload(Transaction.car),
             )
             .order_by(Transaction.date.desc(), Transaction.id.desc())
             .limit(PAGE_SIZE)
@@ -173,6 +174,7 @@ def _load_tx(session, tx_id: int) -> Transaction:
             selectinload(Transaction.category).selectinload(Category.parent),
             selectinload(Transaction.account),
             selectinload(Transaction.property),
+            selectinload(Transaction.car),
         )
     )
     if tx is None:
@@ -219,6 +221,7 @@ def new_transaction_form(request: Request, account: str = "", error: str = ""):
             "properties": session.scalars(
                 select(Account).where(Account.type == "real_estate").order_by(Account.name)
             ).all(),
+            "cars": session.scalars(select(Car).order_by(Car.name)).all(),
             "values": {"account": _int(account), "date": date.today().isoformat()},
             "error": error,
         }
@@ -251,6 +254,7 @@ async def create_transaction(request: Request):
                 "properties": session.scalars(
                     select(Account).where(Account.type == "real_estate").order_by(Account.name)
                 ).all(),
+                "cars": session.scalars(select(Car).order_by(Car.name)).all(),
                 "values": values
                 | {"account": account.id if account else None, "date": values.get("date")},
                 "error": error,
@@ -260,6 +264,7 @@ async def create_transaction(request: Request):
             )
         category_id = _int(form.get("category_id") or "")
         property_id = _int(form.get("property_id") or "")
+        car_id = _int(form.get("car_id") or "")
         tx = Transaction(
             account_id=account.id,
             date=day,
@@ -267,6 +272,7 @@ async def create_transaction(request: Request):
             notes=(form.get("notes") or "").strip() or None,
             category_id=category_id if category_id and session.get(Category, category_id) else None,
             property_id=property_id if property_id and session.get(Account, property_id) else None,
+            car_id=car_id if car_id and session.get(Car, car_id) else None,
             source="manual",
         )
         session.add(tx)
@@ -307,6 +313,7 @@ def edit_transaction(request: Request, tx_id: int):
             "t": tx,
             "categories": categories,
             "properties": properties,
+            "cars": session.scalars(select(Car).order_by(Car.name)).all(),
             "manual_none": False,
             "accounts": [a for a in _money_accounts(session) if a.id != tx.account_id],
             "transfer_account_id": other.account_id if other else None,
@@ -340,6 +347,9 @@ async def save_transaction(request: Request, tx_id: int):
             property_id = _int(choice)
             prop = session.get(Account, property_id) if property_id else None
             tx.property_id = prop.id if prop and prop.type == "real_estate" else None
+        if "car_id" in form:
+            car_id = _int(form.get("car_id") or "")
+            tx.car_id = car_id if car_id and session.get(Car, car_id) else None
         note = None
         own_link = (LINK_PREFIX, LOAN_PREFIX, DEPOSIT_PREFIX)  # set by trades, loans, rents
         if "transfer_account_id" in form and not (tx.transfer_id or "").startswith(own_link):

@@ -39,6 +39,10 @@ class Transaction(Base):
     category_id: Mapped[int | None] = mapped_column(ForeignKey("categories.id"))
     # The property (a real estate account) this income or cost belongs to, e.g. rent.
     property_id: Mapped[int | None] = mapped_column(ForeignKey("accounts.id"), index=True)
+    # the car this cost belongs to (fuel, insurance, repairs...), see models/cars.py
+    car_id: Mapped[int | None] = mapped_column(
+        ForeignKey("cars.id", ondelete="SET NULL"), index=True
+    )
     description: Mapped[str | None] = mapped_column(String(300))  # bank text
     notes: Mapped[str | None] = mapped_column(Text)  # your own notes
     transfer_id: Mapped[str | None] = mapped_column(String(36), index=True)
@@ -48,6 +52,7 @@ class Transaction(Base):
 
     account = relationship("Account", back_populates="transactions", foreign_keys=[account_id])
     property = relationship("Account", foreign_keys=[property_id])
+    car = relationship("Car", foreign_keys=[car_id])
     category: Mapped[Category | None] = relationship()
 
 

@@ -16,6 +16,7 @@ from wealth_engine.models import (
     StagedRow,
     Transaction,
 )
+from wealth_engine.services.cars import load_cars, match_car
 from wealth_engine.services.loans import PREFIX as LOAN_PREFIX
 from wealth_engine.services.loans import refresh as split_installments
 from wealth_engine.services.rents import PREFIX as DEPOSIT_PREFIX
@@ -147,6 +148,7 @@ def stage_file(
     )
     pool = _transaction_matcher(session, account.id, parsed.rows)
     suggester = Suggester(session)
+    cars = load_cars(session)
     seen: Counter[str] = Counter()
     # oldest first, so identical lines get stable occurrence numbers across exports
     for row in sorted(parsed.rows, key=lambda r: r.date):
@@ -174,6 +176,7 @@ def stage_file(
             staged.duplicate_of_id = duplicate.id
             staged.category_id = duplicate.category_id
             staged.property_id = duplicate.property_id
+            staged.car_id = duplicate.car_id
             result.in_transactions += 1
         else:
             s = suggester.suggest(row.description)
@@ -182,6 +185,15 @@ def stage_file(
             staged.suggestion = s.source
             if s.notes:
                 staged.notes = s.notes
+            if row.amount < 0:  # money out whose text names one car (owned on that day)
+                owned = [
+                    c
+                    for c in cars
+                    if (not c.bought_on or c.bought_on <= row.date)
+                    and (not c.sold_on or row.date <= c.sold_on)
+                ]
+                car = match_car(owned, row.description, staged.notes)
+                staged.car_id = car.id if car else None
             if s.ignore:
                 staged.status = RowStatus.IGNORED
                 staged.suggestion = "rule (ignore)"
@@ -205,6 +217,7 @@ def approve(session: Session, rows: list[StagedRow]) -> int:
             amount=row.amount,
             category_id=row.category_id,
             property_id=row.property_id,
+            car_id=row.car_id,
             description=row.description,
             notes=row.notes,
             source="import",
