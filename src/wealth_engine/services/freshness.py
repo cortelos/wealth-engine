@@ -60,7 +60,7 @@ def freshness(session: Session, today: date) -> list[Freshness]:
     )
     rows: list[Freshness] = []
     for acc in session.scalars(select(Account).where(Account.archived.is_(False))):
-        if acc.type == AccountType.REAL_ESTATE:  # houses rarely change; left out on purpose
+        if acc.type in (AccountType.REAL_ESTATE, AccountType.HELD):  # rarely change: left out
             continue
         if acc.type == AccountType.LOAN:  # its capital lines don't count: the value entered does
             dates = [snaps.get(acc.id)]

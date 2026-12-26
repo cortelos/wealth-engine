@@ -10,8 +10,8 @@ from wealth_engine.dates import parse_date
 from wealth_engine.i18n import L_, _
 from wealth_engine.models import (
     ACCOUNT_TYPE_LABELS,
-    DEBT_TYPES,
     FIXED_PURPOSE,
+    NEGATIVE_TYPES,
     Account,
     AccountType,
     BalanceSnapshot,
@@ -47,12 +47,22 @@ GROUPS = [
         L_("Loans and credit cards"),
         L_("What you owe. Counted as negative in your net worth."),
     ),
+    (
+        "held",
+        L_("Held for others"),
+        L_(
+            "Money in your accounts that isn't yours (e.g. a condomínio's cash). It lowers your "
+            "net worth and daily money, but isn't a debt. Just update the amount when it changes."
+        ),
+    ),
 ]
 
 
 def _group_key(account: Account) -> str:
     if account.is_debt:
         return "debt"
+    if account.type == AccountType.HELD:
+        return "held"
     return "real_estate" if account.type == AccountType.REAL_ESTATE else account.purpose
 
 
@@ -81,7 +91,7 @@ def _get_or_create_institution(session: Session, name: str) -> Institution | Non
 
 def _signed(account_type: str, cents: int) -> int:
     """Debts are stored as negative amounts whatever sign was typed."""
-    return -abs(cents) if account_type in DEBT_TYPES else cents
+    return -abs(cents) if account_type in NEGATIVE_TYPES else cents
 
 
 @router.get("", response_class=HTMLResponse)
@@ -374,7 +384,7 @@ def edit_account(request: Request, account_id: int):
             "tracking_mode": account.tracking_mode,
             "opened_on": account.opened_on.isoformat() if account.opened_on else "",
             "opening_balance": cents_to_input(
-                abs(account.opening_balance) if account.is_debt else account.opening_balance
+                abs(account.opening_balance) if account.is_negative else account.opening_balance
             ),
             "notes": account.notes or "",
             "loan_ref": account.loan_ref or "",

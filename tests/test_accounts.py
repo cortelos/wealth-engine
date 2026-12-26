@@ -204,3 +204,42 @@ def test_balance_history_hidden_once_account_has_transactions(client):
     assert "Balance history" not in page
     assert "calculated from the account's 1 transactions" in page
     assert "€1,490" in page
+
+
+def test_money_held_for_others_is_not_debt(client):
+    from datetime import date
+
+    from wealth_engine.models import Account
+    from wealth_engine.services.accounts import list_balances, totals
+    from wealth_engine.services.history import History
+
+    with client.app.state.session_factory() as session:
+        session.add(Account(name="Conta", type="current", purpose="daily", opening_balance=500000))
+        session.commit()
+    r = client.post(
+        "/accounts/new",
+        data={
+            "name": "Condominio",
+            "type": "held",
+            "purpose": "daily",
+            "tracking_mode": "detailed",
+            "opening_balance": "1659",
+            "opened_on": "2017-08-01",
+        },
+        follow_redirects=False,
+    )
+    assert r.status_code == 303
+    with client.app.state.session_factory() as session:
+        held = session.query(Account).filter_by(name="Condominio").one()
+        assert held.opening_balance == -165900 and not held.is_debt and held.valued_by_hand
+        t = totals(list_balances(session))
+        assert t.debts == 0
+        assert t.daily == 500000 - 165900
+        assert t.net_worth == 500000 - 165900
+        h = History(session)
+        pos = h.position(date.today())
+        assert pos.debts == 0 and pos.net_worth == 500000 - 165900
+        mix = {x["label"]: x["value"] for x in h.by_type(pos)}
+        assert mix["Current account"] == 500000 - 165900
+    page = client.get("/accounts")
+    assert "Held for others" in page.text

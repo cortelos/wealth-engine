@@ -1,6 +1,6 @@
 <section class="cards">
   <article class="card">
-    <header>{{ _("Amount owed") if account.is_debt else ("Current value" if account.type in ("real_estate", "metals") else _("Current balance")) }}</header>
+    <header>{{ _("Amount owed") if account.is_debt else _("Amount held for others") if account.type == "held" else ("Current value" if account.type in ("real_estate", "metals") else _("Current balance")) }}</header>
     <p class="card-value{% if summary.balance < 0 %} negative{% endif %}">{{ summary.balance | money0 }}</p>
     <small class="muted">{% if summary.as_of %}{{ _("As of") }} {{ summary.as_of | dt("%d %b %Y") }}{% endif %}</small>
   </article>
@@ -35,6 +35,8 @@
     {{ _("Record what the property is worth from time to time, for example once a year. The latest value is used as its value. Rent and costs don't change it: they stay in your current account and are linked to this property below.") }}
     {% elif account.type == "metals" %}
     {{ _("Record what your metals are worth from time to time. The latest value is used.") }}
+    {% elif account.type == "held" %}
+    {{ _("Enter the amount you're holding for others whenever it changes. Type it as a positive number: it's stored as negative, so it comes off your net worth and daily money, but it isn't counted as debt.") }}
     {% elif account.is_debt %}
     {{ _("Update what you owe from time to time, for example from your mortgage statement.") }}
     {% else %}
@@ -45,7 +47,7 @@
   <form hx-post="/accounts/{{ account.id }}/balances" hx-target="#balances" hx-swap="innerHTML" class="snapshot-form">
     <div class="grid">
       <label>{{ _("Date") }} <input type="date" name="date" value="{{ today }}" required></label>
-      <label>{{ "Amount owed (€)" if account.is_debt else "Value (€)" }}
+      <label>{{ _("Amount owed (€)") if account.is_debt else _("Amount held (€)") if account.type == "held" else _("Value (€)") }}
         <input name="value" inputmode="decimal" placeholder="e.g. 12.345,67" required
                {% if snapshot_error %}aria-invalid="true"{% endif %}>
         {% if snapshot_error %}<small class="error">{{ snapshot_error }}</small>{% endif %}

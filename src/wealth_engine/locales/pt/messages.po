@@ -40,6 +40,9 @@ msgstr "Metais"
 msgid "Loan / mortgage"
 msgstr "Empréstimo / crédito habitação"
 
+msgid "Held for others"
+msgstr "Dinheiro de terceiros"
+
 msgid "Gold"
 msgstr "Ouro"
 
@@ -87,6 +90,9 @@ msgstr "Empréstimos e cartões de crédito"
 
 msgid "What you owe. Counted as negative in your net worth."
 msgstr "O que deve. Conta como negativo no seu património líquido."
+
+msgid "Money in your accounts that isn't yours (e.g. a condomínio's cash). It lowers your net worth and daily money, but isn't a debt. Just update the amount when it changes."
+msgstr "Dinheiro nas suas contas que não é seu (p. ex. o dinheiro de um condomínio). Reduz o património líquido e o dinheiro do dia a dia, mas não é dívida. Basta atualizar o valor quando muda."
 
 msgid "Give the account a name."
 msgstr "Dê um nome à conta."
@@ -700,6 +706,9 @@ msgstr "face a há um ano"
 msgid "Amount owed"
 msgstr "Valor em dívida"
 
+msgid "Amount held for others"
+msgstr "Valor de terceiros"
+
 msgid "Current balance"
 msgstr "Saldo atual"
 
@@ -769,6 +778,9 @@ msgstr "Registe de vez em quando quanto vale o imóvel, por exemplo uma vez por 
 msgid "Record what your metals are worth from time to time. The latest value is used."
 msgstr "Registe de vez em quando quanto valem os seus metais. É usado o valor mais recente."
 
+msgid "Enter the amount you're holding for others whenever it changes. Type it as a positive number: it's stored as negative, so it comes off your net worth and daily money, but it isn't counted as debt."
+msgstr "Registe o valor que guarda para outros sempre que muda. Escreva-o como número positivo: fica guardado como negativo, por isso sai do património líquido e do dinheiro do dia a dia, mas não conta como dívida."
+
 msgid "Update what you owe from time to time, for example from your mortgage statement."
 msgstr "Atualize de vez em quando o que deve, por exemplo a partir do extrato do crédito habitação."
 
@@ -777,6 +789,15 @@ msgstr "Registe o saldo de vez em quando. Quando esta conta tiver movimentos, o 
 
 msgid "Date"
 msgstr "Data"
+
+msgid "Amount owed (€)"
+msgstr "Valor em dívida (€)"
+
+msgid "Amount held (€)"
+msgstr "Valor guardado (€)"
+
+msgid "Value (€)"
+msgstr "Valor (€)"
 
 msgid "&nbsp;"
 msgstr "&nbsp;"

@@ -19,6 +19,7 @@ class AccountType(StrEnum):
     REAL_ESTATE = "real_estate"
     METALS = "metals"
     LOAN = "loan"
+    HELD = "held"  # money in your accounts that isn't yours (e.g. a condomínio's cash)
 
 
 class Purpose(StrEnum):
@@ -42,6 +43,7 @@ ACCOUNT_TYPE_LABELS = {
     AccountType.REAL_ESTATE: L_("Real estate"),
     AccountType.METALS: L_("Metals"),
     AccountType.LOAN: L_("Loan / mortgage"),
+    AccountType.HELD: L_("Held for others"),
 }
 
 # Types whose purpose is fixed. Savings and loans can be either.
@@ -54,10 +56,13 @@ FIXED_PURPOSE = {
     AccountType.CRYPTO_WALLET: Purpose.INVESTMENT,
     AccountType.REAL_ESTATE: Purpose.INVESTMENT,
     AccountType.METALS: Purpose.INVESTMENT,
+    AccountType.HELD: Purpose.DAILY,
 }
 
 # Types where the balance is money owed, shown and stored as negative.
 DEBT_TYPES = {AccountType.LOAN, AccountType.CREDIT_CARD}
+# Stored as negative too, but not a debt: it lowers net worth and daily money only.
+NEGATIVE_TYPES = DEBT_TYPES | {AccountType.HELD}
 
 
 class Institution(Base):
@@ -121,11 +126,19 @@ class Account(Base):
 
         Loans too: their capital repayments are recorded, but the statement value is the truth.
         """
-        return self.tracking_mode == TrackingMode.BALANCE_ONLY or self.type == AccountType.LOAN
+        return self.tracking_mode == TrackingMode.BALANCE_ONLY or self.type in (
+            AccountType.LOAN,
+            AccountType.HELD,
+        )
 
     @property
     def is_debt(self) -> bool:
         return self.type in DEBT_TYPES
+
+    @property
+    def is_negative(self) -> bool:
+        """Shown and stored as a negative amount (debts and money held for others)."""
+        return self.type in NEGATIVE_TYPES
 
 
 class BalanceSnapshot(Base):

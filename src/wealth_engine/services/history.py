@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from wealth_engine.i18n import _
 from wealth_engine.models import Account, Category, Price, Transaction
+from wealth_engine.models.accounts import ACCOUNT_TYPE_LABELS
 from wealth_engine.services.categories import INCOME as INCOME_ROLE
 from wealth_engine.services.categories import REAL_ESTATE, role_of
 from wealth_engine.services.investments import load_trades
@@ -124,10 +125,16 @@ class History:
     def by_type(self, position: Position, top: int = 5) -> list[dict]:
         """What you own (debts left out) per account type, biggest first; the rest in Other."""
         totals: dict[str, int] = defaultdict(int)
+        held = 0
         for acc in self.accounts:
             value = position.values.get(acc.id, 0)
-            if not acc.is_debt and value > 0:
+            if acc.type == "held":
+                held += value  # negative: money that isn't yours comes off your current accounts
+            elif not acc.is_debt and value > 0:
                 totals[acc.type_label] += value
+        current = str(ACCOUNT_TYPE_LABELS["current"])
+        if held and current in totals:
+            totals[current] = max(totals[current] + held, 0)
         ranked = sorted(totals.items(), key=lambda kv: -kv[1])
         out = [{"label": label, "value": value} for label, value in ranked[:top]]
         rest = sum(value for _label, value in ranked[top:])
