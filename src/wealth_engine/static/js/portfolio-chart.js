@@ -64,7 +64,7 @@
               label: (c) => `${c.dataset.label}: ${euro.format(c.parsed.y)}`,
               footer: (items) => {
                 const total = items.filter((i) => i.dataset.stack === "value").reduce((a, i) => a + i.parsed.y, 0);
-                return "Total value: " + euro.format(total);
+                return t("Total value") + ": " + euro.format(total);
               },
             },
           },
@@ -76,16 +76,16 @@
 
   function table(d) {
     const box = document.getElementById("pf-table");
-    const t = document.createElement("table");
-    t.className = "striped";
-    const head = t.createTHead().insertRow();
+    const tbl = document.createElement("table");
+    tbl.className = "striped";
+    const head = tbl.createTHead().insertRow();
     [t("Month"), ...d.classes.map((c) => c.label), t("Total"), t("Money put in")].forEach((h, i) => {
       const th = document.createElement("th");
       th.textContent = h;
       if (i) th.className = "num";
       head.appendChild(th);
     });
-    const body = t.createTBody();
+    const body = tbl.createTBody();
     for (let i = d.months.length - 1; i >= 0; i--) {
       const r = body.insertRow();
       const cells = [label(d.months[i])];
@@ -94,7 +94,7 @@
       cells.push(euro.format(total / 100), euro.format(d.put_in[i] / 100));
       cells.forEach((v, j) => { const td = r.insertCell(); td.textContent = v; if (j) td.className = "num"; });
     }
-    box.replaceChildren(t);
+    box.replaceChildren(tbl);
   }
 
   document.querySelectorAll("[data-range]").forEach((b) =>

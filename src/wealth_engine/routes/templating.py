@@ -96,6 +96,7 @@ JS_TEXTS = [
     N_("Spent per month, completed months only. Last 12 months average: %s a month."),
     N_("Target %s%"),
     N_("Total"),
+    N_("Total value"),
     N_("Value"),
 ]
 JS_LOCALES = {"pt": "pt-PT", "en": "en-IE"}

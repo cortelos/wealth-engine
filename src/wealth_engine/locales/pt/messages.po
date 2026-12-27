@@ -558,6 +558,9 @@ msgstr "Objetivo %s%"
 msgid "Total"
 msgstr "Total"
 
+msgid "Total value"
+msgstr "Valor total"
+
 msgid "Value"
 msgstr "Valor"
 
