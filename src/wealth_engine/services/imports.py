@@ -3,6 +3,7 @@
 import hashlib
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field
+from datetime import timedelta
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -22,7 +23,7 @@ from wealth_engine.services.loans import refresh as split_installments
 from wealth_engine.services.rents import PREFIX as DEPOSIT_PREFIX
 from wealth_engine.services.rents import refresh as match_rents
 from wealth_engine.services.suggest import Suggester, contract_key, merchant_key
-from wealth_engine.services.transfers import link
+from wealth_engine.services.transfers import MATCH_DAYS, link
 
 
 @dataclass
@@ -66,8 +67,9 @@ def _transaction_matcher(session: Session, account_id: int, rows) -> dict:
     txs = session.scalars(
         select(Transaction).where(
             Transaction.account_id == account_id,
-            Transaction.date >= min(dates),
-            Transaction.date <= max(dates),
+            # transfer sides the app created may sit a few days from the bank's date
+            Transaction.date >= min(dates) - timedelta(days=MATCH_DAYS),
+            Transaction.date <= max(dates) + timedelta(days=MATCH_DAYS),
         )
     ).all()
     # a split mortgage installment matches the bank's whole amount: interest + its capital line
@@ -113,6 +115,14 @@ def _find_existing(pool: dict, row) -> Transaction | None:
         ):
             candidates.remove(tx)  # each transaction matches one bank line at most
             return tx
+    # the side the app created for a transfer carries the other bank's date, which can be
+    # a few days off: match it by amount, nearest day first
+    for days in range(1, MATCH_DAYS + 1):
+        for day in (row.date - timedelta(days=days), row.date + timedelta(days=days)):
+            for tx in pool.get((day, row.amount), []):
+                if tx.source in ("transfer", "trade") and not tx.description:
+                    pool[(day, row.amount)].remove(tx)
+                    return tx
     return None
 
 
