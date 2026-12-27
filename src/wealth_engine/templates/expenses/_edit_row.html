@@ -50,7 +50,7 @@
       <div class="form-actions">
         <button type="submit">{{ _("Save") }}</button>
         <button type="button" class="secondary outline" hx-get="/transactions/{{ t.id }}/row" hx-target="#tx-{{ t.id }}" hx-swap="outerHTML">{{ _("Cancel") }}</button>
-        {% if t.source == "manual" %}<button type="button" class="secondary outline danger" hx-post="/transactions/{{ t.id }}/delete" hx-target="#tx-{{ t.id }}" hx-swap="outerHTML">{{ _("Delete") }}</button>{% endif %}
+        {% if can_delete %}<button type="button" class="secondary outline danger" hx-post="/transactions/{{ t.id }}/delete" hx-target="#tx-{{ t.id }}" hx-swap="outerHTML" hx-confirm="{{ _("Delete this line? The account balance changes by its amount.") }}">{{ _("Delete") }}</button>{% endif %}
       </div>
     </form>
   </td>

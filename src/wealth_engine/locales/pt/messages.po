@@ -182,8 +182,8 @@ msgstr "O valor não pode ser zero."
 msgid "A transfer needs two different accounts."
 msgstr "Uma transferência precisa de duas contas diferentes."
 
-msgid "Only transactions you added can be deleted."
-msgstr "Só pode apagar movimentos que adicionou."
+msgid "This line is linked by the app and can't be deleted."
+msgstr "Esta linha está ligada pela app e não pode ser apagada."
 
 #, python-format
 msgid "Added %(amount)s to %(account)s."
@@ -1487,6 +1487,9 @@ msgstr "dias), fica ligada; caso contrário é adicionada lá. As transferência
 
 msgid "Bank"
 msgstr "Banco"
+
+msgid "Delete this line? The account balance changes by its amount."
+msgstr "Apagar esta linha? O saldo da conta muda pelo seu valor."
 
 msgid "Paid for an investment: left out of Spending"
 msgstr "Pago para um investimento: fora dos Gastos"

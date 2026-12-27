@@ -7,7 +7,7 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.orm import aliased, selectinload
 
 from wealth_engine.i18n import _, format_date
-from wealth_engine.models import Account, Car, Category, Transaction
+from wealth_engine.models import Account, Car, Category, RowStatus, StagedRow, Transaction
 from wealth_engine.money import format_money, parse_money
 from wealth_engine.routes.templating import base_context, templates
 from wealth_engine.services.investments import LINK_PREFIX, trades_by_transaction
@@ -128,7 +128,14 @@ def transactions_page(
             .offset((page - 1) * PAGE_SIZE)
         ).all()
 
-        accounts = session.scalars(select(Account).order_by(Account.name)).all()
+        # open money accounts; an archived one only while it's the chosen filter
+        accounts = [
+            a
+            for a in session.scalars(
+                select(Account).where(Account.type != "real_estate").order_by(Account.name)
+            )
+            if not a.archived or a.id == account
+        ]
         properties = session.scalars(
             select(Account).where(Account.type == "real_estate").order_by(Account.name)
         ).all()
@@ -287,17 +294,37 @@ async def create_transaction(request: Request):
 
 @router.post("/transactions/{tx_id}/delete", response_class=HTMLResponse)
 def delete_transaction(request: Request, tx_id: int):
-    """Delete a transaction you typed in (imported ones come back on the next import)."""
+    """Delete a line. An imported one stays in its import as an ignored row, so a later
+    import of the same bank file never brings it back. Lines split or linked by the app
+    (mortgage interest/capital, rent deposit, trades) can't be deleted here."""
     with request.app.state.session_factory() as session:
         tx = _load_tx(session, tx_id)
-        if tx.source != "manual":
+        if not can_delete(tx):
             raise HTTPException(
-                status_code=400, detail=_("Only transactions you added can be deleted.")
+                status_code=400, detail=_("This line is linked by the app and can't be deleted.")
             )
+        for row in session.scalars(
+            select(StagedRow).where(
+                or_(StagedRow.transaction_id == tx.id, StagedRow.duplicate_of_id == tx.id)
+            )
+        ):
+            row.transaction_id = row.duplicate_of_id = None
+            row.status = RowStatus.IGNORED
+            row.suggestion = "deleted"
+        for car in session.scalars(select(Car).where(Car.purchase_tx_id == tx.id)):
+            car.purchase_tx_id = None
         unlink(session, tx)
         session.delete(tx)
+        session.flush()
+        match_rents(session)
         session.commit()
         return HTMLResponse("")
+
+
+def can_delete(tx: Transaction) -> bool:
+    if tx.source in ("manual", "import"):
+        return not (tx.transfer_id or "").startswith((LINK_PREFIX, LOAN_PREFIX, DEPOSIT_PREFIX))
+    return False
 
 
 @router.get("/transactions/{tx_id}/edit", response_class=HTMLResponse)
@@ -314,6 +341,7 @@ def edit_transaction(request: Request, tx_id: int):
             "categories": categories,
             "properties": properties,
             "cars": session.scalars(select(Car).order_by(Car.name)).all(),
+            "can_delete": can_delete(tx),
             "manual_none": False,
             "accounts": [a for a in _money_accounts(session) if a.id != tx.account_id],
             "transfer_account_id": other.account_id if other else None,

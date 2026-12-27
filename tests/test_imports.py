@@ -444,3 +444,33 @@ def test_balance_check_on_batch_page(client):
     page = client.get(f"/imports/{batch_id}").text
     assert "Balances differ by" in page and "10.00" in page
     assert "Nothing is changed automatically" in page
+
+
+def test_delete_imported_line_stays_ignored_on_reimport(client):
+    conta_id, *_ = _setup(client)
+    _upload(client, novobanco_file(ROWS), conta_id)
+    with client.app.state.session_factory() as session:
+        batch_id = session.scalar(select(StagedRow.batch_id))
+    client.post(
+        f"/imports/{batch_id}/bulk",
+        data={
+            "action": "approve",
+            "status": "pending",
+            "row_ids": [str(r.id) for r in _rows(client)],
+        },
+    )
+    with client.app.state.session_factory() as session:
+        tx = session.scalar(
+            select(Transaction).where(Transaction.source == "import").order_by(Transaction.id)
+        )
+        count = session.scalar(select(func.count(Transaction.id)))
+    assert "Delete" in client.get(f"/transactions/{tx.id}/edit").text
+    assert client.post(f"/transactions/{tx.id}/delete").status_code == 200
+    with client.app.state.session_factory() as session:
+        assert session.scalar(select(func.count(Transaction.id))) == count - 1
+        row = session.scalar(select(StagedRow).where(StagedRow.description == tx.description))
+        assert row.status == "ignored" and row.transaction_id is None
+    _upload(client, novobanco_file(ROWS), conta_id)  # same file again: the line stays out
+    with client.app.state.session_factory() as session:
+        assert session.scalar(select(func.count(Transaction.id))) == count - 1
+        assert session.scalar(select(func.count(StagedRow.id))) == 4

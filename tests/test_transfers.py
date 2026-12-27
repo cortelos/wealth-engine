@@ -119,4 +119,17 @@ def test_new_transfer_and_delete_manual(client):
     assert client.post(f"/transactions/{manual_id}/delete").status_code == 200
     assert _txs(client, cash) == []  # its other side goes too
     imported = _txs(client, bank)[0].id
-    assert client.post(f"/transactions/{imported}/delete").status_code == 400
+    assert (
+        client.post(f"/transactions/{imported}/delete").status_code == 200
+    )  # imported lines can go too
+
+
+def test_archived_account_hidden_from_filter(client):
+    with client.app.state.session_factory() as session:
+        old = Account(name="Old Bank", type="current", purpose="daily", opening_balance=0)
+        old.archived = True
+        session.add(old)
+        session.commit()
+        old_id = old.id
+    assert "Old Bank" not in client.get("/transactions").text
+    assert "Old Bank" in client.get(f"/transactions?account={old_id}").text
