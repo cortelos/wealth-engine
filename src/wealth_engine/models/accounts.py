@@ -93,6 +93,9 @@ class Account(Base):
     archived: Mapped[bool] = mapped_column(Boolean, default=False)
     notes: Mapped[str | None] = mapped_column(Text)
     loan_ref: Mapped[str | None] = mapped_column(String(40))  # contract number in the bank text
+    # for the family asset report: IBAN / contract / policy number, and who owns it
+    account_number: Mapped[str | None] = mapped_column(String(80))
+    holder: Mapped[str | None] = mapped_column(String(100))
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
 
     institution: Mapped[Institution | None] = relationship(back_populates="accounts")

@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+
+{% block title %}{{ _("Report") }} · {{ app_name }}{% endblock %}
+
+{% block content %}
+{% set tab = "report" %}{% include "settings/_tabs.html" %}
+
+<p class="muted">{{ _("A PDF for your family with every account and asset: where it is, its number, who owns it and what it's worth. It's always in Portuguese and is written once a day to the folder below while the app is running.") }}</p>
+
+{% if done == "saved" %}<p class="notice" role="status">{{ _("Saved.") }}</p>{% endif %}
+{% if done == "written" %}<p class="notice" role="status">{{ _("Report written to %(path)s.", path=path) }}</p>{% endif %}
+{% if error == "deps" %}<p class="error-box" role="alert">{{ _("The PDF library isn't installed yet. Stop the app, run uv sync in the project folder, and start it again.") }}</p>{% endif %}
+{% if status.last_error %}<p class="error-box" role="alert">{{ _("The last report could not be written") }}: {{ status.last_error }}</p>{% endif %}
+
+<p>
+  {% if last_ok %}{{ _("Last written") }}: {{ last_ok | dt("%d %b %Y %H:%M") }} · <code>{{ status.path or path }}</code>{% else %}{{ _("Not written yet.") }}{% endif %}
+</p>
+<div class="form-actions">
+  <a href="/settings/report.pdf" target="_blank" role="button" class="secondary">{{ _("Open PDF") }}</a>
+  <form method="post" action="/settings/report/write" class="inline"><button type="submit" class="secondary outline">{{ _("Write now") }}</button></form>
+</div>
+
+<form method="post" action="/settings/report">
+  <div class="grid">
+    <label>{{ _("Your name (on the cover)") }}
+      <input name="owner" value="{{ owner }}">
+    </label>
+    <label>{{ _("Folder") }}
+      <input name="report_dir" value="{{ report_dir }}" placeholder="{{ default_dir }}">
+      <small class="muted">{{ _("Empty = %(dir)s", dir=default_dir) }}</small>
+    </label>
+  </div>
+  <label class="check"><input type="checkbox" name="report_auto" value="1" {% if report_auto %}checked{% endif %}> {{ _("Write it every day") }}</label>
+  <label>{{ _("What to do (printed at the start of the report)") }}
+    <textarea name="notes" rows="6" placeholder="{{ _("e.g. who to call (accountant, bank manager, lawyer), where documents are kept, where the password manager is. Never write passwords here.") }}">{{ notes }}</textarea>
+  </label>
+
+  <h2>{{ _("Account number and holder") }}</h2>
+  <datalist id="holder-options">{% for h in holders %}<option value="{{ h }}"></option>{% endfor %}</datalist>
+  <div class="table-wrap">
+  <table class="report-accounts">
+    <thead><tr><th>{{ _("Account") }}</th><th>{{ _("Account number") }}</th><th>{{ _("Holder") }}</th></tr></thead>
+    <tbody>
+      {% for a in accounts %}
+      <tr>
+        <td><a href="/accounts/{{ a.id }}">{{ a.name }}</a><br><small class="muted">{{ a.type_label }}{% if a.institution %} · {{ a.institution.name }}{% endif %}</small></td>
+        <td><input name="number_{{ a.id }}" value="{{ a.account_number or '' }}" aria-label="{{ _("Account number") }} {{ a.name }}"></td>
+        <td><input name="holder_{{ a.id }}" value="{{ a.holder or '' }}" list="holder-options" aria-label="{{ _("Holder") }} {{ a.name }}"></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <button type="submit">{{ _("Save") }}</button>
+</form>
+{% endblock %}

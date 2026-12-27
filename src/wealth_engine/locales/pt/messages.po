@@ -1197,6 +1197,21 @@ msgstr "O saldo na data de início abaixo."
 msgid "Start date"
 msgstr "Data de início"
 
+msgid "Account number"
+msgstr "Número da conta"
+
+msgid "IBAN, contract or policy number"
+msgstr "IBAN, número de contrato ou apólice"
+
+msgid "Holder"
+msgstr "Titular"
+
+msgid "Who owns it"
+msgstr "Quem é o dono"
+
+msgid "Shown in the family asset report (Settings › Report)."
+msgstr "Aparece no relatório de património para a família (Definições › Relatório)."
+
 msgid "e.g. interest rate, account number ending, property it belongs to"
 msgstr "p. ex. taxa de juro, fim do número de conta, imóvel a que pertence"
 
@@ -2549,6 +2564,9 @@ msgstr "Categorias"
 msgid "General"
 msgstr "Geral"
 
+msgid "Report"
+msgstr "Relatório"
+
 msgid "New category name"
 msgstr "Nome da nova categoria"
 
@@ -2660,6 +2678,50 @@ msgstr "Gráfico do Portefólio começa em"
 
 msgid "Applies to the value over time chart on Portfolio. Leave empty to show all history."
 msgstr "Aplica-se ao gráfico do valor ao longo do tempo no Portefólio. Deixe vazio para mostrar todo o histórico."
+
+msgid "A PDF for your family with every account and asset: where it is, its number, who owns it and what it's worth. It's always in Portuguese and is written once a day to the folder below while the app is running."
+msgstr "Um PDF para a sua família com todas as contas e bens: onde estão, o número, quem é o titular e quanto valem. É sempre em português e é escrito uma vez por dia na pasta abaixo enquanto a app está a correr."
+
+#, python-format
+msgid "Report written to %(path)s."
+msgstr "Relatório escrito em %(path)s."
+
+msgid "The PDF library isn't installed yet. Stop the app, run uv sync in the project folder, and start it again."
+msgstr "A biblioteca de PDF ainda não está instalada. Pare a app, corra uv sync na pasta do projeto e volte a iniciá-la."
+
+msgid "The last report could not be written"
+msgstr "Não foi possível escrever o último relatório"
+
+msgid "Last written"
+msgstr "Escrito pela última vez"
+
+msgid "Not written yet."
+msgstr "Ainda não foi escrito."
+
+msgid "Open PDF"
+msgstr "Abrir PDF"
+
+msgid "Write now"
+msgstr "Escrever agora"
+
+msgid "Your name (on the cover)"
+msgstr "O seu nome (na capa)"
+
+#, python-format
+msgid "Empty = %(dir)s"
+msgstr "Vazio = %(dir)s"
+
+msgid "Write it every day"
+msgstr "Escrever todos os dias"
+
+msgid "What to do (printed at the start of the report)"
+msgstr "O que fazer (impresso no início do relatório)"
+
+msgid "e.g. who to call (accountant, bank manager, lawyer), where documents are kept, where the password manager is. Never write passwords here."
+msgstr "p. ex. a quem ligar (contabilista, gestor do banco, advogado), onde estão os documentos, onde está o gestor de palavras-passe. Nunca escreva palavras-passe aqui."
+
+msgid "Account number and holder"
+msgstr "Número da conta e titular"
 
 msgid "What the panels save: energy you use yourself is worth the grid price you didn't pay, and energy you sell is worth the sale price. Only tracks the break even: no account or balance changes."
 msgstr "O que os painéis poupam: a energia que consome vale o preço da rede que não pagou, e a energia que vende vale o preço de venda. Só acompanha o ponto de equilíbrio: nenhuma conta ou saldo muda."

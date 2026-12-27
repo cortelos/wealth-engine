@@ -12,6 +12,7 @@ dependencies = [
     "alembic>=1.14",
     "python-multipart>=0.0.20",
     "defusedxml>=0.7",
+    "fpdf2>=2.9.0",
 ]
 
 [dependency-groups]

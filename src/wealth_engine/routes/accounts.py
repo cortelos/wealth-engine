@@ -132,7 +132,14 @@ def _form_context(
         "type_labels": ACCOUNT_TYPE_LABELS,
         "fixed_purpose": {k.value: v.value for k, v in FIXED_PURPOSE.items()},
         "institutions": _institution_names(session),
+        "holders": holder_names(session),
     }
+
+
+def holder_names(session: Session) -> list[str]:
+    """Holders already typed on any account, for the field's suggestions."""
+    rows = session.scalars(select(Account.holder).where(Account.holder.is_not(None)).distinct())
+    return sorted({h for h in rows if h}, key=str.lower)
 
 
 def _blank_values() -> dict:
@@ -146,6 +153,8 @@ def _blank_values() -> dict:
         "opening_balance": "0.00",
         "notes": "",
         "loan_ref": "",
+        "account_number": "",
+        "holder": "",
     }
 
 
@@ -187,6 +196,8 @@ def _apply(session: Session, account: Account, values: dict) -> None:
     account.opened_on = values["opened_date"]
     account.opening_balance = values["opening_cents"]
     account.notes = values["notes"] or None
+    account.account_number = values["account_number"] or None
+    account.holder = values["holder"] or None
     account.loan_ref = (values["loan_ref"] or None) if values["type"] == AccountType.LOAN else None
 
 
@@ -413,6 +424,8 @@ def edit_account(request: Request, account_id: int):
             ),
             "notes": account.notes or "",
             "loan_ref": account.loan_ref or "",
+            "account_number": account.account_number or "",
+            "holder": account.holder or "",
         }
         context = _form_context(request, session, account, values, {})
         return templates.TemplateResponse(request, "accounts/form.html", context)

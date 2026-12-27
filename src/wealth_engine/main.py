@@ -33,13 +33,21 @@ from wealth_engine.routes import cars as cars_routes
 from wealth_engine.routes import rents as rents_routes
 from wealth_engine.routes import settings as settings_routes
 from wealth_engine.routes import solar as solar_routes
-from wealth_engine.services import backup
+from wealth_engine.services import backup, report
 
 
 async def _auto_backups(settings: Settings) -> None:
     """A backup at startup if the last one is over a day old, then checked every hour."""
     while True:
         await asyncio.to_thread(backup.backup_if_due, settings)
+        await asyncio.sleep(3600)
+
+
+async def _auto_reports(app: FastAPI, settings: Settings) -> None:
+    """The family asset report: written once a day, checked every hour (after startup)."""
+    await asyncio.sleep(60)  # let the startup backup go first
+    while True:
+        await asyncio.to_thread(report.write_if_due, settings, app.state.session_factory)
         await asyncio.sleep(3600)
 
 
@@ -61,9 +69,16 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         engine = make_engine(settings)
         app.state.engine = engine
         app.state.session_factory = make_session_factory(engine)
-        task = asyncio.create_task(_auto_backups(settings)) if settings.auto_backup else None
+        tasks = (
+            [
+                asyncio.create_task(_auto_backups(settings)),
+                asyncio.create_task(_auto_reports(app, settings)),
+            ]
+            if settings.auto_backup
+            else []
+        )
         yield
-        if task:
+        for task in tasks:
             task.cancel()
             with contextlib.suppress(asyncio.CancelledError):
                 await task

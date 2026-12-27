@@ -1,16 +1,19 @@
 """Settings: categories (create, rename, move, delete with "move to") and a link to Backups."""
 
+from datetime import date, datetime
 from urllib.parse import urlencode
 
 from fastapi import APIRouter, HTTPException, Request
-from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from sqlalchemy import select
+from sqlalchemy.orm import selectinload
 
 from wealth_engine.i18n import N_, gettext
-from wealth_engine.models import Category
+from wealth_engine.models import Account, Category
 from wealth_engine.models.settings import AppSettings
+from wealth_engine.routes.accounts import holder_names
 from wealth_engine.routes.templating import base_context, templates
-from wealth_engine.services import backup
+from wealth_engine.services import backup, report
 from wealth_engine.services import categories as cats
 from wealth_engine.services.loans import refresh as split_installments
 
@@ -208,3 +211,93 @@ async def delete_category(request: Request, cat_id: int):
             return _edit_page(request, session, _get(session, cat_id), str(err), 400)
         session.commit()
         return _back("deleted", name)
+
+
+# ---- family asset report ----
+
+
+@router.get("/report", response_class=HTMLResponse)
+def report_page(request: Request, done: str = "", error: str = ""):
+    settings = request.app.state.settings
+    with request.app.state.session_factory() as session:
+        prefs = session.scalar(select(AppSettings).limit(1))
+        accounts = session.scalars(
+            select(Account)
+            .where(Account.archived.is_(False))
+            .options(selectinload(Account.institution))
+            .order_by(Account.name)
+        ).all()
+        status = report.read_status(settings)
+        path = report.folder(session) / report.FILE_NAME
+        context = base_context(request, "settings") | {
+            "tab": "report",
+            "prefs": prefs,
+            "owner": (prefs.user_name if prefs else None) or "",
+            "report_dir": (prefs.report_dir if prefs else None) or "",
+            "default_dir": report.DEFAULT_DIR,
+            "report_auto": prefs.report_auto if prefs else True,
+            "notes": (prefs.report_notes if prefs else None) or "",
+            "accounts": accounts,
+            "holders": holder_names(session),
+            "status": status,
+            "last_ok": _parse_dt(status.get("last_ok")),
+            "path": path,
+            "done": done,
+            "error": error,
+        }
+        return templates.TemplateResponse(request, "settings/report.html", context)
+
+
+def _parse_dt(text: str | None) -> datetime | None:
+    try:
+        return datetime.fromisoformat(text) if text else None
+    except ValueError:
+        return None
+
+
+@router.post("/report")
+async def save_report(request: Request):
+    form = await request.form()
+    with request.app.state.session_factory() as session:
+        prefs = session.scalar(select(AppSettings).limit(1))
+        if prefs is None:
+            prefs = AppSettings()
+            session.add(prefs)
+        prefs.user_name = str(form.get("owner", "")).strip() or None
+        prefs.report_dir = str(form.get("report_dir", "")).strip() or None
+        prefs.report_auto = form.get("report_auto") == "1"
+        prefs.report_notes = str(form.get("notes", "")).replace("\r\n", "\n").strip() or None
+        for acc in session.scalars(select(Account).where(Account.archived.is_(False))):
+            if f"number_{acc.id}" in form:
+                acc.account_number = str(form.get(f"number_{acc.id}", "")).strip() or None
+            if f"holder_{acc.id}" in form:
+                acc.holder = str(form.get(f"holder_{acc.id}", "")).strip() or None
+        session.commit()
+    return RedirectResponse("/settings/report?done=saved", status_code=303)
+
+
+@router.get("/report.pdf")
+def report_pdf(request: Request):
+    with request.app.state.session_factory() as session:
+        try:
+            data = report.render(report.collect(session))
+        except ModuleNotFoundError:
+            return RedirectResponse("/settings/report?error=deps", status_code=303)
+    name = f"Patrimonio {date.today():%Y-%m-%d}.pdf"
+    return Response(
+        data,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'inline; filename="{name}"'},
+    )
+
+
+@router.post("/report/write")
+def report_write(request: Request):
+    with request.app.state.session_factory() as session:
+        try:
+            report.write(request.app.state.settings, session)
+        except OSError:
+            return RedirectResponse("/settings/report?error=1", status_code=303)
+        except ModuleNotFoundError:
+            return RedirectResponse("/settings/report?error=deps", status_code=303)
+    return RedirectResponse("/settings/report?done=written", status_code=303)
