@@ -29,6 +29,24 @@ nav a[aria-current="page"] {
   font-weight: 600;
 }
 
+/* grouped menu */
+.main-nav details.nav-group { margin: 0; }
+.main-nav details.nav-group summary,
+.main-nav details.nav-group summary:not([role]) {
+  color: var(--pico-primary);
+  border: none;
+  background: none;
+  box-shadow: none;
+  height: auto;
+  padding-inline-end: 0.25rem;
+}
+.main-nav details.nav-group summary:focus-visible { box-shadow: 0 0 0 2px var(--pico-primary-focus); }
+.main-nav details.nav-group summary.current { font-weight: 600; }
+.main-nav details.nav-group summary::after { margin-inline-start: 0.35rem; }
+.main-nav details.nav-group ul li a { white-space: nowrap; }
+.main-nav .nav-gear summary { font-size: 1.2rem; color: var(--pico-muted-color); }
+.main-nav .nav-gear .lang-switch { padding: calc(var(--pico-form-element-spacing-vertical) * 0.5) var(--pico-form-element-spacing-horizontal); }
+
 .hero { margin-bottom: 2rem; }
 .hero h1 { margin-bottom: 0.25rem; }
 .today { margin-bottom: 0.25rem; color: var(--pico-muted-color); }

@@ -591,6 +591,12 @@ msgstr "Importar"
 msgid "Settings"
 msgstr "Definições"
 
+msgid "Money"
+msgstr "Dinheiro"
+
+msgid "Real assets"
+msgstr "Bens"
+
 msgid "There is no database to back up yet."
 msgstr "Ainda não há base de dados para copiar."
 
@@ -706,11 +712,11 @@ msgstr "Adicione o preço de compra para ver o ganho."
 msgid "Sold on %(date)s."
 msgstr "Vendido em %(date)s."
 
-msgid "The latest backup failed"
-msgstr "A última cópia de segurança falhou"
-
 msgid "Backups"
 msgstr "Cópias de segurança"
+
+msgid "The latest backup failed"
+msgstr "A última cópia de segurança falhou"
 
 msgid "Your data stays on this computer."
 msgstr "Os seus dados ficam neste computador."

@@ -150,6 +150,21 @@ NAV_ITEMS = [
 ]
 
 
+# The menu: Home, then groups that open a dropdown. Settings sits behind the gear icon.
+_BY_KEY = {key: (key, label, href) for key, label, href in NAV_ITEMS}
+NAV_GROUPS = [
+    (None, [_BY_KEY["home"]]),
+    (N_("Money"), [_BY_KEY[k] for k in ("accounts", "transactions", "spending", "imports")]),
+    (N_("Investments"), [_BY_KEY[k] for k in ("portfolio", "investments")]),
+    (N_("Real assets"), [_BY_KEY[k] for k in ("rents", "solar", "cars")]),
+]
+
+
 def base_context(request: Request, active: str) -> dict:
     settings = request.app.state.settings
-    return {"app_name": settings.app_name, "nav_items": NAV_ITEMS, "active": active}
+    return {
+        "app_name": settings.app_name,
+        "nav_items": NAV_ITEMS,
+        "nav_groups": NAV_GROUPS,
+        "active": active,
+    }

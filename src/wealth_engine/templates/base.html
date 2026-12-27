@@ -27,12 +27,41 @@
           </a>
         </li>
       </ul>
-      <ul>
-        {% for key, label, href in nav_items %}
-        <li><a href="{{ href }}"{% if key == active %} aria-current="page"{% endif %}>{{ _(label) }}</a></li>
+      <ul class="main-nav">
+        {% for group, items in nav_groups %}
+        {% if not group %}
+        {% for key, label, href in items %}<li><a href="{{ href }}"{% if key == active %} aria-current="page"{% endif %}>{{ _(label) }}</a></li>{% endfor %}
+        {% else %}
+        {% set here = active in items | map(attribute=0) | list %}
+        <li>
+          <details class="dropdown nav-group">
+            <summary{% if here %} class="current"{% endif %}>{{ _(group) }}</summary>
+            <ul>
+              {% for key, label, href in items %}<li><a href="{{ href }}"{% if key == active %} aria-current="page"{% endif %}>{{ _(label) }}</a></li>{% endfor %}
+            </ul>
+          </details>
+        </li>
+        {% endif %}
         {% endfor %}
-        <li class="lang-switch">{% for code, name in languages.items() %}{% if not loop.first %}<span aria-hidden="true">|</span>{% endif %}{% if code == lang() %}<strong aria-current="true">{{ name }}</strong>{% else %}<a href="/lang/{{ code }}" hreflang="{{ code }}">{{ name }}</a>{% endif %}{% endfor %}</li>
+        <li>
+          <details class="dropdown nav-group nav-gear">
+            <summary aria-label="{{ _("Settings") }}" title="{{ _("Settings") }}"{% if active == "settings" %} class="current"{% endif %}>⚙</summary>
+            <ul dir="rtl">
+              <li dir="ltr"><a href="/settings"{% if active == "settings" %} aria-current="page"{% endif %}>{{ _("Settings") }}</a></li>
+              <li dir="ltr"><a href="/backups">{{ _("Backups") }}</a></li>
+              <li dir="ltr" class="lang-switch">{% for code, name in languages.items() %}{% if not loop.first %}<span aria-hidden="true"> | </span>{% endif %}{% if code == lang() %}<strong aria-current="true">{{ name }}</strong>{% else %}<a href="/lang/{{ code }}" hreflang="{{ code }}">{{ name }}</a>{% endif %}{% endfor %}</li>
+            </ul>
+          </details>
+        </li>
       </ul>
+      <script>
+        // close an open menu when clicking elsewhere or opening another one
+        document.addEventListener("click", (e) => {
+          document.querySelectorAll("details.nav-group[open]").forEach((d) => {
+            if (!d.contains(e.target)) d.removeAttribute("open");
+          });
+        });
+      </script>
     </nav>
   </header>
 
