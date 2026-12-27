@@ -55,15 +55,32 @@ def test_daily_write_once_and_monthly_copy(client, tmp_path):
 def test_report_page_saves_numbers(client, tmp_path):
     _setup(client, tmp_path)
     with client.app.state.session_factory() as session:
-        loan_id = session.scalar(select(Account.id).where(Account.name == "Home loan"))
+        bank_id = session.scalar(select(Account.id).where(Account.name == "Main bank"))
+    assert "PT50 0000 0000 1234" in client.get(f"/accounts/{bank_id}").text
     page = client.get("/settings/report").text
-    assert "PT50 0000 0000 1234" in page and "Closed bank" not in page
+    assert "Ligar" not in page
     client.post(
         "/settings/report",
-        data={"owner": "Rui", "notes": "Ligar ao contabilista", f"holder_{loan_id}": "Ana"},
+        data={
+            "owner": "Rui",
+            "notes": "Ligar ao contabilista",
+        },
     )
     with client.app.state.session_factory() as session:
-        assert session.get(Account, loan_id).holder == "Ana"
         assert session.scalar(select(AppSettings.report_notes)) == "Ligar ao contabilista"
     response = client.get("/settings/report.pdf")
     assert response.headers["content-type"] == "application/pdf"
+
+
+def test_rent_grid_last_12_months():
+    from types import SimpleNamespace as NS
+
+    lease = NS(property_id=1, tenant="Ana", end=None)
+    months = [NS(month="2026-11", state="paid"), NS(month="2026-12", state="late")]
+    old = NS(lease=NS(property_id=1, tenant="Old", end=date(2024, 1, 31)), months=[])
+    grid = report._rent_grid(
+        [NS(lease=lease, months=months), old], {1: NS(name="Flat")}, date(2026, 12, 27)
+    )
+    assert grid.months[0] == "2026-01" and grid.months[-1] == "2026-12"
+    assert [r.tenant for r in grid.rows] == ["Ana"]
+    assert grid.rows[0].marks[-2:] == ["✓", "✗"] and grid.rows[0].marks[0] == ""

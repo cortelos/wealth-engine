@@ -35,22 +35,7 @@
     <textarea name="notes" rows="6" placeholder="{{ _("e.g. who to call (accountant, bank manager, lawyer), where documents are kept, where the password manager is. Never write passwords here.") }}">{{ notes }}</textarea>
   </label>
 
-  <h2>{{ _("Account number and holder") }}</h2>
-  <datalist id="holder-options">{% for h in holders %}<option value="{{ h }}"></option>{% endfor %}</datalist>
-  <div class="table-wrap">
-  <table class="report-accounts">
-    <thead><tr><th>{{ _("Account") }}</th><th>{{ _("Account number") }}</th><th>{{ _("Holder") }}</th></tr></thead>
-    <tbody>
-      {% for a in accounts %}
-      <tr>
-        <td><a href="/accounts/{{ a.id }}">{{ a.name }}</a><br><small class="muted">{{ a.type_label }}{% if a.institution %} · {{ a.institution.name }}{% endif %}</small></td>
-        <td><input name="number_{{ a.id }}" value="{{ a.account_number or '' }}" aria-label="{{ _("Account number") }} {{ a.name }}"></td>
-        <td><input name="holder_{{ a.id }}" value="{{ a.holder or '' }}" list="holder-options" aria-label="{{ _("Holder") }} {{ a.name }}"></td>
-      </tr>
-      {% endfor %}
-    </tbody>
-  </table>
-  </div>
+  <p class="muted"><small>{{ _("Account number, holder and website are set on each account (Edit). Tenant contacts are set on each rent contract.") }}</small></p>
   <button type="submit">{{ _("Save") }}</button>
 </form>
 {% endblock %}

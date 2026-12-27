@@ -6,12 +6,10 @@ from urllib.parse import urlencode
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from sqlalchemy import select
-from sqlalchemy.orm import selectinload
 
 from wealth_engine.i18n import N_, gettext
-from wealth_engine.models import Account, Category
+from wealth_engine.models import Category
 from wealth_engine.models.settings import AppSettings
-from wealth_engine.routes.accounts import holder_names
 from wealth_engine.routes.templating import base_context, templates
 from wealth_engine.services import backup, report
 from wealth_engine.services import categories as cats
@@ -221,12 +219,6 @@ def report_page(request: Request, done: str = "", error: str = ""):
     settings = request.app.state.settings
     with request.app.state.session_factory() as session:
         prefs = session.scalar(select(AppSettings).limit(1))
-        accounts = session.scalars(
-            select(Account)
-            .where(Account.archived.is_(False))
-            .options(selectinload(Account.institution))
-            .order_by(Account.name)
-        ).all()
         status = report.read_status(settings)
         path = report.folder(session) / report.FILE_NAME
         context = base_context(request, "settings") | {
@@ -237,8 +229,6 @@ def report_page(request: Request, done: str = "", error: str = ""):
             "default_dir": report.DEFAULT_DIR,
             "report_auto": prefs.report_auto if prefs else True,
             "notes": (prefs.report_notes if prefs else None) or "",
-            "accounts": accounts,
-            "holders": holder_names(session),
             "status": status,
             "last_ok": _parse_dt(status.get("last_ok")),
             "path": path,
@@ -267,11 +257,6 @@ async def save_report(request: Request):
         prefs.report_dir = str(form.get("report_dir", "")).strip() or None
         prefs.report_auto = form.get("report_auto") == "1"
         prefs.report_notes = str(form.get("notes", "")).replace("\r\n", "\n").strip() or None
-        for acc in session.scalars(select(Account).where(Account.archived.is_(False))):
-            if f"number_{acc.id}" in form:
-                acc.account_number = str(form.get(f"number_{acc.id}", "")).strip() or None
-            if f"holder_{acc.id}" in form:
-                acc.holder = str(form.get(f"holder_{acc.id}", "")).strip() or None
         session.commit()
     return RedirectResponse("/settings/report?done=saved", status_code=303)
 

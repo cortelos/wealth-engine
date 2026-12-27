@@ -13,6 +13,13 @@
       · {{ _("Investment") if account.purpose == "investment" else _("Daily") }}
       {% if account.purpose == "investment" %} · {{ _("Value only") if account.tracking_mode == "balance_only" else _("Detailed") }}{% endif %}
     </p>
+    {% if account.account_number or account.holder or account.url %}
+    <p class="account-ids">
+      {% if account.account_number %}<span>{{ _("Account number") }}: <strong>{{ account.account_number }}</strong></span>{% endif %}
+      {% if account.holder %}<span>{{ _("Holder") }}: <strong>{{ account.holder }}</strong></span>{% endif %}
+      {% if account.url %}<span><a href="{{ account.url }}" target="_blank" rel="noopener noreferrer">{{ _("Website") }} ↗</a></span>{% endif %}
+    </p>
+    {% endif %}
   </div>
   <div class="actions">
     {% if tx_count %}<a href="/transactions?account={{ account.id }}" role="button" class="secondary outline">{{ _("Transactions") }}</a>

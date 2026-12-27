@@ -435,3 +435,6 @@ button.link-button { background: none; border: none; padding: 0 0.2rem; margin: 
 .solar-form button { flex: 0 0 auto; width: auto; margin: 0; }
 .chart-box.short { height: 200px; }
 .solar-form label.check { flex: 0 0 auto; display: flex; gap: 0.4rem; align-items: center; }
+
+.account-ids { display: flex; flex-wrap: wrap; gap: 0.25rem 1.5rem; margin-top: -0.5rem; }
+.tenant-info { white-space: pre-line; }

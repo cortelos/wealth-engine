@@ -71,6 +71,19 @@ class Section:
 
 
 @dataclass
+class RentRow:
+    house: str
+    tenant: str
+    marks: list[str]  # one per month of RentGrid.months: ✓ paid, ✗ late, … due, – not owed
+
+
+@dataclass
+class RentGrid:
+    months: list[str]  # "YYYY-MM", oldest first
+    rows: list[RentRow]
+
+
+@dataclass
 class Report:
     owner: str
     made_at: datetime
@@ -80,6 +93,7 @@ class Report:
     notes: str
     sections: list[Section]
     cars: list[Row]
+    rents: RentGrid | None = None
 
 
 def _prefs(session: Session) -> AppSettings | None:
@@ -104,10 +118,13 @@ def collect(session: Session, now: datetime | None = None) -> Report:
         if h.lots and h.quantity > 0:
             holdings.setdefault(h.account_id, []).append(h)
     leases = {}
-    for st in rents.all_status(session, now.date()):
+    statuses = rents.all_status(session, now.date())
+    for st in statuses:
         if st.lease.end is None or st.lease.end >= now.date():
             rent = st.months[-1].rent if st.months else None
-            leases.setdefault(st.lease.property_id, []).append((st.lease.tenant, rent))
+            leases.setdefault(st.lease.property_id, []).append(
+                (st.lease.tenant, rent, st.lease.tenant_info)
+            )
 
     sections = []
     for title, types in GROUPS:
@@ -134,9 +151,13 @@ def collect(session: Session, now: datetime | None = None) -> Report:
                     details.append(
                         f"Crédito: {loan.account.name}, em dívida {format_money(abs(loan.balance))}"
                     )
-                for tenant, rent in leases.get(acc.id, []):
+                for tenant, rent, info in leases.get(acc.id, []):
                     text = f"Arrendada a {tenant}"
                     details.append(text + (f", renda {format_money(rent)}/mês" if rent else ""))
+                    if info:
+                        details.append("Inquilino: " + " · ".join(info.splitlines()))
+            if acc.url:
+                details.append(f"Site: {acc.url}")
             if acc.notes:
                 details.append(f"Notas: {acc.notes}")
             rows.append(
@@ -172,6 +193,7 @@ def collect(session: Session, now: datetime | None = None) -> Report:
         )
 
     t = totals(balances)
+    grid = _rent_grid(statuses, accounts, now.date())
     prefs = _prefs(session)
     return Report(
         owner=(prefs.user_name if prefs and prefs.user_name else "") or "",
@@ -182,7 +204,31 @@ def collect(session: Session, now: datetime | None = None) -> Report:
         notes=(prefs.report_notes if prefs else None) or "",
         sections=sections,
         cars=car_rows,
+        rents=grid,
     )
+
+
+MARKS = {rents.PAID: "✓", rents.LATE: "✗", rents.DUE: "…", rents.NOT_OWED: "–"}
+
+
+def _rent_grid(statuses, accounts, today: date) -> RentGrid | None:
+    """The last 12 months of every contract that ran in them: paid or not, month by month."""
+    y, m = today.year, today.month
+    months = []
+    for _ in range(12):
+        months.append(f"{y:04d}-{m:02d}")
+        y, m = (y, m - 1) if m > 1 else (y - 1, 12)
+    months.reverse()
+    rows = []
+    for st in statuses:
+        by_month = {ms.month: ms for ms in st.months}
+        if not any(k in by_month for k in months):
+            continue
+        marks = [MARKS.get(by_month[k].state, "") if k in by_month else "" for k in months]
+        house = accounts[st.lease.property_id].name if st.lease.property_id in accounts else ""
+        rows.append(RentRow(house, st.lease.tenant, marks))
+    rows.sort(key=lambda r: (r.house.lower(), r.tenant.lower()))
+    return RentGrid(months, rows) if rows else None
 
 
 def render(report: Report) -> bytes:
@@ -263,6 +309,10 @@ def _render(report: Report) -> bytes:
         _heading(pdf, section.title)
         _table(pdf, section.rows, total=section.total)
 
+    if report.rents:
+        _heading(pdf, "Rendas dos últimos 12 meses")
+        _rent_table(pdf, report.rents)
+
     if report.cars:
         _heading(pdf, "Carros (valor estimado)")
         _table(pdf, report.cars, total=sum(r.value for r in report.cars), with_numbers=False)
@@ -311,6 +361,42 @@ def _table(pdf, rows: list[Row], total: int, with_numbers: bool = True) -> None:
         row = table.row()
         for text in (*filler, format_money(total), ""):
             row.cell(text, style=FontFace(emphasis="BOLD"))
+
+
+MONTH_ABBR = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"]
+
+
+def _rent_table(pdf, grid: RentGrid) -> None:
+    from fpdf.fonts import FontFace
+
+    pdf.set_font("DejaVu", size=7.5)
+    heads = [f"{MONTH_ABBR[int(k[5:]) - 1]}\n{k[2:4]}" for k in grid.months]
+    with pdf.table(
+        col_widths=(60, *([10] * len(grid.months))),
+        text_align=("LEFT", *(["CENTER"] * len(grid.months))),
+        headings_style=FontFace(emphasis="BOLD", fill_color=(224, 242, 240)),
+        line_height=4,
+        padding=1,
+        borders_layout="HORIZONTAL_LINES",
+    ) as table:
+        table.row(("Casa · inquilino", *heads))
+        for r in grid.rows:
+            row = table.row()
+            row.cell(f"{r.house}\n{r.tenant}")
+            for mark in r.marks:
+                color = (200, 30, 30) if mark == "✗" else (15, 118, 110) if mark == "✓" else None
+                row.cell(mark, style=FontFace(color=color) if color else None)
+    pdf.set_font("DejaVu", size=7.5)
+    pdf.set_text_color(90)
+    pdf.multi_cell(
+        pdf.epw,
+        4,
+        "✓ paga · ✗ em atraso · … ainda dentro do prazo · – não era devida (p. ex. desconto) · "
+        "vazio = sem contrato nesse mês. O mês é o da renda (paga no mês anterior).",
+        new_x="LMARGIN",
+        new_y="NEXT",
+    )
+    pdf.set_text_color(0)
 
 
 # ---- writing it daily ----

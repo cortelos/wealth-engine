@@ -96,6 +96,7 @@ class Account(Base):
     # for the family asset report: IBAN / contract / policy number, and who owns it
     account_number: Mapped[str | None] = mapped_column(String(80))
     holder: Mapped[str | None] = mapped_column(String(100))
+    url: Mapped[str | None] = mapped_column(String(300))  # the bank's / broker's website
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
 
     institution: Mapped[Institution | None] = relationship(back_populates="accounts")

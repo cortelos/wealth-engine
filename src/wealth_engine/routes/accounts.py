@@ -136,6 +136,16 @@ def _form_context(
     }
 
 
+def _clean_url(text: str) -> str | None:
+    """'www.bank.pt' -> 'https://www.bank.pt'; only web addresses are kept."""
+    text = (text or "").strip()
+    if not text:
+        return None
+    if "://" not in text:
+        text = "https://" + text
+    return text if text.lower().startswith(("https://", "http://")) else None
+
+
 def holder_names(session: Session) -> list[str]:
     """Holders already typed on any account, for the field's suggestions."""
     rows = session.scalars(select(Account.holder).where(Account.holder.is_not(None)).distinct())
@@ -155,6 +165,7 @@ def _blank_values() -> dict:
         "loan_ref": "",
         "account_number": "",
         "holder": "",
+        "url": "",
     }
 
 
@@ -198,6 +209,7 @@ def _apply(session: Session, account: Account, values: dict) -> None:
     account.notes = values["notes"] or None
     account.account_number = values["account_number"] or None
     account.holder = values["holder"] or None
+    account.url = _clean_url(values["url"])
     account.loan_ref = (values["loan_ref"] or None) if values["type"] == AccountType.LOAN else None
 
 
@@ -426,6 +438,7 @@ def edit_account(request: Request, account_id: int):
             "loan_ref": account.loan_ref or "",
             "account_number": account.account_number or "",
             "holder": account.holder or "",
+            "url": account.url or "",
         }
         context = _form_context(request, session, account, values, {})
         return templates.TemplateResponse(request, "accounts/form.html", context)

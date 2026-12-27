@@ -91,6 +91,7 @@ def _form_values(form) -> tuple[dict, list[str]]:
         "paid_ahead": form.get("paid_ahead") == "1",
         "payer_words": " ".join(str(form.get("payer_words", "")).split()) or None,
         "notes": str(form.get("notes", "")).strip() or None,
+        "tenant_info": str(form.get("tenant_info", "")).replace("\r\n", "\n").strip() or None,
     }
     if values["grace_days"] is None:
         values["grace_days"] = 5

@@ -32,6 +32,8 @@ class Lease(Base):
     deposit_kept: Mapped[int] = mapped_column(Integer, default=0)  # cents you kept at the end
     deposit_note: Mapped[str | None] = mapped_column(Text)
     notes: Mapped[str | None] = mapped_column(Text)
+    # phone, e-mail, NIF, who else lives there (printed in the family asset report)
+    tenant_info: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
 
     house = relationship("Account", foreign_keys=[property_id])

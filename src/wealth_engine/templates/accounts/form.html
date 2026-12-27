@@ -71,6 +71,9 @@
       <datalist id="holder-options">{% for h in holders %}<option value="{{ h }}"></option>{% endfor %}</datalist>
     </label>
   </div>
+  <label>{{ _("Website") }} <small class="muted">({{ _("optional") }})</small>
+    <input name="url" value="{{ values.url }}" inputmode="url" placeholder="https://">
+  </label>
   <small class="muted">{{ _("Shown in the family asset report (Settings › Report).") }}</small>
 
   <label>{{ _("Notes") }} <small class="muted">({{ _("optional") }})</small>

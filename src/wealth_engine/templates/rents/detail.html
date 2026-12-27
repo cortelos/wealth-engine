@@ -19,6 +19,7 @@
   · {{ lease.rent_for(st.months[-1].month if st.months else '9999-12') | money }} {{ _("a month") }}
   · {{ _("due on day %(day)s", day=lease.due_day) }}{% if lease.paid_ahead %} {{ _("of the month before") }}{% endif %}
 </p>
+{% if lease.tenant_info %}<p class="tenant-info"><strong>{{ _("Tenant contacts") }}:</strong> {{ lease.tenant_info }}</p>{% endif %}
 {% for e in errors %}<p class="error-box" role="alert">{{ e }}</p>{% endfor %}
 {% if st.late %}<p class="error-box" role="alert">{{ ngettext("%(num)s month not paid", "%(num)s months not paid", st.late | length) }}: {% for m in st.late %}{{ m.month | month }} ({{ ngettext("%(num)s day late", "%(num)s days late", m.days_late) }}){% if not loop.last %}, {% endif %}{% endfor %}</p>{% endif %}
 
