@@ -243,3 +243,20 @@ def test_money_held_for_others_is_not_debt(client):
         assert mix["Current account"] == 500000 - 165900
     page = client.get("/accounts")
     assert "Held for others" in page.text
+
+
+def test_future_value_counts_only_from_its_date():
+    from datetime import date, timedelta
+
+    from wealth_engine.models import Account, BalanceSnapshot
+    from wealth_engine.services.accounts import account_balance
+
+    today = date.today()
+    loan = Account(name="Loan", type="loan", purpose="debt", opening_balance=0)
+    loan.snapshots = [  # newest first, as the relationship orders them
+        BalanceSnapshot(date=today + timedelta(days=5), value=-90000),
+        BalanceSnapshot(date=today - timedelta(days=25), value=-100000),
+    ]
+    assert account_balance(loan).balance == -100000
+    loan.snapshots = loan.snapshots[:1]  # only a future value: it's all there is
+    assert account_balance(loan).balance == -90000

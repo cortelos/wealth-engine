@@ -117,6 +117,10 @@ def account_balance(
     flows: ValueOnlyFlows | None = None,
 ) -> AccountBalance:
     snaps = account.snapshots  # newest first
+    # a value entered ahead (e.g. next month's loan statement) only counts from its date
+    today = date.today()
+    if any(sn.date <= today for sn in snaps):
+        snaps = [sn for sn in snaps if sn.date <= today]
     balance_only = account.valued_by_hand and snaps
     if inv is not None and not balance_only:
         count, total, last_date = tx_stats or (0, 0, None)
