@@ -438,3 +438,7 @@ button.link-button { background: none; border: none; padding: 0 0.2rem; margin: 
 
 .account-ids { display: flex; flex-wrap: wrap; gap: 0.25rem 1.5rem; margin-top: -0.5rem; }
 .tenant-info { white-space: pre-line; }
+/* car page: trend charts, two per row */
+.car-charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(28rem, 1fr)); gap: 1rem; }
+.car-charts article { margin: 0; }
+.car-charts h3 { margin-bottom: 0.25rem; }

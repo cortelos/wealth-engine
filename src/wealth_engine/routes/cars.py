@@ -111,6 +111,7 @@ def car_page(request: Request, car_id: int, error: str = "", saved: str = ""):
                 "dates": [r.date.isoformat() for r in car.ranges],
                 "km": [r.km for r in car.ranges],
             },
+            "charts": svc.charts(s),
             "error": error,
             "saved": bool(saved),
         }

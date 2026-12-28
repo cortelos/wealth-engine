@@ -561,6 +561,27 @@ msgstr "Total"
 msgid "Total value"
 msgstr "Valor total"
 
+msgid "Km per year"
+msgstr "Km por ano"
+
+msgid "Per month"
+msgstr "Por mês"
+
+msgid "Last 12 months"
+msgstr "Últimos 12 meses"
+
+msgid "With energy"
+msgstr "Com energia"
+
+msgid "With amortisation (right)"
+msgstr "Com amortização (direita)"
+
+msgid "Without energy"
+msgstr "Sem energia"
+
+msgid "That month"
+msgstr "Nesse mês"
+
 msgid "Value"
 msgstr "Valor"
 
@@ -1344,17 +1365,29 @@ msgstr "dos quais energia"
 msgid "Real cost"
 msgstr "Custo real"
 
-msgid "Without energy"
-msgstr "Sem energia"
-
-msgid "Per month"
-msgstr "Por mês"
-
 msgid "Per km"
 msgstr "Por km"
 
 msgid "Real cost = purchase − value today + running costs. Per month and per km divide it by the months owned and the km driven."
 msgstr "Custo real = compra − valor hoje + custos de utilização. Por mês e por km dividem-no pelos meses de posse e pelos km feitos."
+
+msgid "Km in the last 12 months (line, left) and in each month (bars, right), straight line between odometer readings."
+msgstr "Km nos últimos 12 meses (linha, à esquerda) e em cada mês (barras, à direita), em linha reta entre leituras do conta-quilómetros."
+
+msgid "Running costs per month"
+msgstr "Custos de utilização por mês"
+
+msgid "Average of the last 12 months, with and without energy. The dashed line (right axis) also counts the value the car lost (straight line from the purchase price through each value you entered)."
+msgstr "Média dos últimos 12 meses, com e sem energia. A linha tracejada (eixo direito) soma também o valor que o carro perdeu (em linha reta desde o preço de compra, passando por cada valor que registou)."
+
+msgid "Maintenance"
+msgstr "Manutenção"
+
+msgid "Servicing, tyres and inspections each month, and the average of the last 12 months."
+msgstr "Revisões, pneus e inspeções em cada mês, e a média dos últimos 12 meses."
+
+msgid "Costs by type, last 12 months"
+msgstr "Custos por tipo, últimos 12 meses"
 
 msgid "Costs by type"
 msgstr "Custos por tipo"
@@ -2888,9 +2921,6 @@ msgstr "Gasto %(amount)s um ano antes"
 #, python-format
 msgid "%(amount)s a year earlier"
 msgstr "%(amount)s um ano antes"
-
-msgid "Last 12 months"
-msgstr "Últimos 12 meses"
 
 msgid "Covers the"
 msgstr "Abrange os"

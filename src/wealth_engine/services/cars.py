@@ -13,7 +13,7 @@ from __future__ import annotations
 import re
 from collections import defaultdict
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import date, timedelta
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
@@ -134,6 +134,144 @@ class CarSummary:
         for c in self.costs:
             out[c.date.year] += c.amount
         return {y: out.get(y, 0) for y in years}
+
+
+MAINTENANCE_WORDS = ("manuten", "pneu", "inspe", "revis", "repara")  # sub-category names
+WINDOW = 12  # months in the moving averages
+
+
+def is_maintenance(type_name: str) -> bool:
+    name = normalise(type_name)
+    return any(w in name for w in MAINTENANCE_WORDS)
+
+
+def _month_end(ym: tuple[int, int]) -> date:
+    y, m = ym
+    return date(y + m // 12, m % 12 + 1, 1) - timedelta(days=1)
+
+
+def _months(first: date, last: date) -> list[tuple[int, int]]:
+    out, y, m = [], first.year, first.month
+    while (y, m) <= (last.year, last.month):
+        out.append((y, m))
+        y, m = (y + 1, 1) if m == 12 else (y, m + 1)
+    return out
+
+
+def _km_at(readings: list, day: date) -> float | None:
+    """Odometer on a day, straight line between readings; None outside them."""
+    if not readings or day < readings[0].date or day > readings[-1].date:
+        return None
+    for a, b in zip(readings, readings[1:], strict=False):
+        if a.date <= day <= b.date:
+            span = (b.date - a.date).days
+            return a.km + (b.km - a.km) * ((day - a.date).days / span if span else 1)
+    return float(readings[-1].km)
+
+
+def charts(s: CarSummary) -> dict | None:
+    """Monthly series from the month bought up to last month (or the month sold).
+
+    - km_year: km driven in the 12 months up to that month; before a year of readings,
+      the pace so far turned into a year. km_month: km in that month (straight line
+      between odometer readings).
+    - with / without: running costs per month, average of the last 12 months (from the
+      first full year), with and without energy; with_amort adds the value lost (amortisation).
+    - maint / maint_avg: maintenance (servicing, tyres, inspection) each month and its
+      12-month average.
+    """
+    first = s.car.bought_on or (s.costs[0].date if s.costs else None)
+    last = s.car.sold_on or (s.today.replace(day=1) - timedelta(days=1))
+    if not first or last < first:
+        return None
+    months = _months(first, last)
+    index = {ym: i for i, ym in enumerate(months)}
+    total, energy, maint = [0] * len(months), [0] * len(months), [0] * len(months)
+    for c in s.costs:
+        i = index.get((c.date.year, c.date.month))
+        if i is None:
+            continue
+        total[i] += c.amount
+        if c.energy:
+            energy[i] += c.amount
+        if is_maintenance(c.type):
+            maint[i] += c.amount
+
+    def avg(values: list[int]) -> list[int | None]:
+        # a full year only: one yearly bill (insurance, IUC) would swamp a shorter window
+        return [
+            round(sum(values[i - WINDOW + 1 : i + 1]) / WINDOW) if i >= WINDOW - 1 else None
+            for i in range(len(values))
+        ]
+
+    odo = list(s.car.odometer)
+    km_year: list[int | None] = []
+    for ym in months:
+        end = _month_end(ym)
+        now = _km_at(odo, end)
+        if now is None or not odo:
+            km_year.append(None)
+            continue
+        start = _month_end((end.year - 1, end.month))
+        before = _km_at(odo, start) if start >= odo[0].date else None
+        if before is not None:
+            km_year.append(round(now - before))
+        else:
+            days = (end - odo[0].date).days
+            km_year.append(round((now - odo[0].km) / days * 365.25) if days >= 30 else None)
+    # km each month: odometer at month end minus the month before (or the first reading)
+    km_month: list[int | None] = []
+    for ym in months:
+        end = _month_end(ym)
+        now = _km_at(odo, end)
+        if now is None:
+            km_month.append(None)
+            continue
+        prev_end = end.replace(day=1) - timedelta(days=1)
+        before = _km_at(odo, prev_end)
+        km_month.append(round(now - (before if before is not None else odo[0].km)))
+    # amortisation: the value falls in a straight line from the purchase price through each
+    # value reading; after the last one it keeps the last slope
+    points = [(s.car.bought_on, s.car.purchase_price)] if s.car.bought_on else []
+    points += [(v.date, v.value) for v in s.car.values if not points or v.date > points[0][0]]
+    lost = [0] * len(months)
+    if len(points) >= 2:
+
+        def value_at(day: date) -> float:
+            for (d0, v0), (d1, v1) in zip(points, points[1:], strict=False):
+                if day <= d1:
+                    return v0 + (v1 - v0) * (day - d0).days / max((d1 - d0).days, 1)
+            (d0, v0), (d1, v1) = points[-2], points[-1]
+            return v1 + (v1 - v0) * (day - d1).days / max((d1 - d0).days, 1)
+
+        for i, ym in enumerate(months):
+            end = _month_end(ym)
+            start = max(end.replace(day=1) - timedelta(days=1), points[0][0])
+            lost[i] = round(value_at(start) - value_at(end))
+
+    # costs by type in the last 12 months shown (the same year as the averages end on)
+    year_from = months[max(0, len(months) - WINDOW)]
+    by_type: dict[str, int] = defaultdict(int)
+    for c in s.costs:
+        if year_from <= (c.date.year, c.date.month) <= months[-1] and c.amount > 0:
+            by_type[c.type] += c.amount
+    pie = sorted(by_type.items(), key=lambda kv: -kv[1])
+    return {
+        "pie": {
+            "labels": [k for k, _ in pie],
+            "values": [v for _, v in pie],
+            "from": f"{year_from[0]}-{year_from[1]:02d}",
+            "to": f"{months[-1][0]}-{months[-1][1]:02d}",
+        },
+        "months": [f"{y}-{m:02d}" for y, m in months],
+        "km_year": km_year,
+        "km_month": km_month,
+        "with": avg(total),
+        "without": avg([t - e for t, e in zip(total, energy, strict=True)]),
+        "with_amort": avg([t + a for t, a in zip(total, lost, strict=True)]) if any(lost) else [],
+        "maint": maint,
+        "maint_avg": avg(maint),
+    }
 
 
 def _type_name(cat: Category | None) -> str:

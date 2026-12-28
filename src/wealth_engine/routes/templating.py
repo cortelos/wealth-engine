@@ -97,6 +97,13 @@ JS_TEXTS = [
     N_("Target %s%"),
     N_("Total"),
     N_("Total value"),
+    N_("Km per year"),
+    N_("Per month"),
+    N_("Last 12 months"),
+    N_("With energy"),
+    N_("With amortisation (right)"),
+    N_("Without energy"),
+    N_("That month"),
     N_("Value"),
 ]
 JS_LOCALES = {"pt": "pt-PT", "en": "en-IE"}

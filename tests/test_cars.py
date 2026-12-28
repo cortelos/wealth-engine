@@ -171,3 +171,35 @@ def test_new_transaction_with_car(client):
     )
     with client.app.state.session_factory() as session:
         assert session.scalar(select(Transaction.car_id)) == ids[1]
+
+
+def test_car_trend_charts(client):
+    with client.app.state.session_factory() as session:
+        car = _setup(session)
+        maint = Category(name="Manutencao Carros", parent_id=car.costs[0].category.parent_id)
+        session.add(maint)
+        session.flush()
+        session.add(
+            CarCost(car_id=car.id, date=date(2025, 2, 10), amount=12000, category_id=maint.id)
+        )
+        session.commit()
+        session.expire_all()
+        car = next(c for c in cars.load_cars(session) if c.id == car.id)
+        s = cars.summary(session, car, today=date(2026, 4, 20))
+        c = cars.charts(s)
+        assert c["months"][0] == "2020-01" and c["months"][-1] == "2026-03"  # up to last month
+        i = c["months"].index("2025-03")
+        # 12 months Apr 2024..Mar 2025: seguro 297,05 + maintenance 120 + fuel 60
+        assert c["with"][i] == round((29705 + 12000 + 6000) / 12)
+        assert c["without"][i] == round((29705 + 12000) / 12)
+        assert c["maint"][c["months"].index("2025-02")] == 12000 and sum(c["maint"]) == 12000
+        assert c["maint_avg"][i] == 1000
+        # straight-line odometer: 41.680 km over ~6,2 years ≈ 6.700 km a year
+        assert 6500 < c["km_year"][i] < 6900
+        assert c["km_month"][c["months"].index("2025-03")] in range(500, 620)
+        assert c["pie"]["from"] == "2025-04" and c["pie"]["values"] == []  # nothing that year
+        # 9.065 € → 5.000 € on 1 Jan 2026: about 57 € a month lost on top of the costs
+        assert 5000 < c["with_amort"][i] - c["with"][i] < 5800
+        assert c["km_year"][0] is None  # only 11 days of readings by 31 Jan 2020
+    body = client.get(f"/cars/{car.id}").text
+    assert "car-trends" in body

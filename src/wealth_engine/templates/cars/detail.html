@@ -44,6 +44,36 @@
 </section>
 <p class="muted small">{{ _("Real cost = purchase − value today + running costs. Per month and per km divide it by the months owned and the km driven.") }}</p>
 
+{% if charts and charts.months | length > 1 %}
+<section id="trends">
+  <div class="car-charts">
+    <article>
+      <h3>{{ _("Km per year") }}</h3>
+      <p class="muted small">{{ _("Km in the last 12 months (line, left) and in each month (bars, right), straight line between odometer readings.") }}</p>
+      <div class="chart-box"><canvas id="car-km-chart" aria-label="{{ _("Km per year") }}"></canvas></div>
+    </article>
+    <article>
+      <h3>{{ _("Running costs per month") }}</h3>
+      <p class="muted small">{{ _("Average of the last 12 months, with and without energy. The dashed line (right axis) also counts the value the car lost (straight line from the purchase price through each value you entered).") }}</p>
+      <div class="chart-box"><canvas id="car-cost-chart" aria-label="{{ _("Running costs per month") }}"></canvas></div>
+    </article>
+    <article>
+      <h3>{{ _("Maintenance") }}</h3>
+      <p class="muted small">{{ _("Servicing, tyres and inspections each month, and the average of the last 12 months.") }}</p>
+      <div class="chart-box"><canvas id="car-maint-chart" aria-label="{{ _("Maintenance") }}"></canvas></div>
+    </article>
+    {% if charts.pie.values %}
+    <article>
+      <h3>{{ _("Costs by type, last 12 months") }}</h3>
+      <p class="muted small">{{ charts.pie.from | month }} – {{ charts.pie.to | month }} · {{ charts.pie["values"] | sum | money0 }}</p>
+      <div class="chart-box"><canvas id="car-pie-chart" aria-label="{{ _("Costs by type, last 12 months") }}"></canvas></div>
+    </article>
+    {% endif %}
+  </div>
+  <script id="car-trends" type="application/json">{{ charts | tojson }}</script>
+</section>
+{% endif %}
+
 {% if types %}
 <section id="by-type">
   <h2>{{ _("Costs by type") }}</h2>
@@ -199,7 +229,7 @@
   <p class="muted small">{{ _("Keywords: words in a transaction's notes or bank text that mean this car, separated by commas.") }}</p>
 </section>
 
-{% if car.electric and s.range_rows() %}
+{% if (car.electric and s.range_rows()) or (charts and charts.months | length > 1) %}
 <script src="{{ url_for('static', path='vendor/chart.umd.min.js') }}"></script>
 <script src="{{ url_for('static', path='js/car-chart.js') }}?v={{ asset_version('js/car-chart.js') }}"></script>
 {% endif %}
