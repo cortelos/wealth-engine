@@ -442,3 +442,32 @@ def yearly_realised(sales: list[Sale]) -> dict[int, int]:
     for s in sales:
         out[s.trade.date.year] += s.gain
     return dict(sorted(out.items(), reverse=True))
+
+
+def yearly_return(flows: list[tuple[date, int]]) -> float | None:
+    """The steady yearly rate (like XIRR) that makes these cash flows add up to zero.
+
+    Money you put in is negative, money you got out (and today's value) positive. Several
+    purchases at different times are weighted by how long each one was invested.
+    Returns a fraction (0.07 = 7% a year), or None if it can't be worked out.
+    """
+    flows = [(d, c) for d, c in flows if c]
+    if len(flows) < 2 or not any(c < 0 for _d, c in flows) or not any(c > 0 for _d, c in flows):
+        return None
+    start = min(d for d, _c in flows)
+    if (max(d for d, _c in flows) - start).days < 30:
+        return None  # too short to say anything per year
+
+    def npv(rate: float) -> float:
+        return sum(c / (1 + rate) ** ((d - start).days / 365.25) for d, c in flows)
+
+    lo, hi = -0.99, 10.0
+    if npv(lo) * npv(hi) > 0:
+        return None
+    for _step in range(200):
+        mid = (lo + hi) / 2
+        if npv(lo) * npv(mid) <= 0:
+            hi = mid
+        else:
+            lo = mid
+    return (lo + hi) / 2

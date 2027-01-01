@@ -25,8 +25,12 @@
 {% if note %}<p class="notice" role="status">{{ _("Saved.") }} {{ note }}</p>{% endif %}
 
 <section class="cards investment-cards">
-  <article class="card"><header>{{ _("You hold") }}</header><p class="card-value">{{ quantity | qty }} {{ asset.unit }}</p>
-    <small class="muted">{% for h in holdings %}{{ account_names[h.account_id] }}{% if not loop.last %}, {% endif %}{% endfor %}</small></article>
+  <article class="card"><header>{{ _("Yearly return") }}</header>
+    {% if short and value is not none and cost %}{% set change = (value - cost) / cost * 100 %}<p class="card-value"><span class="{{ 'positive' if change > 0 else ('negative' if change < 0 else '') }}">{{ change | num("%+.1f") }}%</span></p>
+    <small class="muted">{{ _("Since %(date)s", date=since | dt("%b %Y")) }} · {{ _("less than a year, so not turned into a yearly rate") }}</small>
+    {% elif yearly is not none %}<p class="card-value"><span class="{{ 'positive' if yearly > 0 else ('negative' if yearly < 0 else '') }}">{{ (yearly * 100) | num("%+.1f") }}%</span> <small class="muted">{{ _("a year") }}</small></p>
+    <small class="muted">{% if since %}{{ _("Since %(date)s", date=since | dt("%b %Y")) }} · {% endif %}{{ quantity | qty }} {{ asset.unit }}{% for h in holdings %}{% if loop.first %} · {% endif %}{{ account_names[h.account_id] }}{% if not loop.last %}, {% endif %}{% endfor %}</small>
+    {% else %}<p class="card-value">—</p><small class="muted">{{ quantity | qty }} {{ asset.unit }} · {{ _("needs a price and at least a month since buying") }}</small>{% endif %}</article>
   <article class="card"><header>{{ _("Invested") }}</header><p class="card-value">{{ cost | money }}</p>
     <small class="muted">{% if average is not none %}{{ average | price }} {{ _("per") }} {{ asset.unit }} {{ _("on average") }}{% endif %}</small></article>
   <article class="card"><header>{{ _("Value now") }}</header><p class="card-value">{{ value | money if value is not none else "—" }}</p>
@@ -98,12 +102,14 @@
   </form>
   {% if prices %}
   <table class="striped">
-    <thead><tr><th>{{ _("Date") }}</th><th class="num">{{ _("Price per") }} {{ asset.unit }}</th><th>{{ _("Source") }}</th><th></th></tr></thead>
+    <thead><tr><th>{{ _("Date") }}</th><th class="num">{{ _("Price per") }} {{ asset.unit }}</th><th class="num">{{ _("vs previous") }}</th><th>{{ _("Source") }}</th><th></th></tr></thead>
     <tbody>
       {% for p in prices %}
       <tr>
         <td>{{ p.date | dt("%d %b %Y") }}</td>
         <td class="num">{{ p.price | price }}</td>
+        {% set prev = prices[loop.index] if not loop.last else none %}
+        <td class="num">{% if prev and prev.price %}{% set change = (p.price / prev.price - 1) * 100 %}<span class="delta {{ 'good' if change > 0 else 'bad' if change < 0 else '' }}">{{ "▲" if change > 0 else "▼" if change < 0 else "" }} {{ change | abs | num("%.2f") }}%</span>{% endif %}</td>
         <td class="muted">{{ _("Typed in") if p.source == "manual" else _("From a trade") }}</td>
         <td class="num"><form method="post" action="/investments/prices/{{ p.id }}/delete" class="inline"><button type="submit" class="link-button" aria-label="{{ _("Delete price of %(date)s", date=p.date) }}">{{ _("Delete") }}</button></form></td>
       </tr>

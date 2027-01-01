@@ -337,3 +337,15 @@ def test_freshness_shows_asset_accounts_once(client):
         names = [r.name for r in freshness(session, date(2026, 12, 20))]
     assert "Gold account" not in names
     assert sum("Gold" in n for n in names) == 1
+
+
+def test_freshness_leaves_out_inactive_accounts(client):
+    from wealth_engine.services.freshness import freshness
+
+    with client.app.state.session_factory() as session:
+        session.add(Account(name="Old bank", type="current", purpose="daily", inactive=True))
+        session.commit()
+        aid = session.query(Account.id).filter_by(name="Old bank").scalar()
+        assert "Old bank" not in [r.name for r in freshness(session, date(2026, 12, 20))]
+    page = client.get(f"/accounts/{aid}/edit").text
+    assert 'name="inactive"' in page and "checked" in page

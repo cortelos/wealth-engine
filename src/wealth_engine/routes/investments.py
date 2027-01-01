@@ -44,6 +44,7 @@ from wealth_engine.services.investments import (
     set_price,
     unlink_payment,
     yearly_realised,
+    yearly_return,
 )
 
 router = APIRouter(prefix="/investments")
@@ -263,15 +264,30 @@ def _asset_context(request, session, asset: Asset, price_error=None, edit_error=
     sales = [s for s in b.sales if s.trade.asset_id == asset.id]
     quantity = sum((h.quantity for h in holdings), Decimal(0))
     cost = sum(h.cost for h in holdings)
+    value = sum(h.value or 0 for h in holdings) if prices else None
+    # yearly return since the first purchase: buys out, sales in, today's value in
+    flows = [
+        (t.date, -t.total_cents if t.side == Side.BUY else t.total_cents)
+        for t in trades
+        if t.side in (Side.BUY, Side.SELL)
+    ]
+    if value and prices:
+        flows.append(
+            (max(prices[0].date, max((t.date for t in trades), default=prices[0].date)), value)
+        )
     return base_context(request, "investments") | {
         "asset": asset,
+        "yearly": yearly_return(flows) if value else None,
+        "since": (since := min((t.date for t in trades if t.side == Side.BUY), default=None)),
+        # under a year a yearly rate blows small moves up: show the plain change instead
+        "short": since is not None and (date.today() - since).days < 365,
         "trades": trades,
         "prices": prices,
         "holdings": holdings,
         "quantity": quantity,
         "cost": cost,
         "average": Decimal(cost) / 100 / quantity if quantity else None,
-        "value": sum(h.value or 0 for h in holdings) if prices else None,
+        "value": value,
         "sales": {s.trade.id: s for s in sales},
         "today": date.today().isoformat(),
         "price_error": price_error,

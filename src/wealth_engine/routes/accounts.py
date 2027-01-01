@@ -166,6 +166,7 @@ def _blank_values() -> dict:
         "account_number": "",
         "holder": "",
         "url": "",
+        "inactive": "",
     }
 
 
@@ -210,6 +211,7 @@ def _apply(session: Session, account: Account, values: dict) -> None:
     account.account_number = values["account_number"] or None
     account.holder = values["holder"] or None
     account.url = _clean_url(values["url"])
+    account.inactive = bool(values["inactive"])
     account.loan_ref = (values["loan_ref"] or None) if values["type"] == AccountType.LOAN else None
 
 
@@ -439,6 +441,7 @@ def edit_account(request: Request, account_id: int):
             "account_number": account.account_number or "",
             "holder": account.holder or "",
             "url": account.url or "",
+            "inactive": "1" if account.inactive else "",
         }
         context = _form_context(request, session, account, values, {})
         return templates.TemplateResponse(request, "accounts/form.html", context)

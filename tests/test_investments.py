@@ -162,7 +162,9 @@ def test_trade_pages_and_bank_link(client):
         assert balance_for(session, session.get(Account, metals)).balance == 411000
     assert "€4,110" in client.get("/investments").text
     assert "Assets and prices" in client.get("/investments/assets").text
-    assert "Purchases still held" in client.get(f"/investments/assets/{gold}").text
+    page = client.get(f"/investments/assets/{gold}").text
+    assert "Purchases still held" in page
+    assert "▲ 11.11%" in page  # 100 € vs the 90 € of the purchase
     assert "Holdings" in client.get(f"/accounts/{metals}").text
 
     # selling more than held is refused
@@ -283,3 +285,19 @@ def test_balance_only_gain_is_value_minus_money_put_in(client):
         assert (b.balance, b.invested, b.gain) == (180000, 150000, 30000)
     assert "+€300" in client.get(f"/accounts/{degiro}").text
     assert "+€300 (+20.0%)" in client.get("/investments").text
+
+
+def test_yearly_return():
+    from datetime import date
+
+    from wealth_engine.services.investments import yearly_return
+
+    # 3.750 € grown to 5.173 € in exactly 7 years ≈ 4,7% a year
+    r = yearly_return([(date(2019, 12, 11), -375000), (date(2026, 12, 11), 517300)])
+    assert abs(r - ((517300 / 375000) ** (1 / 7) - 1)) < 0.001
+    # a second purchase a year before the end counts for one year only
+    r2 = yearly_return(
+        [(date(2020, 1, 1), -100000), (date(2025, 1, 1), -100000), (date(2026, 1, 1), 220000)]
+    )
+    assert 0.02 < r2 < 0.05
+    assert yearly_return([(date(2026, 1, 1), -100), (date(2026, 1, 10), 110)]) is None

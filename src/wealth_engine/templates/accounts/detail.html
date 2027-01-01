@@ -12,6 +12,7 @@
       {{ account.type_label }}{% if account.institution %} · {{ account.institution.name }}{% endif %}
       · {{ _("Investment") if account.purpose == "investment" else _("Daily") }}
       {% if account.purpose == "investment" %} · {{ _("Value only") if account.tracking_mode == "balance_only" else _("Detailed") }}{% endif %}
+      {% if account.inactive %} · <strong>{{ _("Inactive") }}</strong>{% endif %}
     </p>
     {% if account.account_number or account.holder or account.url %}
     <p class="account-ids">

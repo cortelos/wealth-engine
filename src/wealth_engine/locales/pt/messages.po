@@ -985,6 +985,9 @@ msgstr "Só valor"
 msgid "Detailed"
 msgstr "Detalhado"
 
+msgid "Inactive"
+msgstr "Inativa"
+
 msgid "Account number"
 msgstr "Número da conta"
 
@@ -1238,6 +1241,9 @@ msgstr "Quem é o dono"
 
 msgid "Shown in the family asset report (Settings › Report)."
 msgstr "Aparece no relatório de património para a família (Definições › Relatório)."
+
+msgid "An account you still have but don't use. It only leaves it out of \"Due for update\" on Home."
+msgstr "Uma conta que ainda tem mas não usa. Serve só para a deixar fora de \"Por atualizar\" no Início."
 
 msgid "e.g. interest rate, account number ending, property it belongs to"
 msgstr "p. ex. taxa de juro, fim do número de conta, imóvel a que pertence"
@@ -1894,8 +1900,21 @@ msgstr "Mover"
 msgid "+ Buy"
 msgstr "+ Comprar"
 
-msgid "You hold"
-msgstr "Detém"
+msgid "Yearly return"
+msgstr "Rendimento anual"
+
+#, python-format
+msgid "Since %(date)s"
+msgstr "Desde %(date)s"
+
+msgid "less than a year, so not turned into a yearly rate"
+msgstr "menos de um ano, por isso não anualizado"
+
+msgid "a year"
+msgstr "por ano"
+
+msgid "needs a price and at least a month since buying"
+msgstr "precisa de um preço e de pelo menos um mês desde a compra"
 
 msgid "per"
 msgstr "por"
@@ -1962,6 +1981,9 @@ msgstr "Preços"
 msgid "Add price"
 msgstr "Adicionar preço"
 
+msgid "vs previous"
+msgstr "vs anterior"
+
 msgid "Source"
 msgstr "Origem"
 
@@ -1986,6 +2008,9 @@ msgstr "Apagar ativo"
 
 msgid "Everything you can hold, with the latest price per unit. Type a new price and press Save; it's used for the value from that day on."
 msgstr "Tudo o que pode deter, com o preço mais recente por unidade. Escreva um novo preço e carregue em Guardar; é usado para o valor a partir desse dia."
+
+msgid "You hold"
+msgstr "Detém"
 
 msgid "Latest price"
 msgstr "Preço mais recente"
@@ -2770,10 +2795,6 @@ msgstr "O número da conta, o titular e o site definem-se em cada conta (Editar)
 
 msgid "What the panels save: energy you use yourself is worth the grid price you didn't pay, and energy you sell is worth the sale price. Only tracks the break even: no account or balance changes."
 msgstr "O que os painéis poupam: a energia que consome vale o preço da rede que não pagou, e a energia que vende vale o preço de venda. Só acompanha o ponto de equilíbrio: nenhuma conta ou saldo muda."
-
-#, python-format
-msgid "Since %(date)s"
-msgstr "Desde %(date)s"
 
 #, python-format
 msgid "%(num)s day"

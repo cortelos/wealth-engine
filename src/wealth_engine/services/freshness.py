@@ -53,10 +53,11 @@ def freshness(session: Session, today: date) -> list[Freshness]:
     tx = _max_dates(session, Transaction, Transaction.date)
     snaps = _max_dates(session, BalanceSnapshot, BalanceSnapshot.date)
     trades = _max_dates(session, Trade, Trade.date)
+    inactive = set(session.scalars(select(Account.id).where(Account.inactive.is_(True))))
     held = {}
     holds_assets: set[int] = set()  # accounts whose value comes from asset prices
     for holding in book(session).holdings.values():
-        if holding.lots and holding.quantity > 0:
+        if holding.lots and holding.quantity > 0 and holding.account_id not in inactive:
             held.setdefault(holding.asset.id, holding)
             holds_assets.add(holding.account_id)
             if holding.price:  # a price update also counts as updating the account holding it
@@ -71,6 +72,8 @@ def freshness(session: Session, today: date) -> list[Freshness]:
     rows: list[Freshness] = []
     for acc in session.scalars(select(Account).where(Account.archived.is_(False))):
         if acc.type in (AccountType.REAL_ESTATE, AccountType.HELD):  # rarely change: left out
+            continue
+        if acc.inactive:  # you marked it as not in use
             continue
         if acc.id in holds_assets and acc.tracking_mode != TrackingMode.BALANCE_ONLY:
             continue  # its "<asset> price" rows say it all; the same date would show twice
