@@ -7,7 +7,14 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from wealth_engine.i18n import gettext
-from wealth_engine.models import Account, AccountType, BalanceSnapshot, Trade, Transaction
+from wealth_engine.models import (
+    Account,
+    AccountType,
+    BalanceSnapshot,
+    TrackingMode,
+    Trade,
+    Transaction,
+)
 from wealth_engine.services import loans
 from wealth_engine.services.investments import book
 
@@ -41,14 +48,17 @@ def _max_dates(session: Session, model, column) -> dict[int, date]:
 
 
 def freshness(session: Session, today: date) -> list[Freshness]:
-    """Every open account (houses excluded) plus every asset you hold, most overdue first."""
+    """Every open account plus every asset you hold, most overdue first. Houses are left out,
+    and so are accounts valued by the assets they hold (their price rows cover them)."""
     tx = _max_dates(session, Transaction, Transaction.date)
     snaps = _max_dates(session, BalanceSnapshot, BalanceSnapshot.date)
     trades = _max_dates(session, Trade, Trade.date)
     held = {}
+    holds_assets: set[int] = set()  # accounts whose value comes from asset prices
     for holding in book(session).holdings.values():
         if holding.lots and holding.quantity > 0:
             held.setdefault(holding.asset.id, holding)
+            holds_assets.add(holding.account_id)
             if holding.price:  # a price update also counts as updating the account holding it
                 d = trades.get(holding.account_id)
                 trades[holding.account_id] = max(d, holding.price.date) if d else holding.price.date
@@ -62,6 +72,8 @@ def freshness(session: Session, today: date) -> list[Freshness]:
     for acc in session.scalars(select(Account).where(Account.archived.is_(False))):
         if acc.type in (AccountType.REAL_ESTATE, AccountType.HELD):  # rarely change: left out
             continue
+        if acc.id in holds_assets and acc.tracking_mode != TrackingMode.BALANCE_ONLY:
+            continue  # its "<asset> price" rows say it all; the same date would show twice
         if acc.type == AccountType.LOAN:  # its capital lines don't count: the value entered does
             dates = [snaps.get(acc.id)]
         else:

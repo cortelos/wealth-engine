@@ -306,3 +306,34 @@ def test_home_asset_mix_card(client):
     assert page.index("Asset mix") < page.index(">Expenses<")
     assert '"Savings"' in page and '"Current account"' in page  # slice labels
     assert "Loan / mortgage" not in page  # debts are not part of the mix
+
+
+def test_freshness_shows_asset_accounts_once(client):
+    """An account valued by the assets it holds only shows as its "<asset> price" row."""
+    from decimal import Decimal
+
+    from wealth_engine.models import Asset, Price, Trade
+    from wealth_engine.services.freshness import freshness
+
+    with client.app.state.session_factory() as session:
+        gold_acc = Account(name="Gold account", type="metals", purpose="investment")
+        session.add(gold_acc)
+        session.flush()
+        gold = Asset(name="Gold", kind="gold", unit="g")
+        session.add(gold)
+        session.flush()
+        buy = Trade(
+            account_id=gold_acc.id,
+            asset_id=gold.id,
+            side="buy",
+            total_cents=100000,
+            fee_cents=0,
+            date=date(2026, 10, 1),
+        )
+        buy.quantity = Decimal("10")
+        session.add(buy)
+        session.add(Price(asset_id=gold.id, date=date(2026, 12, 15), price_text="110"))
+        session.commit()
+        names = [r.name for r in freshness(session, date(2026, 12, 20))]
+    assert "Gold account" not in names
+    assert sum("Gold" in n for n in names) == 1
