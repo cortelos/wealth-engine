@@ -836,6 +836,22 @@ msgstr "Valor menos o"
 msgid "you put in (opening balance + deposits − withdrawals"
 msgstr "que investiu (saldo inicial + depósitos − levantamentos"
 
+msgid "Yearly return"
+msgstr "Rendimento anual"
+
+#, python-format
+msgid "Since %(date)s"
+msgstr "Desde %(date)s"
+
+msgid "less than a year, so not turned into a yearly rate"
+msgstr "menos de um ano, por isso não anualizado"
+
+msgid "a year"
+msgstr "por ano"
+
+msgid "each deposit counted from the day it went in"
+msgstr "cada depósito conta a partir do dia em que entrou"
+
 msgid "Change since previous"
 msgstr "Variação desde o anterior"
 
@@ -1899,19 +1915,6 @@ msgstr "Mover"
 
 msgid "+ Buy"
 msgstr "+ Comprar"
-
-msgid "Yearly return"
-msgstr "Rendimento anual"
-
-#, python-format
-msgid "Since %(date)s"
-msgstr "Desde %(date)s"
-
-msgid "less than a year, so not turned into a yearly rate"
-msgstr "menos de um ano, por isso não anualizado"
-
-msgid "a year"
-msgstr "por ano"
 
 msgid "needs a price and at least a month since buying"
 msgstr "precisa de um preço e de pelo menos um mês desde a compra"

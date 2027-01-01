@@ -15,7 +15,11 @@ from sqlalchemy.orm import Session, selectinload
 
 from wealth_engine.models import Account, Purpose, TrackingMode, Transaction
 from wealth_engine.services.categories import not_investment
-from wealth_engine.services.investments import AccountInvestments, account_values
+from wealth_engine.services.investments import (
+    AccountInvestments,
+    account_values,
+    yearly_return,
+)
 
 
 @dataclass
@@ -28,6 +32,10 @@ class AccountBalance:
     # withdrawals), so the gain is balance - invested.
     invested: int | None = None
     realised: list[tuple[date, int]] = field(default_factory=list)  # cash-outs: (date, gain)
+    # value-only investments: yearly return since the money first went in (fraction) and
+    # since when; only filled in on the account's own page
+    yearly: float | None = None
+    since: date | None = None
 
     @property
     def gain(self) -> int | None:
@@ -149,8 +157,16 @@ def balance_for(session: Session, account: Account) -> AccountBalance:
     inv = account_values(session).get(account.id)
     flows = None
     if _is_value_only(account):
-        flows = value_only_flows(account, _value_only_txs(session, [account.id])[account.id])
-    return account_balance(account, _tx_stats(session, [account.id]).get(account.id), inv, flows)
+        txs = _value_only_txs(session, [account.id])[account.id]
+        flows = value_only_flows(account, txs)
+    result = account_balance(account, _tx_stats(session, [account.id]).get(account.id), inv, flows)
+    if flows is not None and result.as_of:
+        # money in is negative, money out and today's value positive, each on its own date
+        start = account.opened_on or min((t.date for t in txs), default=result.as_of)
+        cash = [(start, -account.opening_balance)] + [(t.date, -t.amount) for t in txs]
+        result.yearly = yearly_return(cash + [(result.as_of, result.balance)])
+        result.since = min(d for d, c in cash if c) if any(c for _d, c in cash) else None
+    return result
 
 
 def list_balances(session: Session, include_archived: bool = False) -> list[AccountBalance]:

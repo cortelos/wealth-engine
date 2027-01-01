@@ -11,6 +11,21 @@
     <small class="muted">{{ _("Value minus the") }} {{ summary.invested | money0 }} {{ _("you put in (opening balance + deposits − withdrawals") }}){% if summary.gain_pct is not none %}: {{ (summary.gain_pct) | num("%+.1f") }}%{% endif %}.</small>
   </article>
   {% endif %}
+  {% if summary.invested is not none %}
+  <article class="card">
+    <header>{{ _("Yearly return") }}</header>
+    {% set short = summary.since and summary.as_of and (summary.as_of - summary.since).days < 365 %}
+    {% if short and summary.gain_pct is not none %}
+    <p class="card-value {{ 'positive' if summary.gain > 0 else ('negative' if summary.gain < 0 else '') }}">{{ summary.gain_pct | num("%+.1f") }}%</p>
+    <small class="muted">{{ _("Since %(date)s", date=summary.since | dt("%b %Y")) }} · {{ _("less than a year, so not turned into a yearly rate") }}</small>
+    {% elif summary.yearly is not none %}
+    <p class="card-value {{ 'positive' if summary.yearly > 0 else ('negative' if summary.yearly < 0 else '') }}">{{ (summary.yearly * 100) | num("%+.1f") }}% <small class="muted">{{ _("a year") }}</small></p>
+    <small class="muted">{% if summary.since %}{{ _("Since %(date)s", date=summary.since | dt("%b %Y")) }} · {% endif %}{{ _("each deposit counted from the day it went in") }}</small>
+    {% else %}
+    <p class="card-value">—</p>
+    {% endif %}
+  </article>
+  {% endif %}
   {% if summary.change is not none %}
   <article class="card">
     <header>{{ _("Change since previous") }}</header>

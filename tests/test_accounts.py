@@ -260,3 +260,28 @@ def test_future_value_counts_only_from_its_date():
     assert account_balance(loan).balance == -100000
     loan.snapshots = loan.snapshots[:1]  # only a future value: it's all there is
     assert account_balance(loan).balance == -90000
+
+
+def test_value_only_yearly_return(client):
+    from wealth_engine.models import Transaction
+    from wealth_engine.services.accounts import balance_for
+
+    _create(
+        client,
+        name="PPR",
+        type="brokerage",
+        tracking_mode="balance_only",
+        opening_balance="1.000",
+        opened_on="2022-01-01",
+    )
+    account = _account(client, "PPR")
+    with client.app.state.session_factory() as session:
+        # a deposit a year before the value: counted for one year only
+        session.add(Transaction(account_id=account.id, date=date(2025, 1, 1), amount=100000))
+        session.commit()
+    client.post(f"/accounts/{account.id}/balances", data={"date": "2026-01-01", "value": "2.300"})
+    with client.app.state.session_factory() as session:
+        s = balance_for(session, session.get(Account, account.id))
+        assert s.since == date(2022, 1, 1)
+        assert 0.05 < s.yearly < 0.15
+    assert "Yearly return" in client.get(f"/accounts/{account.id}").text
