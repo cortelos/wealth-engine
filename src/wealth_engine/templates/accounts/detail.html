@@ -13,6 +13,7 @@
       · {{ _("Investment") if account.purpose == "investment" else _("Daily") }}
       {% if account.purpose == "investment" %} · {{ _("Value only") if account.tracking_mode == "balance_only" else _("Detailed") }}{% endif %}
       {% if account.inactive %} · <strong>{{ _("Inactive") }}</strong>{% endif %}
+      {% if account.checked_on %} · {{ _("Checked on %(date)s", date=account.checked_on | dt("%d %b %Y")) }}{% endif %}
     </p>
     {% if account.account_number or account.holder or account.url %}
     <p class="account-ids">
@@ -27,6 +28,9 @@
     {% elif not is_property %}<a href="/transactions/new?account={{ account.id }}" role="button" class="secondary outline">{{ _("+ Transaction") }}</a>{% endif %}
     {% if is_property %}<a href="/transactions?property={{ account.id }}" role="button" class="secondary outline">{{ _("Transactions") }}</a>{% endif %}
     {% if can_trade %}<a href="/investments/trades/new?account={{ account.id }}" role="button">{{ _("+ Add trade") }}</a>{% endif %}
+    {% if not is_property and not account.archived %}<form method="post" action="/accounts/{{ account.id }}/checked" class="inline">
+      <button type="submit" class="secondary outline" title="{{ _("Checked on %(date)s", date=account.checked_on | dt("%d %b %Y")) if account.checked_on else _("Never marked as checked") }}">{{ _("Checked today") }}</button>
+    </form>{% endif %}
     <a href="/accounts/{{ account.id }}/edit" role="button" class="secondary outline">{{ _("Edit") }}</a>
     <form method="post" action="/accounts/{{ account.id }}/archive" class="inline">
       <button type="submit" class="secondary outline">{{ _("Restore") if account.archived else _("Archive") }}</button>

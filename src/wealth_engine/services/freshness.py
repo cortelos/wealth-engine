@@ -81,6 +81,7 @@ def freshness(session: Session, today: date) -> list[Freshness]:
             dates = [snaps.get(acc.id)]
         else:
             dates = [tx.get(acc.id), snaps.get(acc.id), trades.get(acc.id)]
+        dates.append(acc.checked_on)  # "Checked today" on the account page
         known = [d for d in dates if d] or ([acc.opened_on] if acc.opened_on else [])
         last = max(known, default=None)
         status, days = _status(last, today, MONTHLY)

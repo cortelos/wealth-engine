@@ -99,6 +99,8 @@ class Account(Base):
     url: Mapped[str | None] = mapped_column(String(300))  # the bank's / broker's website
     # still yours but not in use: only left out of Home's "Due for update"
     inactive: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0")
+    # the day you last checked it against the bank; counts as an update in "Due for update"
+    checked_on: Mapped[date | None] = mapped_column(Date)
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
 
     institution: Mapped[Institution | None] = relationship(back_populates="accounts")

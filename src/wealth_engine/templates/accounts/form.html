@@ -76,6 +76,12 @@
   </label>
   <small class="muted">{{ _("Shown in the family asset report (Settings › Report).") }}</small>
 
+  <label>{{ _("Checked on") }} <small class="muted">({{ _("optional") }})</small>
+    <input type="date" name="checked_on" value="{{ values.checked_on }}" {% if errors.checked_on %}aria-invalid="true"{% endif %}>
+    {{ field_error("checked_on") }}
+  </label>
+  <small class="muted">{{ _("The last day you checked this account against the bank. \"Due for update\" on Home uses the newest of this date and the latest transaction, value or trade.") }}</small>
+
   <label class="check"><input type="checkbox" name="inactive" value="1" {% if values.inactive %}checked{% endif %}> {{ _("Inactive") }}</label>
   <small class="muted">{{ _("An account you still have but don't use. It only leaves it out of \"Due for update\" on Home.") }}</small>
 

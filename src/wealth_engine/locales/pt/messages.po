@@ -1004,6 +1004,10 @@ msgstr "Detalhado"
 msgid "Inactive"
 msgstr "Inativa"
 
+#, python-format
+msgid "Checked on %(date)s"
+msgstr "Verificada em %(date)s"
+
 msgid "Account number"
 msgstr "Número da conta"
 
@@ -1018,6 +1022,12 @@ msgstr "+ Movimento"
 
 msgid "+ Add trade"
 msgstr "+ Adicionar operação"
+
+msgid "Never marked as checked"
+msgstr "Nunca marcada como verificada"
+
+msgid "Checked today"
+msgstr "Verificada hoje"
 
 msgid "Edit"
 msgstr "Editar"
@@ -1257,6 +1267,12 @@ msgstr "Quem é o dono"
 
 msgid "Shown in the family asset report (Settings › Report)."
 msgstr "Aparece no relatório de património para a família (Definições › Relatório)."
+
+msgid "Checked on"
+msgstr "Verificada em"
+
+msgid "The last day you checked this account against the bank. \"Due for update\" on Home uses the newest of this date and the latest transaction, value or trade."
+msgstr "O último dia em que conferiu esta conta com o banco. \"Por atualizar\" no Início usa a data mais recente entre esta e o último movimento, valor ou operação."
 
 msgid "An account you still have but don't use. It only leaves it out of \"Due for update\" on Home."
 msgstr "Uma conta que ainda tem mas não usa. Serve só para a deixar fora de \"Por atualizar\" no Início."

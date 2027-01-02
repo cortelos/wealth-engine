@@ -349,3 +349,22 @@ def test_freshness_leaves_out_inactive_accounts(client):
         assert "Old bank" not in [r.name for r in freshness(session, date(2026, 12, 20))]
     page = client.get(f"/accounts/{aid}/edit").text
     assert 'name="inactive"' in page and "checked" in page
+
+
+def test_freshness_uses_checked_on(client):
+    from wealth_engine.services.freshness import freshness
+
+    with client.app.state.session_factory() as session:
+        card = Account(name="Card", type="cash", purpose="daily")
+        session.add(card)
+        session.flush()
+        session.add(Transaction(account_id=card.id, date=date(2026, 10, 1), amount=-100))
+        session.commit()
+        cid = card.id
+        assert {r.name: r for r in freshness(session, date(2026, 12, 20))}["Card"].days == 80
+    client.post(f"/accounts/{cid}/checked")
+    with client.app.state.session_factory() as session:
+        assert session.get(Account, cid).checked_on == date.today()
+        row = {r.name: r for r in freshness(session, date.today())}["Card"]
+        assert row.days == 0 and row.status == "green"
+    assert "checked_on" in client.get(f"/accounts/{cid}/edit").text

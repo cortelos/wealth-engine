@@ -167,6 +167,7 @@ def _blank_values() -> dict:
         "holder": "",
         "url": "",
         "inactive": "",
+        "checked_on": "",
     }
 
 
@@ -196,6 +197,10 @@ def _validate(form) -> tuple[dict, dict]:
         values["opened_date"] = parse_date(values["opened_on"]) if values["opened_on"] else None
     except ValueError:
         errors["opened_on"] = _("Enter a valid date.")
+    try:
+        values["checked_date"] = parse_date(values["checked_on"]) if values["checked_on"] else None
+    except ValueError:
+        errors["checked_on"] = _("Enter a valid date.")
     return values, errors
 
 
@@ -212,6 +217,7 @@ def _apply(session: Session, account: Account, values: dict) -> None:
     account.holder = values["holder"] or None
     account.url = _clean_url(values["url"])
     account.inactive = bool(values["inactive"])
+    account.checked_on = values["checked_date"]
     account.loan_ref = (values["loan_ref"] or None) if values["type"] == AccountType.LOAN else None
 
 
@@ -442,6 +448,7 @@ def edit_account(request: Request, account_id: int):
             "holder": account.holder or "",
             "url": account.url or "",
             "inactive": "1" if account.inactive else "",
+            "checked_on": account.checked_on.isoformat() if account.checked_on else "",
         }
         context = _form_context(request, session, account, values, {})
         return templates.TemplateResponse(request, "accounts/form.html", context)
@@ -463,6 +470,16 @@ async def update_account(request: Request, account_id: int):
         split_installments(session)  # a new contract number can place more installments
         session.commit()
         return RedirectResponse(f"/accounts/{account.id}", status_code=303)
+
+
+@router.post("/{account_id}/checked")
+def mark_checked(request: Request, account_id: int):
+    """ "Checked today": the account counts as up to date in "Due for update" from today."""
+    with request.app.state.session_factory() as session:
+        account = _get_account(session, account_id)
+        account.checked_on = date.today()
+        session.commit()
+    return RedirectResponse(f"/accounts/{account_id}", status_code=303)
 
 
 @router.post("/{account_id}/archive")
